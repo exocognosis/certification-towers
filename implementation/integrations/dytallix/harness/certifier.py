@@ -108,6 +108,15 @@ def main():
     ap.add_argument("--phase-timeout", type=int, default=1800)
     ap.add_argument("--attempt-blocks", type=int, default=None,
                     help="blocks per attempt window (pinned in every member's config); default members_dev's")
+    ap.add_argument("--attempt-start-slack", type=int, default=None,
+                    help="blocks into a window an attempt may still start (pinned); default members_dev's")
+    ap.add_argument("--max-attempts", type=int, default=None,
+                    help="attempts per tower epoch (pinned); default members_dev's")
+    ap.add_argument("--parallel", type=int, default=None, help="S attempts per MPC batch (members_dev --parallel)")
+    ap.add_argument("--kappa-max", type=int, default=None, help="member-side attempt cap per mu")
+    ap.add_argument("--window-deadline", action="store_true",
+                    help="each phase ends with its attempt window (needs --block-seconds)")
+    ap.add_argument("--block-seconds", type=float, default=None)
     ap.add_argument("--devnet", default=None, help="devnet.json from devnet.py: per-validator nodes")
     ap.add_argument("--work", default=None, help="with --devnet: the working directory (default TOWER_WORK)")
     ap.add_argument("--members-file", default=None,
@@ -176,7 +185,13 @@ def main():
                     "--ports", a.ports, "--finality", "dytallix", "--chain-id", chain, *rpc_args,
                     "--epoch-length", str(length), "--validator-addresses", ",".join(addresses),
                     "--phase-timeout", str(a.phase_timeout),
-                    *(["--attempt-blocks", str(a.attempt_blocks)] if a.attempt_blocks else [])], check=True)
+                    *(["--attempt-blocks", str(a.attempt_blocks)] if a.attempt_blocks else []),
+                    *(["--attempt-start-slack", str(a.attempt_start_slack)] if a.attempt_start_slack is not None else []),
+                    *(["--max-attempts", str(a.max_attempts)] if a.max_attempts else []),
+                    *(["--window-deadline", "--block-seconds", str(a.block_seconds)] if a.window_deadline else []),
+                    *(["--parallel", str(a.parallel)] if a.parallel else []),
+                    *(["--kappa-max", str(a.kappa_max)] if a.kappa_max is not None else [])],
+                   check=True)
 
     # 3. keygen through the setup relay
     t0 = time.time()
