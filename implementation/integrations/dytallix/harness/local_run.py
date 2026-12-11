@@ -7,9 +7,9 @@ DEVELOPMENT ONLY. Needs Docker, git and Python 3 on the host. Everything else is
      and builds its tower end-to-end image and binaries (node/scripts/run_tower_e2e.py --build-only);
   2. builds this implementation's committee image on top of it (build_image.sh: MP-SPDZ at the
      pinned commit, latagg-checkpoint), from this checkout's committed HEAD;
-  3. starts one container that runs the four-validator devnet (devnet.py) and the committee
-     (certifier.py --devnet: seats, dealerless keygen, handover, one tower-certifier daemon per
-     validator), with every member reading its own validator's node;
+  3. starts the four-validator devnet (devnet.py, in the e2e image) and, in a second container
+     on the same network, the committee (certifier.py --devnet: seats, dealerless keygen,
+     handover, one tower-certifier daemon per validator), every member reading its own node;
   4. optionally injects a fault by pausing one member's daemon (SIGSTOP / SIGCONT):
        --late M:SECONDS        member M is SECONDS late at every tower epoch boundary
        --offline M:EPOCH:SECONDS  member M is gone for SECONDS from boundary EPOCH on, once
@@ -34,7 +34,8 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 IMPL = HERE.parents[2]
-NAME = "towers-local"
+NAME = "towers-local"            # the committee container (dyt-tower-certifier)
+CHAIN = "towers-local-devnet"     # the devnet container (dyt-tower-e2e-build); NAME shares its network
 DYTALLIX_URL = "https://github.com/DytallixHQ/dytallix.git"
 DYTALLIX_COMMIT = "6886eb882a1617c4dc62c2bae638e5fcdaca5a49"
 RUN = "/run/towers"  # in the container; --out on the host
@@ -46,8 +47,8 @@ def sh(cmd, check=True, capture=False, **kw):
                           capture_output=capture, **kw)
 
 
-def dexec(cmd, detach=False, check=True, capture=False):
-    return sh(["docker", "exec", *(["-d"] if detach else []), NAME, "bash", "-lc", cmd],
+def dexec(cmd, detach=False, check=True, capture=False, container=NAME):
+    return sh(["docker", "exec", *(["-d"] if detach else []), container, "bash", "-lc", cmd],
               check=check, capture=capture)
 
 
@@ -135,20 +136,26 @@ def main():
     head = sh(["git", "-C", IMPL, "rev-parse", "HEAD"], capture=True).stdout.strip()
     dirty = sh(["git", "-C", IMPL, "status", "--porcelain", "--", "."], capture=True).stdout.strip()
 
-    sh(f"docker rm -f {NAME} >/dev/null 2>&1", check=False)
-    sh(["docker", "run", "-d", "--name", NAME, "--init", "--shm-size", "2g",
+    sh(f"docker rm -f {NAME} {CHAIN} >/dev/null 2>&1", check=False)
+    sh(["rm", "-rf", out / "run" / "devnet", out / "run" / "committee"])
+    (out / "run" / "devnet").mkdir(parents=True)
+    # the chain: the e2e image, with the e2e seccomp profile, as the gate's validators host ran it
+    sh(["docker", "run", "-d", "--name", CHAIN, "--init",
+        "--security-opt", f"seccomp={out / 'e2e' / 'seccomp.json'}", "--security-opt", "no-new-privileges",
         "-v", f"{out / 'e2e' / 'bin'}:/e2e/bin:ro", "-v", f"{IMPL}:/latagg:ro", "-v", f"{out / 'run'}:{RUN}",
-        "dyt-tower-certifier", "sleep", "infinity"])
-    dexec(f"cd {RUN} && rm -rf devnet committee && mkdir -p devnet && "
-          f"python3 -I /latagg/integrations/dytallix/harness/devnet.py --bin /e2e/bin --work {RUN}/devnet "
-          f"--epoch-length {a.epoch_length} --archive --status-s 5 > {RUN}/devnet.log 2>&1", detach=True)
+        "dyt-tower-e2e-build", "python3", "-I", "/latagg/integrations/dytallix/harness/devnet.py",
+        "--bin", "/e2e/bin", "--work", f"{RUN}/devnet", "--epoch-length", str(a.epoch_length),
+        "--archive", "--status-s", "5"])
+    # the committee: shares the chain's network, so each member reads its own node on 127.0.0.1
+    sh(["docker", "run", "-d", "--name", NAME, "--init", "--shm-size", "2g", "--network", f"container:{CHAIN}",
+        "-v", f"{IMPL}:/latagg:ro", "-v", f"{out / 'run'}:{RUN}", "dyt-tower-certifier", "sleep", "infinity"])
     devnet_json = out / "run" / "devnet" / "devnet.json"
     for _ in range(240):
         if devnet_json.is_file() and devnet_json.stat().st_size:
             break
         time.sleep(5)
     else:
-        raise SystemExit(f"devnet.json did not appear in 20 min; see {out / 'run' / 'devnet.log'}")
+        raise SystemExit(f"devnet.json did not appear in 20 min; see docker logs {CHAIN}")
 
     block_seconds = a.block_seconds
     if a.window_deadline and block_seconds is None:  # measure: 60 s of the devnet's own heights
@@ -190,9 +197,9 @@ def main():
         stop.set()
         run.update(finished=time.time(), faults=faults)
         (out / "run.json").write_text(json.dumps(run, indent=1))
-        sh(f"docker logs {NAME} > {shlex.quote(str(out / 'docker.log'))} 2>&1", check=False)
-        dexec(f"cp -r {RUN}/committee/members {RUN}/members-snapshot 2>/dev/null; true", check=False)
-        sh(["docker", "rm", "-f", NAME], check=False)
+        sh(f"docker logs {CHAIN} > {shlex.quote(str(out / 'devnet-docker.log'))} 2>&1", check=False)
+        sh(f"docker logs {NAME} > {shlex.quote(str(out / 'committee-docker.log'))} 2>&1", check=False)
+        sh(["docker", "rm", "-f", NAME, CHAIN], check=False)
     verdict = sh([sys.executable, "-I", IMPL / "scripts/gate/gate_verdict.py", out / "run/devnet/devnet-status.jsonl",
                   "--epoch", str(a.epoch_length), "--need", str(a.epochs), "--json"], check=False, capture=True)
     (out / "verdict.json").write_text(verdict.stdout or verdict.stderr)

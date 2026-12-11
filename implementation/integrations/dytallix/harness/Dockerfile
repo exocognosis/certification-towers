@@ -3,7 +3,9 @@
 # commit with the malicious-ATLAS overlay (scripts/desktop/install.sh, which also
 # runs the n = 3 FIPS 204 preflight), and latagg-checkpoint. Private: built
 # locally from a `git archive` of this repository (build_image.sh), never pushed.
-FROM dyt-tower-e2e-build
+# The committee only (the devnet runs in the e2e image): Debian 13 for OpenSSL 3.5, which the
+# post-quantum TLS patch for MP-SPDZ (since e573a79) requires; bookworm's 3.0 cannot.
+FROM rust:1-trixie
 # the packages scripts/desktop/install.sh requires on apt systems (its pkgs list), plus m4 and yasm
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         build-essential clang make cmake automake libtool git python3 curl ca-certificates time \
