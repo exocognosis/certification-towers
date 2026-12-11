@@ -173,7 +173,7 @@ def main():
            **{k: v for k, v in vars(a).items() if k not in ("out", "no_build")}, "block_seconds": block_seconds}
     (out / "run.json").write_text(json.dumps(run, indent=1))
 
-    first = 1  # the members take over at tower epoch 1 (seats read at height 1: fixed validator set)
+    first = 1  # the members read the seats at boundary 1 * E, run keygen, and take over from epoch 1
     extra = [f"--attempt-blocks {a.attempt_blocks}", f"--attempt-start-slack {a.attempt_start_slack}",
              f"--max-attempts {a.max_attempts}", f"--parallel {a.parallel}"]
     if a.kappa_max is not None:
@@ -182,7 +182,7 @@ def main():
         extra.append(f"--window-deadline --block-seconds {block_seconds}")
     dexec(f"cd /latagg && LATAGG_SRC=/latagg CARGO_TARGET_DIR=/opt/latagg/lattice-aggregation/target "
           f"python3 -B integrations/dytallix/harness/certifier.py --devnet {RUN}/devnet/work/devnet.json "
-          f"--work {RUN} --seats {a.seats} --seats-epoch {first} --seats-height 1 "
+          f"--work {RUN} --seats {a.seats} --seats-epoch {first} "
           f"--phase-timeout {a.phase_timeout} {' '.join(extra)} > {RUN}/certifier.log 2>&1", detach=True)
 
     faults, stop = [], threading.Event()
