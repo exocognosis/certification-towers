@@ -38,7 +38,8 @@ NAME = "towers-local"            # the committee container (dyt-tower-certifier)
 CHAIN = "towers-local-devnet"     # the devnet container (dyt-tower-e2e-build); NAME shares its network
 DYTALLIX_URL = "https://github.com/DytallixHQ/dytallix.git"
 DYTALLIX_COMMIT = "6886eb882a1617c4dc62c2bae638e5fcdaca5a49"
-RUN = "/run/towers"  # in the container; --out on the host
+RUN = "/run/towers"  # in both containers: a Docker volume (the nodes' Unix sockets cannot live on a
+VOLUME = "towers-local-run"  # macOS bind mount); copied to --out/run when the run ends
 
 
 def sh(cmd, check=True, capture=False, **kw):
@@ -61,12 +62,15 @@ def build(a, out):
     sh(["bash", HERE / "build_image.sh"])
 
 
-def status_rows(out):
-    path = out / "run" / "devnet" / "work" / "devnet-status.jsonl"
-    if not path.is_file():
-        return []
+def vread(path):
+    """A file in the run volume, read through the devnet container ('' if absent)."""
+    r = subprocess.run(["docker", "exec", CHAIN, "cat", f"{RUN}/{path}"], text=True, capture_output=True)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def status_rows(out=None):
     rows = []
-    for line in path.read_text().splitlines():
+    for line in vread("devnet/work/devnet-status.jsonl").splitlines():
         try:
             rows.append(json.loads(line))
         except ValueError:
@@ -137,21 +141,21 @@ def main():
     dirty = sh(["git", "-C", IMPL, "status", "--porcelain", "--", "."], capture=True).stdout.strip()
 
     sh(f"docker rm -f {NAME} {CHAIN} >/dev/null 2>&1", check=False)
-    sh(["rm", "-rf", out / "run" / "devnet", out / "run" / "committee"])
-    (out / "run" / "devnet").mkdir(parents=True)
+    sh(f"docker volume rm -f {VOLUME} >/dev/null 2>&1", check=False)
+    sh(["docker", "volume", "create", VOLUME])
     # the chain: the e2e image, with the e2e seccomp profile, as the gate's validators host ran it
     sh(["docker", "run", "-d", "--name", CHAIN, "--init",
         "--security-opt", f"seccomp={out / 'e2e' / 'seccomp.json'}", "--security-opt", "no-new-privileges",
-        "-v", f"{out / 'e2e' / 'bin'}:/e2e/bin:ro", "-v", f"{IMPL}:/latagg:ro", "-v", f"{out / 'run'}:{RUN}",
-        "dyt-tower-e2e-build", "python3", "-I", "/latagg/integrations/dytallix/harness/devnet.py",
+        "-v", f"{out / 'e2e' / 'bin'}:/e2e/bin:ro", "-v", f"{IMPL}:/latagg:ro", "-v", f"{VOLUME}:{RUN}",
+        "dyt-tower-e2e-build", "bash", "-c", f"mkdir -p {RUN}/devnet && exec python3 -I "
+        "/latagg/integrations/dytallix/harness/devnet.py \"$@\"", "devnet",
         "--bin", "/e2e/bin", "--work", f"{RUN}/devnet/work", "--epoch-length", str(a.epoch_length),  # makes work/
         "--archive", "--status-s", "5"])
     # the committee: shares the chain's network, so each member reads its own node on 127.0.0.1
     sh(["docker", "run", "-d", "--name", NAME, "--init", "--shm-size", "2g", "--network", f"container:{CHAIN}",
-        "-v", f"{IMPL}:/latagg:ro", "-v", f"{out / 'run'}:{RUN}", "dyt-tower-certifier", "sleep", "infinity"])
-    devnet_json = out / "run" / "devnet" / "work" / "devnet.json"
+        "-v", f"{IMPL}:/latagg:ro", "-v", f"{VOLUME}:{RUN}", "dyt-tower-certifier", "sleep", "infinity"])
     for _ in range(240):
-        if devnet_json.is_file() and devnet_json.stat().st_size:
+        if vread("devnet/work/devnet.json").strip():
             break
         time.sleep(5)
     else:
@@ -199,6 +203,8 @@ def main():
         (out / "run.json").write_text(json.dumps(run, indent=1))
         sh(f"docker logs {CHAIN} > {shlex.quote(str(out / 'devnet-docker.log'))} 2>&1", check=False)
         sh(f"docker logs {NAME} > {shlex.quote(str(out / 'committee-docker.log'))} 2>&1", check=False)
+        (out / "run").mkdir(exist_ok=True)
+        sh(["docker", "cp", f"{CHAIN}:{RUN}/.", str(out / "run")], check=False)
         sh(["docker", "rm", "-f", NAME, CHAIN], check=False)
     verdict = sh([sys.executable, "-I", IMPL / "scripts/gate/gate_verdict.py", out / "run/devnet/work/devnet-status.jsonl",
                   "--epoch", str(a.epoch_length), "--need", str(a.epochs), "--json"], check=False, capture=True)
