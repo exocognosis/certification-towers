@@ -1,0 +1,61 @@
+name: implementation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  # The Dytallix CometBFT fork that integrations/dytallix/votecheck builds against is not in
+  # this repository. Without it, three Rust-Go cross-check tests skip (see implementation/README.md).
+  DYTALLIX_SKIP_GO: "1"
+
+defaults:
+  run:
+    working-directory: implementation
+
+jobs:
+  rust-python:
+    name: Rust and Python tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.96.0
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: implementation
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Rust tests
+        run: cargo test --all-features
+      - name: Build the binaries the Python tests call
+        run: cargo build --all-features --bins
+      - name: Python test dependencies
+        run: python3 -m pip install cryptography
+      - name: Python script tests
+        run: python3 -m unittest discover -s script_tests -p 'test_*.py'
+      - name: Nonce producer handoff replay
+        run: python3 scripts/run_nonce_producer_handoff_replay.py --root . --out /tmp/lattice-nonce-producer-handoff-replay
+      - name: Actual external nonce producer gate
+        run: python3 scripts/verify_actual_nonce_producer_capture.py --root . --attempt artifacts/nonce-producer-capture-attempt/latest/manifest.json --out /tmp/lattice-actual-external-nonce-producer-gate
+
+  go:
+    name: CometBFT integration (Go)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: Vet and build
+        working-directory: implementation/integrations/cometbft/qc-cometbft
+        run: go vet ./... && go build -o /dev/null ./...

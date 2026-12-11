@@ -2,11 +2,35 @@
 
 **Threshold ML-DSA (FIPS 204) checkpoints for proof-of-stake chains: one standard post-quantum signature per checkpoint, with per-validator accountability kept.**
 
-This repository holds the papers, the Lean proofs, the analysis scripts and the measured run data behind them. Every derived number in the papers regenerates from here. Measured numbers regenerate from the run summaries in `data/`. What is not included is listed under *Measured data*. 
+This repository holds the papers, the Lean proofs, the analysis scripts and the measured run data behind them. Every derived number in the papers regenerates from here. Measured numbers regenerate from the run summaries in `data/`. What is not included is listed under *Measured data*. The implementation that produced the measured runs is in [`implementation/`](implementation/).
 
 <p align="center"><img src="docs/protocol.svg" alt="Certification Towers protocol: validators vote; votes are committed under a Merkle root R; a committee signs one standard ML-DSA-65 signature inside an MPC; the certificate is verified, deaggregated and used to prune; blocks, checkpoints, epochs and keys form a tower." width="100%"></p>
 
 Status: research preview. **No external cryptographic review yet.** Claims carry a status label: *proved*, *derived*, *measured*, *projected* or *open*.
+
+## Implementation
+
+[`implementation/`](implementation/) is the committee-signing system the papers measure. It has four main parts:
+- **Member daemon and coordinator** (Python).
+- **ML-DSA-65 signing circuit** for MP-SPDZ, with dealerless key generation inside the MPC.
+- **Certificate formats and the `latagg-checkpoint` CLI** (Rust).
+- **Harnesses** for the one-host and multi-host runs, plus the CometBFT and Dytallix integrations.
+
+Where to start:
+- **Map:** [CLAIMS.md](implementation/CLAIMS.md) maps every measured claim and dataset to code path, entry point, commit and rerun command, and lists the known gaps as checked in the code.
+- **Architecture:** one page in [ARCHITECTURE.md](implementation/ARCHITECTURE.md).
+- **Build and demo:** in [implementation/README.md](implementation/README.md). `MP_SPDZ_ROOT=... ./implementation/demo/run_committee_demo.sh` runs a 3-seat committee on one machine. It does dealerless key generation, then signs one checkpoint in the MPC. An unmodified verifier accepts the result, and tampered copies are rejected.
+
+Limits, stated plainly:
+- **Commits differ from the snapshot.** `implementation/` is a snapshot of the development branch `core/v1` at `e573a79` (2026-12-10). The measured runs used earlier commits, named per run in CLAIMS.md (the rehearsals' commit is unknown).
+- **Newer than the measurements.** Member-side κ_max, version 2 certificates with the vote root, and the re-key producer are in this code, but no measured run used them.
+- **Chain not public.** The live-chain runs (gate4, gate48) need a Dytallix devnet built from a chain commit that is not public, and cloud hosts. Their published summaries can be checked, but the runs cannot be repeated from this repository alone. The gate4 verdict recomputes from `data/` (see CLAIMS.md).
+
+**Earlier system.** [exocognosis/cairn](https://github.com/exocognosis/cairn), archived, is the earlier system. It had two engines:
+- **Committee:** flat, 2 to 6 equal-weight members, joint key generation, randomized signatures.
+- **Tower:** 16 signers in 4 leaves, with a trusted dealer and a semi-honest or stand-in MPC.
+
+cairn showed one standard ML-DSA-65 signature from a small committee across two hosts. This implementation superseded it: stake-weighted seat committees of 63 to 255 seats inside one honest-majority MPC, dealerless key setup, checkpoint certificates and live-chain certification. None of the measured runs in `data/` used cairn code.
 
 ---
 
@@ -101,8 +125,8 @@ cd lean-games && lake exe cache get && lake build      # VCV-io, pinned in lakef
 | One-host committee runs, n = 63 to 255 | `desktop_night.py` | `data/desktop-2026-10-20/` | `results/desktop_night.txt` |
 | Networked scaling model and out-of-sample check | `scale_model.py` | `data/desktop-2026-10-20/`, `data/gate-fleet/` | `results/scale_model.txt` |
 | Acceptance rate, delay cost, p50/p95 per run | `rehearsal_numbers.py` | `data/gate-rehearsal/`, `data/gate-fleet/` | `results/rehearsal_numbers.txt` |
-| Live-chain run gate4: 21/21 epochs, p50 1,591 s, p95 4,263 s, max 5,074 s | (run verdict) | `data/gate-fleet/gate4/verdict-need24.json`, `devnet-status.jsonl` | — |
-| LaBRADOR proof-size re-estimate | `labrador/reestimate.py` | — | see the script header |
+| Live-chain run gate4: 21/21 epochs, p50 1,591 s, p95 4,263 s, max 5,074 s | `implementation/scripts/gate/gate_verdict.py --epoch 8200 --need 24 --json` | `data/gate-fleet/gate4/devnet-status.jsonl` | `data/gate-fleet/gate4/verdict-need24.json` (recomputes identically) |
+| LaBRADOR proof-size re-estimate | `labrador/reestimate.py` | none | see the script header |
 
 ### Statistical treatment
 
@@ -131,6 +155,7 @@ The scripts apply these transformations, listed here so none is hidden:
 
 **Not included:**
 - The raw multi-GB host archives. The scripts read only the summaries above.
+- The Dytallix chain build behind gate4 and gate48 (commit `6886eb8`, not public). `implementation/` holds the committee side.
 - The gate48 run (15/15 epochs). Its per-certificate results exist only inside those archives, so the other 15 of the 36 live epochs are reported from the paper, not from `data/`.
 - The extra logged attempts behind the paper's pooled AccMeas = 0.169 (390 attempts).
 
@@ -145,12 +170,13 @@ data/          Measured run summaries the scripts read
 results/       Script outputs, committed so a reader can diff a rerun
 AUDIT.md       Inconsistency audit: LIVE / FIXED / RESOLVED
 reproduce.sh   Regenerate results/ and numbers.tex
+implementation/  The committee-signing system: code, harnesses, demo, claims map (CLAIMS.md)
 ```
 
 ## Citation
 
-Rick Glenn. *Certification Towers: Self-Similar Aggregation, Deaggregation and Pruning of Post-Quantum Lattice Signatures in Proof of Stake.* Preprint, December 2026.
+Rick Glenn. *Certification Towers: Self-Similar Aggregation, Deaggregation and Pruning of Post-Quantum Lattice Signatures in Proof of Stake.* Preprint, December 2026. https://github.com/exocognosis/certification-towers. See `CITATION.cff`.
 
 ## License
 
-Code (`scripts/`, `lean/`, `lean-games/`): MIT. Papers and text: CC BY 4.0. See `LICENSE`.
+Code (`scripts/`, `lean/`, `lean-games/`, `implementation/`): MIT. MP-SPDZ-derived code in `implementation/mpc/` keeps MP-SPDZ's BSD 3-Clause license ([NOTICE](implementation/mpc/NOTICE.md)). Papers, data, results and documentation: CC BY 4.0. See `LICENSE`. Security reports: [SECURITY.md](SECURITY.md).

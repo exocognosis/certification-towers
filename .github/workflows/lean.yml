@@ -1,0 +1,30 @@
+name: lean
+
+on:
+  pull_request:
+    paths: ["lean/**", ".github/workflows/lean.yml"]
+  push:
+    branches: [main]
+    paths: ["lean/**", ".github/workflows/lean.yml"]
+
+jobs:
+  certtowers:
+    name: Build lean/ and audit axioms
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+      - name: No sorry or native_decide outside comments
+        run: python3 -I ../.github/scripts/lean_no_sorry.py .
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          use-mathlib-cache: true
+          build: true
+      - name: Axiom audit (standard axioms only)
+        run: |
+          lake env lean Axioms.lean | tee axioms.txt
+          ! grep -E 'sorryAx|ofReduceBool|ofReduceNat' axioms.txt

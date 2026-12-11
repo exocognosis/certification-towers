@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Certification Towers: Self-Similar Aggregation, Deaggregation and Pruning of Post-Quantum Lattice Signatures in Proof of Stake"
+type: software
+authors:
+  - family-names: Glenn
+    given-names: Rick
+    email: rick@dytallix.com
+repository-code: "https://github.com/exocognosis/certification-towers"
+url: "https://github.com/exocognosis/certification-towers"
+version: 0.2.0
+license-url: "https://github.com/exocognosis/certification-towers/blob/main/LICENSE"
+abstract: >-
+  Papers, Lean proofs, analysis scripts, measured run summaries and the implementation
+  for threshold ML-DSA-65 (FIPS 204) checkpoint certificates in proof of stake. Code is
+  MIT licensed; papers, data and documentation are CC BY 4.0. Research preview without
+  external review.
+keywords:
+  - post-quantum cryptography
+  - ML-DSA
+  - threshold signatures
+  - proof of stake
+  - multi-party computation

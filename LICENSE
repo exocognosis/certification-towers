@@ -1,7 +1,9 @@
 Certification Towers
 Copyright (c) 2026 Rick Glenn
 
-Code (scripts/, lean/, lean-games/, reproduce.sh) is licensed under the MIT License:
+Code (scripts/, lean/, lean-games/, reproduce.sh, implementation/, .github/) is licensed under the MIT License,
+except the MP-SPDZ-derived code in implementation/mpc/, which keeps the MP-SPDZ BSD 3-Clause
+license (implementation/mpc/NOTICE.md, implementation/mpc/LICENSE-MP-SPDZ.txt):
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this
 software and associated documentation files (the "Software"), to deal in the Software
@@ -19,6 +21,7 @@ FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TOR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-Papers and documentation (papers/, README.md, AUDIT.md) are licensed under the
+Papers, data and documentation (papers/, data/, results/, docs/ including the protocol diagram,
+README.md, AUDIT.md and the Markdown documentation in implementation/) are licensed under the
 Creative Commons Attribution 4.0 International License (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
