@@ -21,7 +21,7 @@ Every measured claim in the papers, the code that produced it, and how far it ca
 | Dealerless key setup, FIPS 204 KeyGen distribution conditioned on no abort | `mpc/Programs/Source/mldsa65_sign_attempt.mpc`, phases `coin` and `keygen`; `run_committee_signing.py --dealerless` | `core/v1` | `demo/run_committee_demo.sh` | public key accepted by the RustCrypto verifier | MP-SPDZ |
 | One standard ML-DSA-65 signature from a committee, verified by an unmodified verifier | all of the above | `core/v1` | `demo/run_committee_demo.sh` | `PASS` | MP-SPDZ |
 
-**The chain behind the live runs.** gate4 and gate48 ran on a Dytallix devnet built from Dytallix commit `6886eb8` (branch `towers/public-hooks`, 2026-11-13). That commit is not in the public `DytallixHQ/dytallix` repository. `integrations/dytallix/votecheck` also builds against that fork's CometBFT with the `mldsa65` key type, through a `replace` directive to a local path, so it does not build from this repository alone.
+**The chain behind the live runs.** gate4 and gate48 ran on a Dytallix devnet built from Dytallix commit `6886eb8` (branch `towers/public-hooks`, 2026-11-13). That commit is public: [`DytallixHQ/dytallix` branch `towers/public-hooks`](https://github.com/DytallixHQ/dytallix/tree/towers/public-hooks), published 2026-12-10. `integrations/dytallix/votecheck` builds against that fork's CometBFT (`node/consensus/cometbft/upstream`, with the `mldsa65` key type). Point `DYTALLIX_REPO` at a checkout of that commit; the three Go cross-check tests in `tests/dytallix_opening.rs` pass against it, and CI runs them.
 
 ## Known gaps, checked against this code
 

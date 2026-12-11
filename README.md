@@ -24,7 +24,7 @@ Where to start:
 Limits, stated plainly:
 - **Commits differ from the snapshot.** `implementation/` is a snapshot of the development branch `core/v1` at `e573a79` (2026-12-10). The measured runs used earlier commits, named per run in CLAIMS.md (the rehearsals' commit is unknown).
 - **Newer than the measurements.** Member-side κ_max, version 2 certificates with the vote root, and the re-key producer are in this code, but no measured run used them.
-- **Chain not public.** The live-chain runs (gate4, gate48) need a Dytallix devnet built from a chain commit that is not public, and cloud hosts. Their published summaries can be checked, but the runs cannot be repeated from this repository alone. The gate4 verdict recomputes from `data/` (see CLAIMS.md).
+- **Chain code is public; the fleet is not.** The live-chain runs (gate4, gate48) ran on a Dytallix devnet built from [`DytallixHQ/dytallix@6886eb8`](https://github.com/DytallixHQ/dytallix/tree/towers/public-hooks) (branch `towers/public-hooks`), on cloud hosts. Their published summaries can be checked, but repeating the runs needs those hosts. The gate4 verdict recomputes from `data/` (see CLAIMS.md).
 
 **Earlier system.** [exocognosis/cairn](https://github.com/exocognosis/cairn), archived, is the earlier system. It had two engines:
 - **Committee:** flat, 2 to 6 equal-weight members, joint key generation, randomized signatures.
@@ -155,7 +155,7 @@ The scripts apply these transformations, listed here so none is hidden:
 
 **Not included:**
 - The raw multi-GB host archives. The scripts read only the summaries above.
-- The Dytallix chain build behind gate4 and gate48 (commit `6886eb8`, not public). `implementation/` holds the committee side.
+- The Dytallix chain itself. It is public at [`DytallixHQ/dytallix@6886eb8`](https://github.com/DytallixHQ/dytallix/tree/towers/public-hooks); `implementation/` holds the committee side.
 - The gate48 run (15/15 epochs). Its per-certificate results exist only inside those archives, so the other 15 of the 36 live epochs are reported from the paper, not from `data/`.
 - The extra logged attempts behind the paper's pooled AccMeas = 0.169 (390 attempts).
 

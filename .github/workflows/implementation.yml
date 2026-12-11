@@ -7,9 +7,9 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # The Dytallix CometBFT fork that integrations/dytallix/votecheck builds against is not in
-  # this repository. Without it, three Rust-Go cross-check tests skip (see implementation/README.md).
-  DYTALLIX_SKIP_GO: "1"
+  # The Dytallix CometBFT fork that integrations/dytallix/votecheck builds against: the chain
+  # commit behind the gate4 and gate48 runs. The three Rust-Go cross-check tests use it.
+  DYTALLIX_REPO: ${{ github.workspace }}/dytallix
 
 defaults:
   run:
@@ -22,6 +22,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Dytallix chain at the commit the live runs used
+        uses: actions/checkout@v4
+        with:
+          repository: DytallixHQ/dytallix
+          ref: 6886eb882a1617c4dc62c2bae638e5fcdaca5a49
+          path: dytallix
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.96.0

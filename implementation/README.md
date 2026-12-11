@@ -53,7 +53,14 @@ It is semi-honest ATLAS on one host. It is not malicious-with-abort, not multi-h
 
 ## Tests
 
-Set `DYTALLIX_SKIP_GO=1` unless the Dytallix CometBFT fork is checked out where `integrations/dytallix/votecheck/go.mod` expects it. Without the fork, 3 cross-check tests in `tests/dytallix_opening.rs` cannot build their Go side. That fork is not in this repository (see [CLAIMS.md](CLAIMS.md)).
+The 3 Go cross-check tests in `tests/dytallix_opening.rs` build `integrations/dytallix/votecheck` against the Dytallix CometBFT fork, which is public at `DytallixHQ/dytallix` commit `6886eb8`:
+
+```bash
+git clone --depth 1 --branch towers/public-hooks https://github.com/DytallixHQ/dytallix.git /abs/path/dytallix
+DYTALLIX_REPO=/abs/path/dytallix cargo test --all-features
+```
+
+Without a checkout, set `DYTALLIX_SKIP_GO=1`. Those 3 tests then print SKIPPED and check nothing.
 
 ## Layout
 
