@@ -1,0 +1,11 @@
+== check: gate4 as run ==
+  structured (first window lost w.p. 15/22, then q=21/36): p50 1588s (k=2), p95 4212s (k=5)
+  independent windows (all 51, q=21/51)                q=0.412 W= 700  p50   1588s (k=2)  p95   5087s (k=6)  P(<=3600s) 0.880
+  measured: p50 1591s, p95 4263s, max 5074s (21 certificates)
+  note: model and check use the same run
+
+== counterfactual: no window lost to an absent member (status: derived) ==
+  q = 21/36 (all members present; includes 6 phase-a aborts) q=0.583 W= 700  p50    713s (k=1)  p95   3337s (k=4)  P(<=3600s) 0.970
+  q at the Wilson 95% lower bound of 21/36             q=0.422 W= 700  p50   1588s (k=2)  p95   5087s (k=6)  P(<=3600s) 0.888
+  q at the Wilson 95% upper bound of 21/36             q=0.729 W= 700  p50    713s (k=1)  p95   2463s (k=3)  P(<=3600s) 0.995
+  covers one checkpoint signature under a fixed key, windows of 875 s

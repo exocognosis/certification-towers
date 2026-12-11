@@ -1,0 +1,79 @@
+== 1. inputs ==
+  one host, S=1, MA: rounds_a = 2237.9 + 4.991 n (max residual 0.8); peak RSS/party = 131.1 + 0.856 n MB (max residual 4.5); n = [63, 95, 127, 191, 255]
+  gate24: n=15 S=4 parties/host={'0': 11, '1': 4}
+     phase a: 40 rows, wall 206.6s rounds 2484 MB/party 164.9 CPU/party 44.5s RSS/party 416MB
+     phase b: 37 rows, wall 78.5s rounds 448 MB/party 100.0 CPU/party 23.8s RSS/party 484MB
+  gate63: n=63 S=4 parties/host={'0': 34, '1': 29}
+     phase a: 44 rows, wall 501.3s rounds 2724 MB/party 174.8 CPU/party 65.8s RSS/party 505MB
+     phase b: 44 rows, wall 254.0s rounds 448 MB/party 105.8 CPU/party 33.5s RSS/party 504MB
+  step6: n=63 S=4 parties/host={'0': 34, '1': 29}
+     phase a: 5 rows, wall 493.3s rounds 2724 MB/party 174.8 CPU/party 65.7s RSS/party 506MB
+     phase b: 5 rows, wall 259.5s rounds 448 MB/party 105.8 CPU/party 33.6s RSS/party 530MB
+  S=4 adds 171 phase-a rounds over the S=1 fit; phase b has 448 rounds at S=4
+
+== 2. calibration (gate24 and gate63; two equations, two unknowns per phase) ==
+  phase a: c = 1.03 (loopback slopes 1.01-1.19), kappa = 1.29 (CPU-to-wall factor on 8 vCPU)
+           CPU/party = 37.8 + 0.445 n s; MB/party = 161.7 + 0.207 n
+  phase b: c = 1.18 (loopback slopes 1.01-1.19), kappa = 1.60 (CPU-to-wall factor on 8 vCPU)
+           CPU/party = 20.8 + 0.203 n s; MB/party = 98.2 + 0.121 n
+  sensitivity: gate24 phase-a wall x0.95 / x1.05 gives c_a = 0.92 / 1.14
+  step6 (same layout as gate63, separate run): model 755s, measured 753s per batch
+
+== 3. out-of-sample check: gate4 (4 members, 60 parties, 30 per host; not used above) ==
+  model 675s per S=4 batch, measured 711s (-5.0%)
+
+== 4. projections per S=4 batch (status: projected) ==
+  CPU/party bracket: affine = the two-point networked line; proportional = CPU/party grows
+  in proportion to n from the 63-seat value (steeper). Rounds and delay as calibrated.
+  n     hosts x threads   parties/host   affine        proportional  latency part
+     63    2 x  8            32             12.0 min      12.0 min     2.8 min
+    127    2 x  8            64             29.2 min      40.3 min     3.0 min
+    255    2 x  8           128             86.6 min     153.2 min     3.6 min
+    255    8 x  8            32             24.3 min      41.0 min     3.6 min
+    255    4 x 32            64             14.0 min      22.3 min     3.6 min
+   1447   46 x  8            32            100.9 min     220.9 min     8.7 min
+   1447   46 x 32            32             31.7 min      61.7 min     8.7 min
+   1447   91 x 32            16             20.2 min      35.2 min     8.7 min
+
+== 4b. prediction band per S=4 batch (status: projected) ==
+  2000 bootstrap resamples of the per-attempt rows of gate24 and gate63 (within run and phase),
+  recalibrating c, kappa and CPU/party each time; 5th percentile of the affine bracket to 95th of
+  the proportional one, then widened by the 5% out-of-sample error at 60 seats (gate4).
+  Valid only where hosts are not oversubscribed; model-form error beyond 63 seats is not covered.
+     63    2 x  8      32   point   12.0--  12.0 min   band   11.4--  12.7 min
+    127    2 x  8      64   point   29.2--  40.3 min   band   27.6--  42.6 min
+    255    2 x  8     128   point   86.6-- 153.2 min   band   81.9-- 162.0 min
+    255    8 x  8      32   point   24.3--  41.0 min   band   23.0--  43.3 min
+    255    4 x 32      64   point   14.0--  22.3 min   band   13.2--  23.5 min
+   1447   46 x  8      32   point  100.9-- 220.9 min   band   95.4-- 233.5 min
+   1447   46 x 32      32   point   31.7--  61.7 min   band   30.0--  65.2 min
+   1447   91 x 32      16   point   20.2--  35.2 min   band   19.1--  37.1 min
+  Expected batches per certificate at the pooled batch success 93/159 = 0.585: 1.71.
+  Band per certificate: band per batch x expected batches over the Wilson 95% interval of the
+  batch success [0.507, 0.659], i.e. 1.52--1.97 batches:
+     63    2 x  8      32       17--  25 min
+    127    2 x  8      64       42--  84 min
+    255    2 x  8     128      124-- 319 min
+    255    8 x  8      32       35--  85 min
+    255    4 x 32      64       20--  46 min
+   1447   46 x  8      32      145-- 460 min
+   1447   46 x 32      32       46-- 129 min
+   1447   91 x 32      16       29--  73 min
+  Minutes per certificate (expected batches x batch time):
+     63    2 x  8      32       21--  21 min   latency    5 min
+    127    2 x  8      64       50--  69 min   latency    5 min
+    255    2 x  8     128      148-- 262 min   latency    6 min
+    255    8 x  8      32       42--  70 min   latency    6 min
+    255    4 x 32      64       24--  38 min   latency    6 min
+   1447   46 x  8      32      172-- 378 min   latency   15 min
+   1447   46 x 32      32       54-- 106 min   latency   15 min
+   1447   91 x 32      16       35--  60 min   latency   15 min
+
+== 5. hardware per host (status: projected from near-exact or two-point fits) ==
+  n     threads/party  total threads   RSS/party S=1   RSS/party S=4   MB/party/batch S=4
+     63      251           15,813        185 MB          504 MB          281 MB
+    127      507           64,389        240 MB          559 MB          302 MB
+    255     1019          259,845        349 MB          669 MB          344 MB
+   1447     5787        8,373,789       1370 MB         1689 MB          735 MB
+  Per host: multiply the per-party figures by parties/host. 127 seats on the current two hosts
+  (64 on the busier one): S=1 about 15 GB, S=4 about 35 GB.

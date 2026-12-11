@@ -1,0 +1,42 @@
+{
+ "powers": [
+  5,
+  4,
+  3,
+  3
+ ],
+ "seats": [
+  5,
+  4,
+  3,
+  3
+ ],
+ "parties": 15,
+ "certs_target": 2,
+ "version": 2,
+ "request_retries": 2,
+ "parallel": 4,
+ "keygen_seconds": 1302.6,
+ "service_exit": 0,
+ "accepted": 2,
+ "consecutive_from_start": 2,
+ "retried_requests": 0,
+ "attempts": [
+  8,
+  10
+ ],
+ "seconds": [
+  385.4,
+  595.6
+ ],
+ "p50_seconds": 595.6,
+ "p95_seconds": 595.6,
+ "max_seconds": 595.6,
+ "conditions": {
+  "consecutive": true,
+  "service_clean": true
+ },
+ "ok": true,
+ "result": "2/2 consecutive, p95 595.6 s",
+ "wall_seconds": 2285.1
+}

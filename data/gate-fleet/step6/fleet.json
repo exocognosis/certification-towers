@@ -1,0 +1,68 @@
+{
+ "run": "step6",
+ "type": "ccx33",
+ "created": 1794503140.34161,
+ "ttl_hours": 8.0,
+ "hosts": [
+  {
+   "i": 0,
+   "name": "dytallix-gate-step6-0",
+   "location": "fsn1"
+  },
+  {
+   "i": 1,
+   "name": "dytallix-gate-step6-1",
+   "location": "ash",
+   "type": "cpx41"
+  }
+ ],
+ "gate_commit": "058456aa373847fb3ef1351593c6494a26dc8b97",
+ "commit": "b6b0a63007857b64b9aacc3770606a45b4c73bda",
+ "provision_seconds": 37,
+ "push": [
+  "gate-push-h0",
+  "gate-push-h1"
+ ],
+ "config": {
+  "powers": [
+   12,
+   8,
+   6,
+   5,
+   4,
+   4,
+   3,
+   3,
+   3,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "seats": 63,
+  "place": [
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1"
+  ],
+  "parallel": 4
+ },
+ "started": 1794523704.709703,
+ "ttl_note": "watchdog restarted 2026-11-12 ~15:50 MST with 6.5 h (old pid 76659 killed)"
+}

@@ -1,0 +1,13 @@
+modulus limit: log2 beta < 30.00; eps = 3.052e-05 per aggregation
+  N=   10,000 h=1             (10000,): cascade 2^24.22 (p=19), hypercontractive 2^24.91 (q=35.5), difference 0.69 bits, fits modulus: True / True
+  N=   10,000 h=2           (100, 100): cascade 2^26.59 (p=16), hypercontractive 2^29.43 (q=17.2), difference 2.83 bits, fits modulus: True / True
+  N=   10,000 h=3         (20, 20, 25): cascade 2^29.12 (p=13), hypercontractive 2^33.51 (q=11.1), difference 4.40 bits, fits modulus: True / False
+  N=   10,000 h=4     (10, 10, 10, 10): cascade 2^31.86 (p=9), hypercontractive 2^37.31 (q=8.0), difference 5.45 bits, fits modulus: False / False
+  N=    8,192 h=1              (8192,): cascade 2^24.08 (p=19), hypercontractive 2^24.77 (q=35.5), difference 0.69 bits, fits modulus: True / True
+  N=    8,192 h=2            (64, 128): cascade 2^26.43 (p=17), hypercontractive 2^29.28 (q=17.2), difference 2.85 bits, fits modulus: True / True
+  N=    8,192 h=3         (16, 16, 32): cascade 2^28.92 (p=14), hypercontractive 2^33.37 (q=11.1), difference 4.45 bits, fits modulus: True / False
+  N=    8,192 h=4        (8, 8, 8, 16): cascade 2^31.58 (p=10), hypercontractive 2^37.16 (q=8.0), difference 5.58 bits, fits modulus: False / False
+  N=1,048,576 h=1           (1048576,): cascade 2^27.58 (p=19), hypercontractive 2^28.27 (q=35.5), difference 0.69 bits, fits modulus: True / True
+  N=1,048,576 h=2         (1024, 1024): cascade 2^29.85 (p=18), hypercontractive 2^32.78 (q=17.2), difference 2.93 bits, fits modulus: True / False
+  N=1,048,576 h=3       (64, 128, 128): cascade 2^32.19 (p=17), hypercontractive 2^36.87 (q=11.1), difference 4.68 bits, fits modulus: False / False
+  N=1,048,576 h=4     (32, 32, 32, 32): cascade 2^34.66 (p=14), hypercontractive 2^40.66 (q=8.0), difference 6.00 bits, fits modulus: False / False

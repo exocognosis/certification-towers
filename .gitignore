@@ -1,0 +1,10 @@
+.lake/
+build/
+__pycache__/
+*.olean
+*.aux
+*.log
+*.blg
+*.bbl
+*.out
+.DS_Store

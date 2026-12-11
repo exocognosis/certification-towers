@@ -1,0 +1,263 @@
+\section{Two Speeds}\label{sec:twospeed}
+
+The committee is not on the live path. Validators finalize every block with their
+own signatures, as the consensus protocol already does; the committee produces only
+the certificates that light clients and pruning read. The design therefore has two
+tiers, and each mechanism of this paper belongs to one of them (\Cref{tab:twospeed}).
+This section adds three mechanisms to them: certifying once per epoch, sampling the
+retained vote set instead of downloading it, and aggregating the live votes with
+proofs. It does not remove the trade-offs between security, decentralization and
+speed; it moves the committee's cost to where it is affordable, and names the cost
+that remains (\Cref{tab:position}).
+
+\begin{table}[t]\centering\small
+\caption{Where each mechanism sits, and what it rests on.}\label{tab:twospeed}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.3cm}@{}}\toprule
+Tier & Mechanism & Cadence & Rests on & Status\\\midrule
+Live & finality by every validator's ML-DSA vote & per block & consensus; EUF-CMA per validator key & standard\\
+Live & vote-path aggregation: multi-hop Lemur+ (\Cref{sec:cascade}) or proofs (\Cref{sec:proofagg}) & per block & Lemur+'s MSIS; proof soundness & derived; design\\
+Live & availability for non-validators: sampling each block's commit through a header root (\Cref{sec:das}) & per block & 2D Reed--Solomon code; encoding correctness; honest samplers & proved (Lean core); derived\\
+Slow & certificate: committee FIPS~204 signature over $R$ (\Cref{sec:main}) & per $K$ blocks or per epoch & \Cref{thm:comp} (hybrid model), \Cref{prop:keybias}; $\bt_0$ public & proved in a hybrid model; signing measured to 255 seats, the certificate over $R$ at 63 seats on two member hosts and at 60 on a four-validator chain (\Cref{sec:unproven})\\
+Slow & pruning after $W_{\mathrm{ret}}$ (C7) & continuous & finality of old data & proved, Lean\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Two configurations.} A chain picks one of two configurations, and they
+exclude each other.
+\begin{itemize}
+\item \emph{(A) Per-validator commits on chain.} $V_h$ is the recorded commit, and
+agreement on it is free (\Cref{sec:deagg}). Non-validators sample it
+(\Cref{sec:das}); validators receive about 33\,MB per block at $10^4$.
+\item \emph{(B) Aggregated live votes}, by multi-hop Lemur+ or proofs. No
+per-validator vote reaches the chain, so certificates need dedicated checkpoint
+votes with the cut-off rule of \Cref{sec:deagg}: $N$ signatures per certificate,
+about 33\,MB per hour at epoch cadence, which can be sampled the same way. Byzantine
+proposers can delay the cut-off, which costs liveness.
+\end{itemize}
+
+\subsection{Certifying once per epoch}\label{sec:epoch}
+
+Nothing in \Cref{thm:main} needs $K<E$. With $K=E=600$, the committee signs one
+checkpoint and one rotation per hour. Permanent bytes per block fall to
+$\PermBytesEpoch$, and the ratio to commits rises to $\RatioEpochOneEighty$ at 180
+validators (more than $40{,}000\times$ in Lean, \lean{ratio\_180\_epoch}) and $\RatioEpochTenK$ at $10^4$ (exactly $20094000000/8833$)
+\status{derived; Lean for these values within half a unit, from C7's byte model taken as a Lean definition from the text (\lean{perm\_rows}, \lean{row\_180}, \lean{row\_10000})}. A light client then follows the chain at epoch granularity,
+and blocks inside an epoch rest on the retained commits until the epoch's
+certificate. At 1,447 seats the projected communication alone is about $\ProjSecFifty$--$\ProjSecFiftyHi$\,s per signature (\Cref{sec:speed}). That is a lower bound from round counts, not a feasibility result: computation at that size is unmeasured, and networked runs reached only 63 seats, with a p95 of 3{,}022\,s signing back to back; on chain, at 60 seats, the p95 was 4{,}263--5{,}317\,s (\Cref{tab:networked}), above one hour, set by window scheduling. Epoch cadence is therefore a storage result (the ratio above), and whether the committee can sign once per hour is open.
+
+\subsection{Sampling the retained vote set}\label{sec:das}
+
+Non-validating nodes need not download a block's commit to know that it is
+retained. Cut the commit into 512-byte shares. Each per-validator entry, a vote
+with its framing (3{,}349 bytes) or an \textsf{absent} marker padded to the same
+size, fills $\DasEntryShares$ adjacent shares of one row, so a $k\times k$ matrix
+holds $k\lfloor k/\DasEntryShares\rfloor$ entries. Extend the matrix with a
+two-dimensional Reed--Solomon code to $2k\times2k$~\cite{albassam19}, over a field
+with at least $2k$ points, such as $\mathrm{GF}(2^{16})$ or $\mathbb F_q$ itself
+($\mathrm{GF}(2^8)$ supports codes of length at most 256, too short here), and commit
+to the extended matrix through its row and column roots, hashed into one
+\emph{availability root}. Each block header carries the availability root of its
+commit, which changes the chain's block format. At a checkpoint height, the
+certificate's $R$ is the availability root of $V_h$: a variant of certificate~v2 in
+which the fixed-shape vote tree is replaced by the matrix commitment. An opening of
+C5 is then the entry's $\DasEntryShares$ shares, a Merkle multi-path in its row's
+tree and the path of that row root: about $\DasOpenKBTenK$\,KB at $10^4$ validators,
+3.6\,KB of it the shares themselves. \Cref{thm:tower} binds it as before.
+
+Encoding correctness of checkpoint roots needs no new assumption: honest committee
+members recompute the extension from $V_h$ before entering
+$\mu$, so by C3 every root that a committee with an honest member certifies is a
+codeword, whether or not consensus safety holds; C4 compares such roots. Validators receive the full commit in block $h+1$, so recomputing its
+availability root can be part of block validity. A finalized header then carries a
+codeword under the same bound that consensus safety assumes: more than $2W/3$ of
+stake precommitted the block, more than $W/3$ of it honest, and honest validators
+precommit only valid blocks. That bound fails exactly when C4 is invoked (corrupt stake
+above $W/3$), so a per-block root then need not be a codeword. The premise H-enc below is
+needed by nodes that do not rely on finality, and for per-block roots wherever consensus
+safety may have failed.
+
+\begin{theorem}[Sampled accountability \status{proved; Lean \lean{das\_reconstruct}, \lean{undecodable\_erased}; that C4 and C5 hold for a reconstruction is on paper, \lean{das\_read\_eq} being only congruence}]\label{thm:das}
+Assume the committed matrix is a codeword (H-enc: every row and column is the
+evaluation of a polynomial of degree $<k$ at fixed distinct points).
+\begin{enumerate}
+\item \emph{Reconstruction.} If the available shares are decodable, meaning row and
+column decoding reaches the whole matrix, then any codeword that agrees with them is
+the committed matrix. Every vote set, opening or piece of evidence read from a
+reconstruction is the committed one, so C4 and C5 hold for it.
+\item \emph{Erasure bound.} If the available shares are not decodable, at least
+$(k+1)^2$ of the $(2k)^2$ shares are missing.
+\item \emph{Sampling.} Let the set of available shares be fixed before the node's requests
+and independent of them (as when requests cannot be linked to a node). A node that requests
+$s$ uniform shares and receives all of them accepts an undecodable matrix with probability at most
+$(1-(k+1)^2/(2k)^2)^s$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) The cells on which two codewords agree form a set closed under row and column
+decoding: a row or column with at least $k$ agreeing cells is the evaluation of two
+polynomials of degree $<k$ that agree at $k$ distinct points, so it agrees
+everywhere. A closed superset of a decodable set is the whole matrix.
+(2) A closed set that is not the whole matrix misses a cell $(r,c)$. Row $r$ then
+holds fewer than $k$ cells of the set, so it misses at least $k+1$; each of those
+$k+1$ columns likewise misses at least $k+1$ cells.
+(3) By (2), each sample hits a missing share with probability at least
+$(k+1)^2/(2k)^2$, independently, because the available set does not depend on the requests.
+\end{proof}
+
+At $10^4$ validators $k=\DasKTenK$ (code length $\DasTwoKTenK$), and $\DasSTenK$
+samples reach $2^{-128}$ (\lean{das\_samples\_tenK}). A node downloads the
+$\DasTwoKTenK$ row and $\DasTwoKTenK$ column roots once, checks them against the
+availability root, and then receives each sample with a path of
+$\lceil\log_2 2k\rceil$ digests: about $\DasKBTenK$\,KB per block, against
+$\DasMBTenK$\,MB for the full commit \status{derived; Lean for both byte counts, from a byte model taken as a Lean definition from the text (\lean{das\_bytes\_tenK}, \lean{row\_10000}); likewise at 180 validators (\lean{das\_bytes\_180}, \lean{row\_180})}. At 180 validators,
+$k=\DasKOneEighty$ and $\DasSOneEighty$ samples cost about $\DasKBOneEighty$\,KB
+against $\DasMBOneEighty$\,MB, so sampling pays off only at large $N$. Three
+conditions remain:
+\begin{itemize}
+\item \emph{Encoding correctness (H-enc), for nodes that do not rely on finality, and for per-block roots once consensus safety may have failed.}
+Sampling shows that the committed data are available, not that they form a codeword.
+Such a node needs fraud proofs for incorrect encoding, about $\DasFraudKBTenK$\,KB
+each ($k$ shares of one row with their paths), which assume an honest full node and
+a delivery bound~\cite{albassam19}, or a proof of correct encoding. Polynomial
+commitments that avoid it, such as KZG, are not post-quantum.
+\item \emph{Enough honest samplers} to reconstruct the matrix from what they
+collectively hold, with requests the adversary cannot link.
+\item \emph{Validators gain nothing in bandwidth.} They receive each commit in full
+during consensus; sampling serves the other nodes.
+\end{itemize}
+
+\subsection{Aggregating the live votes with proofs}\label{sec:proofagg}
+
+Validators' vote bandwidth is inherent to all-to-all voting: each receives about
+$2N/3$ signatures per round unless votes are aggregated. Multi-hop Lemur+
+(\Cref{sec:cascade}) is one aggregator. The other keeps standard ML-DSA votes and
+lets untrusted provers prove, recursively, that a set of votes verifies, the pattern
+Ethereum's post-quantum consensus plans for hash-based signatures~\cite{drake25,ethpq}.
+A validator then checks one proof instead of $N$ signatures. This needs no committee,
+no public $\bt_0$ and no corruption latency, but its output is a proof, not a FIPS~204
+signature, so it complements the certificate instead of replacing it (C1).
+
+\paragraph{Work profile \status{derived}.} Register each validator's expanded matrix
+$\hat A$, $\mathit{tr}$ and $\mathrm{NTT}(\bt_1 2^d)$ once, at key registration:
+$\VerKeyPerm$ Keccak-$f$[1600] permutations and 6 NTTs per key, about 37\,KB of
+registry per key. One ML-DSA-65 verification of a message of up to 128 bytes then
+costs $\VerSigPerm$ permutations (two for $\mu$, seven for the challenge hash, one
+for SampleInBall) and $\VerSigMults$ multiplications mod $q$
+($\VerSigNtts$ NTTs, $\hat A\hat z$, $c\bt_12^d$), plus 1{,}536 hint decompositions
+and 1{,}280 norm checks (\texttt{prover\_profile.py}). \Cref{tab:prover} gives the
+profile of a two-level tree. Two features dominate. Keccak is minor, $10^5$
+permutations for $10^4$ votes. Arithmetic mod $q$ is not: $q<2^{23}$ fits a 31-bit
+proof field, but each product exceeds it and needs reduction witnesses and range
+checks, about $4.6\times10^8$ for $10^4$ votes. Proving natively over $\mathbb F_q$
+would remove most of them, but $q-1=2^{13}\cdot1023$ limits power-of-two
+evaluation domains to $2^{13}$. A native prover would therefore need traces of at
+most 8{,}192 rows spread over very many columns, or folding by factors other than
+two; emulation in a 31-bit field is the practical route.
+
+\begin{table}[t]\centering\small
+\caption{Work and data of a two-level prover tree for $10^4$ ML-DSA-65 votes, fan-in 100 at both levels \status{derived}. The key registry adds about 37\,KB per key: 3.7\,MB per level-1 prover, 369\,MB in all. $\pi$ is the size of one proof, a property of the proof system. Times are not derived: they need the measured proving cost per signature and per in-circuit proof verification.}\label{tab:prover}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Tier & Keccak-$f$ & Mults mod $q$ & Range checks & Input\\\midrule
+one signature & 10 & 21{,}504 & 45{,}824 & 3.3\,KB\\
+level 1 (100 votes) & 1{,}000 & $2.15\times10^6$ & $4.58\times10^6$ & 331\,KB\\
+level 2 (100 proofs) & \multicolumn{3}{c}{100 in-circuit proof verifications} & $100\pi$\\
+whole tree & $10^5$ & $2.15\times10^8$ & $4.58\times10^8$ & 33\,MB\\\bottomrule
+\end{tabular}
+\end{table}
+
+No ML-DSA proving benchmark is published that we know of. The closest, aggregation
+of SLH-DSA in a general-purpose zkVM, reports seconds per signature on a data-centre
+GPU~\cite{slhdsastark}, so prover throughput is the open measurement, and dedicated
+circuits, not general zkVMs, are the place to measure it. Proving can stay off the
+critical path at first: if provers lag, only proof-based light-client finality waits,
+while blocks are finalized by the votes themselves. If proving costs thousands of
+GPU-seconds per block, as general-zkVM figures for other post-quantum signatures
+suggest, proofs serve light clients asynchronously, not the live path. Recursion adds a question that is
+not engineering: a tower of proofs needs knowledge soundness at bounded depth, which
+the additive binding law of \Cref{thm:tower} does not give.
+
+\subsection{Which results depend on the attestation}\label{sec:backends}
+
+The certificate layer and the attestation that signs it are separable. A proof
+tower is a tower whose node function verifies the children's proofs and hashes
+their public inputs, so the laws ``binding adds'' and ``storage divides'' of
+\Cref{prop:laws} carry over; ``thresholds renormalize'' belongs to the committee
+and custody route, and a proof route does not need it. \Cref{tab:backends} sorts
+our results by whether they survive a change of attestation. It adds no theorem.
+
+\begin{table}[t]\centering\small
+\caption{Results by attestation backend \status{derived; no new theorems}. A: the
+FIPS~204 committee certificate as written. B: a proof over the FIPS~204 votes
+(\Cref{tab:prover}). C: a proof over votes in a hash-based scheme with a
+proof-friendly hash. Proof sizes are assumed, not measured.}\label{tab:backends}
+\begin{tabular}{@{}p{3.3cm}p{2.5cm}p{2.9cm}p{2.0cm}@{}}\toprule
+Result & A & B & C\\\midrule
+\Cref{thm:tower}, $R$, \Cref{thm:das} & carries & carries & carries\\
+\Cref{thm:cascade,thm:hints} & not used & not needed & not needed\\
+\Cref{thm:rej,thm:qrej} & required & not needed & not needed\\
+C1 verification & FIPS~204 verifier & proof verifier & as B\\
+C2 unforgeability & as proved & to be restated & as B\\
+C3 soundness & quorum attested & quorum proved & as B\\
+C4, C5 & carries & carries & carries\\
+C6 light client & epoch keys & to be restated & as B\\
+C7 storage & as stated & smaller ratio & as B\\
+\Cref{thm:hidden} & carries & needs zero knowledge & as B\\
+Committee, $p_{\mathrm{comm}}$, custody & binding & none & none\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \emph{Portable.} \Cref{thm:tower}, \Cref{thm:das}, the vote root and C3--C5
+do not depend on the signature scheme. \Cref{thm:cascade,thm:hints} belong to
+aggregation of lattice multisignatures, and \Cref{thm:rej,thm:qrej} to committee
+signing.
+\item \emph{Stronger.} With a proof, C3 no longer rests on H-agree: the circuit
+checks that the signing weight exceeds $2W/3$ and that $R$ is canonical.
+\item \emph{To be restated.} C2 becomes knowledge soundness of the proof system
+together with H-vote, with no committee term; C6 follows proven validator-set
+transitions, or one recursive proof of the history, since there is no epoch key.
+Both are new theorem work, and recursion needs the bounded-depth knowledge
+soundness noted above. A hash-based proof is plausibly post-quantum, but we have
+not checked the QROM argument for the proof system we would use.
+\item \emph{Storage.} With every validator voting at 3,349 bytes per vote and an
+assumed proof of 50--200\,KB per $K$ blocks, plus one proof-sized validator-set
+transition per 600-block epoch, the ratio at $N\ge100$ and $K=100$ is at least
+$143\times$, against $7{,}667\times$ for A at $N=100$.
+\item \emph{Cost.} The cost of B is the unmeasured prover throughput of
+\Cref{tab:prover}; C is expected to be cheaper to prove, which is also unmeasured.
+\end{itemize}
+
+Under this split the committee keeps two jobs: an optional once-per-epoch FIPS~204
+endorsement for consumers that can only run a standard verifier, which keeps A's
+full trust model, and custody at small $n$, where the measured costs apply.
+
+\subsection{Open directions}\label{sec:open}
+
+\begin{itemize}
+\item \emph{A threshold tier with flooding.} A Raccoon-family threshold
+signature~\cite{traccoon} would replace rejection inside the MPC with flooding, at
+the price of a non-FIPS verifier and a FIPS~204 certificate only at epoch boundaries.
+It needs the threshold case of \Cref{conj:hint}, which is open.
+\item \emph{Byzantine completeness of multi-hop aggregation}, and routing around
+faulty aggregators (\Cref{sec:cascade}, Scope).
+\item \emph{Bounded-depth soundness} for recursive proof towers, and a post-quantum
+proof of correct encoding for \Cref{thm:das}.
+\item \emph{Fewer online rounds.} The revised TALUS~\cite{talus} bounds the number
+of signatures per key and requires key rotation. With one certificate and one
+rotation per epoch, an epoch key signs two messages, so a scheme of that kind
+might fit this paper's rotation. We have not checked its full conditions.
+\end{itemize}
+
+\begin{table}[t]\centering\small
+\caption{What each mechanism changes. Nothing here claims to remove the trade-off between security, decentralization and speed.}\label{tab:position}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.9cm}@{}}\toprule
+Axis & Change & Basis\\\midrule
+Security & Unchanged: live finality never needed the committee. The certificate keeps the committee's assumptions (\Cref{thm:comp}, \Cref{prop:keybias}); proof aggregation would remove them for validators that verify proofs & proved; design\\
+Decentralization & Non-validating nodes check availability with $\DasKBTenK$\,KB per block instead of $\DasMBTenK$\,MB at $10^4$ validators & \Cref{thm:das}, derived\\
+Speed, certificate & One certificate per epoch; with precomputed masks, at least $\PreRounds$ online rounds per attempt & derived\\
+Speed, live & Finality in consensus rounds; aggregator inboxes of 11--25\,MB with multi-hop Lemur+; prover throughput unmeasured & derived; open\\
+Storage & $\PermBytesEpoch$ permanent bytes per block at epoch cadence & proved, Lean\\
+What remains & Validators' vote bandwidth unless votes are aggregated; prover throughput; encoding correctness; Byzantine liveness & open\\\bottomrule
+\end{tabularx}
+\end{table}

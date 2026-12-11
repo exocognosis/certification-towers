@@ -1,0 +1,3 @@
+a = 0.2                      a = 0.2000  j = 20  kappa_max >= 160
+a = 21/51                    a = 0.4118  j = 31  kappa_max >= 248
+a = Wilson upper of 21/51    a = 0.5483  j = 43  kappa_max >= 344

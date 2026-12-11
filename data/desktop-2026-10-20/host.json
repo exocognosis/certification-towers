@@ -1,0 +1,15 @@
+{
+ "hostname": "desktop",
+ "system": "Linux",
+ "machine": "x86_64",
+ "kernel": "6.18.33.2-microsoft-standard-WSL2",
+ "cores": 64,
+ "mem_total_gb": 169.0,
+ "mem_available_gb_at_start": 166.0,
+ "python": "3.12.3",
+ "wsl": true,
+ "os": "Ubuntu 24.04.4 LTS",
+ "cpu_model": "AMD Ryzen Threadripper PRO 5975WX 32-Cores",
+ "repo_commit": "9807a264b6c5730adc3c8c6d7b382a152a3f1535",
+ "mpspdz_commit": "6a2256e327b507918859f605735543bb32a39d9d"
+}

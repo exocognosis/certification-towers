@@ -1,0 +1,129 @@
+% \input into paper.tex before the Conclusion. Numbers re-derived from the archived gate artifacts
+% (sim-results/gate-fleet/{gate24,gate63,gate48,gate3,gate4}). gate4 added 2026-11-21.
+\section{Networked Evidence and What Remains Unproven}\label{sec:unproven}
+
+\paragraph{Networked committee runs \status{measured, two member hosts}.}
+Committees ran malicious-with-abort with a dealerless key on two member hosts:
+a dedicated 8-core host in Falkenstein and a shared 8-core, 16\,GB host in Ashburn,
+about 49.7\,ms apart one way. Each checkpoint used $S=4$ parallel attempts.
+\Cref{tab:networked} lists the runs.
+
+\begin{table}[t]
+\centering\small
+\caption{Networked committee runs. ``Supplied'': each member checks a vote set handed to it.
+``Own node'': each member derives the certificate message from its own validator's node
+on a live four-validator Dytallix devnet, where four equal stakes give
+$\lfloor 63/4\rfloor=15$ seats each, so 60 seats ran. Latency runs from the boundary to the verified
+certificate (supplied) or to the block that records it (own node).}\label{tab:networked}
+\begin{tabular}{lrrlrrrr}
+\toprule
+Run & Seats & Members & Finality & Certified & p50 (s) & p95 (s) & max (s)\\
+\midrule
+gate24 & 15 & 4 & supplied & 24/24 & 289 & 947 & 1{,}584\\
+gate63 & 63 & 16 & supplied & 24/24 & 772 & 3{,}022 & 3{,}295\\
+gate48 (run 2) & 60 & 4 & own node & 15/15 consecutive & 1{,}622 & 5{,}317 & 5{,}317\\
+gate4 & 60 & 4 & own node & 21/21 consecutive & 1{,}591 & 4{,}263 & 5{,}074\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On chain, the committee certified every one of 15 consecutive two-hour epochs (5{,}500 blocks
+at 1.32\,s) in 31.8\,h, and in a second run every one of 21 consecutive epochs of 8{,}200 blocks
+(about 2.8\,h at 1.25\,s) in 62.7\,h, with no skipped boundary in either run. Each of the four members, running 15 of the
+60 parties, reads the validator set at~$h$ and blocks $h$ to $h+2$ from its own validator's node. The committee key was rotated
+in once, at the start, and every checkpoint was then signed under it: these runs certify checkpoints,
+not a rotation per epoch. So the first kill criterion of \Cref{thm:main} was tested and not
+triggered at 60 seats on two member hosts, for checkpoints only, at epochs of 5{,}500 or 8{,}200
+blocks (2.0 or 2.8\,h). At the one-hour epoch ($E=600$) of \Cref{tab:storage} it is not met on chain: the on-chain
+p95 of one signature exceeds an hour, set by window scheduling (below); back-to-back signing at
+63 seats with supplied vote sets had a p95 of 3{,}022\,s. It remains untested at the 255 and 1{,}447 seats of
+\Cref{lem:sampled}.
+A batch of $S=4$ parallel attempts takes about 720\,s at 60--63 seats (285\,s at 15). Of the batches that reached phase~b,
+93 of 159 succeeded ($0.585$, Wilson 95\% interval $[0.51,0.66]$), pooled over gate24, gate63,
+both gate48 runs, gate4 and two further 63-seat runs (step5, step6). That is $0.197$ per
+attempt, against $1-(1-\PAcc)^4\approx0.58$ from FIPS~204's heuristic rate and
+$1-(1-\AccMeas)^4\approx0.52$ from the per-attempt rate measured on one host.
+Latency on chain is set less by rejection than by scheduling: an attempt may start only near the
+start of its window, so each failed or missed attempt costs a full window of 700 blocks. In the
+8{,}200-block run, 51 batches of $S=4$ attempts gave 21 accepted, 9 rejected in phase~b and 21
+aborted in phase~a, and all 15 batches with a member absent aborted.
+
+\paragraph{One-checkpoint cadence on chain \status{derived}.}\label{par:cadence} A model of the
+window scheduling accounts for that run. Each window lasts 700 blocks (875\,s), and the latency is
+two blocks, plus $K-1$ windows, plus one batch (711\,s). All 15 absences fell in a boundary's first
+window, so windows are not independent. With the first window lost with probability $15/22$ and
+every window with all members present succeeding with probability $q=21/36$ (a rate that includes
+the 6 phase-a aborts with all members present), the model gives a median of 1{,}588\,s and a p95 of
+4{,}212\,s, against 1{,}591 and 4{,}263\,s measured; model and check use the same run
+(\texttt{scripts/cadence\_model.py}). Without the 15 lost windows, $K$ is geometric with $q=0.58$
+(Wilson 95\% interval $[0.42,0.73]$): p95 is 3{,}337\,s and 97\% of certificates arrive within an
+hour; at $q=0.42$, p95 is 5{,}087\,s and 89\% do. These figures cover one checkpoint signature under
+a fixed key, with windows of 875\,s whatever the block time. A one-hour epoch also needs its rotation
+and, at depth~0, its key setup within the hour. A one-hour checkpoint cadence on chain is therefore
+plausible if every member reaches each window in time, but not established, and a one-hour epoch is
+not shown.
+
+\paragraph{Integration runs \status{measured; one host unless stated}.}\label{par:integration}
+Five further runs exercise parts of the protocol that \Cref{tab:networked} does not.
+\begin{itemize}
+\item \emph{A light client over committee certificates} (29 October, commit \texttt{9d1287a}).
+  On a CometBFT 0.38.26 localnet of four validators on one host, two epoch committees of three
+  seats (malicious-with-abort, dealerless key, CometBFT finality) signed version-1 certificates,
+  without a vote root, at heights 181 and 183 (5 and 3 attempts), a rotation whose authorization
+  landed in block 188 (3 attempts), and then checkpoints at 377 and 379. A request whose block hash
+  had been altered was refused before any MPC phase, and a rotation whose authorization was not in
+  the named block was refused. A light-client log verifier started at the epoch-0 key accepted all
+  four certificates (3,439 bytes each) and the rotation and reached epoch~1; the certified hashes
+  matched the chain. One process wrote every member's MPC input, so H-agree was not exercised. Both epoch keys have $d=0$
+  (\texttt{scripts/run1-rank-defect-2026-11-21.log}).
+\item \emph{Without a coordinator} (14 November, commit \texttt{23c10c6}). Four member threads,
+  each with its own state and no scheduler, derived the same session from their signing windows and
+  submitted identical certificate transactions, which verified under the committee key, 20\,s after
+  key setup and 574\,s in total. The node was a stub, key setup went through a relay, and the test
+  advanced the windows.
+\item \emph{Derived ports across two hosts} (12 November, commit \texttt{b6b0a63}). 16 members
+  holding 63 seats on hosts in Falkenstein and Ashburn, with supplied vote sets and no chain,
+  certified 3 of 3 checkpoints in 1, 3 and 1 batches of $S=4$, with no port collision from ports
+  derived from the session. A scheduler triggered the sessions; peer TLS certificates were relayed,
+  not pinned.
+\item \emph{Rotation from a test key on chain} (13--14 November). In one container, four certifier
+  daemons ran against a four-validator Dytallix chain with $E=300$ whose tower started under a test
+  key. A rotation signed by the test key admitted the members' key as pending; the chain's
+  certified height then advanced under it, and the daemons certified epochs 4 to 11 consecutively.
+  The daemons crashed once and were restarted on a fix, so the run spans four code states.
+\item \emph{Handover with an incoming quorum} (15 November, commit \texttt{b8c433e}). A three-seat
+  committee~A handed over to a four-seat committee~B at boundary~2. B's key was authorized for
+  validators 1, 2 and 3 of 4, signed by the test harness, which held every roster key. A's three
+  members submitted identical 5,302-byte rotations with effective epoch~2, reported as a handover
+  with lag~1. The node was a stub, and epoch~2's checkpoint was skipped, not signed.
+\end{itemize}
+
+\input{sec-scaling}
+
+\paragraph{Not yet shown.} Each item below is a claim the paper does \emph{not} make.
+\begin{itemize}
+\item \emph{Sampled committee sizes.} \Cref{lem:sampled} needs 255 or 1{,}447 seats.
+  At those sizes, networked signing has not been run. On one host, 255 seats (semi-honest)
+  succeeded once in eight tries. \Cref{tab:scaling} is a projection, not a measurement.
+  This is the deployment gate.
+\item \emph{One-hour cadence on chain.} The on-chain p95 is 5{,}317\,s (two-hour epochs) and
+  4{,}263\,s (2.8-hour epochs). In the 2.8-hour run (22 boundaries reached, 21 certified; the run was stopped by hand
+before the 22nd was signed), 15 of 22 boundaries lost their first
+  signing window because a member on the distant host was absent from it, and each lost window
+  costs a full attempt window. Two concurrent
+  batches of $S=4$ attempts are designed to bring it under 3{,}600\,s, but they need about
+  30\,GB per two-member host (\texttt{scale\_model.py}; 30.3\,GB used plus swap in the run below). A run on 16\,GB hosts swapped, and its attempts timed out.
+\item \emph{More hosts and validators.} Every networked run used two member hosts.
+  The on-chain runs used four validators; the 16-member runs used supplied vote sets.
+  Three or more member hosts and a 16- or 64-validator chain have not been run.
+\item \emph{24 consecutive certificates on chain.} 24 consecutive certificates were shown
+  with supplied vote sets; on chain the longest run so far is 21, stopped by hand short of 24.
+\item \emph{Committee-certified pruning and light clients.} The storage figures of
+  \Cref{sec:storage} were measured on a chain whose certificates came from a single test signer,
+  not from a committee. A light client has followed committee certificates and one rotation only
+  on a one-host localnet with version-1 certificates and one writer of MPC inputs
+  (\Cref{par:integration}), not on a committee-certified chain with vote roots.
+\item \emph{Scheduling.} A certifier daemon whose attempt overruns the next boundary
+  checks that boundary late. Members must therefore read and keep the boundary data as soon
+  as it is final, independently of attempts still running.
+\end{itemize}

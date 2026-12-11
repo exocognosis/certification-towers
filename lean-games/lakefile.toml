@@ -1,0 +1,15 @@
+name = "LeanGames"
+version = "0.1.0"
+defaultTargets = ["LeanGames"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+
+[[require]]
+name = "VCVio"
+git = "https://github.com/dtumad/VCV-io"
+rev = "f8d7f8ef52b9afaf4e6d897804b9dce347cdb1db"
+
+[[lean_lib]]
+name = "LeanGames"

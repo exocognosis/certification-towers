@@ -1,0 +1,110 @@
+accept: P_z = 0.618891 (exact rational), P_low ~ 0.3168, p ~ 0.1960, measured 0.16923076923076924
+
+Committee: -log2 Pr[Bin(c,1/3) >= (c+1)/2]
+  c=   63:    8.32 bits
+  c=  127:   14.20 bits
+  c=  255:   25.53 bits
+  c=  511:   47.76 bits
+  c= 1023:   91.75 bits
+  c= 1447:  128.02 bits
+  c= 1701:  149.72 bits
+Committee sampled from N=10125, F=3374 (hypergeometric):
+  c=   63:    8.37 bits
+  c=  255:   26.18 bits
+  c= 1447:  150.40 bits
+
+Seats for honest majority under stake apportionment (f stake, |C| corrupt validators):
+  f=0.25 |C|= 10: S >= 41
+  f=0.25 |C|= 33: S >= 133
+  f=0.25 |C|= 60: S >= 241
+  f=0.30 |C|= 10: S >= 51
+  f=0.30 |C|= 33: S >= 166
+  f=0.30 |C|= 60: S >= 301
+  f=0.33 |C|= 10: S >= 59
+  f=0.33 |C|= 33: S >= 195
+  f=0.33 |C|= 60: S >= 353
+
+Storage: commit bytes/block C, permanent bytes/block P, ratio, TB/yr, MB/yr, retained GB
+  N=  100 ML-DSA-65 K=   1 C=    334900 P= 3483.93 ratio=     96.1  1.760 TB/yr -> 18311.54 MB/yr  W=101.3 GB
+  N=  100 ML-DSA-65 K= 100 C=    334900 P=   43.68 ratio=   7667.1  1.760 TB/yr -> 229.58 MB/yr  W=101.3 GB
+  N=  100 ML-DSA-65 K= 600 C=    334900 P=   14.72 ratio=  22748.8  1.760 TB/yr -> 77.38 MB/yr  W=101.3 GB
+  N=  100 ML-DSA-87 K=   1 C=    466700 P= 3483.93 ratio=    134.0  2.453 TB/yr -> 18311.54 MB/yr  W=141.1 GB
+  N=  100 ML-DSA-87 K= 100 C=    466700 P=   43.68 ratio=  10684.5  2.453 TB/yr -> 229.58 MB/yr  W=141.1 GB
+  N=  100 ML-DSA-87 K= 600 C=    466700 P=   14.72 ratio=  31701.6  2.453 TB/yr -> 77.38 MB/yr  W=141.1 GB
+  N=  180 ML-DSA-65 K=   1 C=    602820 P= 3483.93 ratio=    173.0  3.168 TB/yr -> 18311.54 MB/yr  W=182.3 GB
+  N=  180 ML-DSA-65 K= 100 C=    602820 P=   43.68 ratio=  13800.8  3.168 TB/yr -> 229.58 MB/yr  W=182.3 GB
+  N=  180 ML-DSA-65 K= 600 C=    602820 P=   14.72 ratio=  40947.8  3.168 TB/yr -> 77.38 MB/yr  W=182.3 GB
+  N=  180 ML-DSA-87 K=   1 C=    840060 P= 3483.93 ratio=    241.1  4.415 TB/yr -> 18311.54 MB/yr  W=254.0 GB
+  N=  180 ML-DSA-87 K= 100 C=    840060 P=   43.68 ratio=  19232.1  4.415 TB/yr -> 229.58 MB/yr  W=254.0 GB
+  N=  180 ML-DSA-87 K= 600 C=    840060 P=   14.72 ratio=  57062.8  4.415 TB/yr -> 77.38 MB/yr  W=254.0 GB
+  N= 1000 ML-DSA-65 K=   1 C=   3349000 P= 3483.93 ratio=    961.3  17.602 TB/yr -> 18311.54 MB/yr  W=1012.7 GB
+  N= 1000 ML-DSA-65 K= 100 C=   3349000 P=   43.68 ratio=  76671.2  17.602 TB/yr -> 229.58 MB/yr  W=1012.7 GB
+  N= 1000 ML-DSA-65 K= 600 C=   3349000 P=   14.72 ratio= 227487.8  17.602 TB/yr -> 77.38 MB/yr  W=1012.7 GB
+  N= 1000 ML-DSA-87 K=   1 C=   4667000 P= 3483.93 ratio=   1339.6  24.530 TB/yr -> 18311.54 MB/yr  W=1411.3 GB
+  N= 1000 ML-DSA-87 K= 100 C=   4667000 P=   43.68 ratio= 106845.2  24.530 TB/yr -> 229.58 MB/yr  W=1411.3 GB
+  N= 1000 ML-DSA-87 K= 600 C=   4667000 P=   14.72 ratio= 317015.7  24.530 TB/yr -> 77.38 MB/yr  W=1411.3 GB
+  N=10000 ML-DSA-65 K=   1 C=  33490000 P= 3483.93 ratio=   9612.7  176.023 TB/yr -> 18311.54 MB/yr  W=10127.4 GB
+  N=10000 ML-DSA-65 K= 100 C=  33490000 P=   43.68 ratio= 766712.5  176.023 TB/yr -> 229.58 MB/yr  W=10127.4 GB
+  N=10000 ML-DSA-65 K= 600 C=  33490000 P=   14.72 ratio=2274878.3  176.023 TB/yr -> 77.38 MB/yr  W=10127.4 GB
+  N=10000 ML-DSA-87 K=   1 C=  46670000 P= 3483.93 ratio=  13395.8  245.298 TB/yr -> 18311.54 MB/yr  W=14113.0 GB
+  N=10000 ML-DSA-87 K= 100 C=  46670000 P=   43.68 ratio=1068452.4  245.298 TB/yr -> 229.58 MB/yr  W=14113.0 GB
+  N=10000 ML-DSA-87 K= 600 C=  46670000 P=   14.72 ratio=3170157.4  245.298 TB/yr -> 77.38 MB/yr  W=14113.0 GB
+
+Witness pruning (ML-DSA-65): payload, pk-in-tx, bytes before, after, factor
+    150 False   3459   150   23.1x
+    150  True   5411   150   36.1x
+    250 False   3559   250   14.2x
+    250  True   5511   250   22.0x
+    500 False   3809   500    7.6x
+    500  True   5761   500   11.5x
+   1000 False   4309  1000    4.3x
+   1000  True   6261  1000    6.3x
+
+DAS (2D RS, 512-B shares, 2^-128 per node): N, data bytes, k, samples, miss, bytes/node/block
+  N=  180 data=    602820 k=  36 s= 290 miss=0.73592 per-node=  218048 e=7 opening=4288 fraud=26496
+  N=10000 data=  33490000 k= 266 s= 306 miss=0.74812 per-node=  288640 e=7 opening=4576 fraud=221312
+ML-DSA-65 verify cost: {'per_key_perm': 165, 'per_key_ntt': 6, 'per_sig_perm': 10, 'per_sig_ntts': 12, 'per_sig_mults': 21504, 'per_sig_usehint': 1536}
+Preprocessing floor (sponge rounds, online rounds, s/attempt, s/sig) at 50 ms: (168, 438, 21.9, 28.32767972910358)
+Epoch cadence: permanent bytes/block at K=600: 14.721666666666666
+
+Signing latency lower bound (rounds x one-way delay), MA ATLAS, p=0.169
+  n= 63 S=1 delta= 10ms iters= 5.91 time=  166.8s  MB/party/sig=  427.5  Mbit/s at 10min=  5.70
+  n= 63 S=1 delta= 50ms iters= 5.91 time=  833.8s  MB/party/sig=  427.5  Mbit/s at 10min=  5.70
+  n= 63 S=1 delta=100ms iters= 5.91 time= 1667.5s  MB/party/sig=  427.5  Mbit/s at 10min=  5.70
+  n= 63 S=8 delta= 10ms iters= 1.29 time=   36.5s  MB/party/sig=  748.7  Mbit/s at 10min=  9.98
+  n= 63 S=8 delta= 50ms iters= 1.29 time=  182.5s  MB/party/sig=  748.7  Mbit/s at 10min=  9.98
+  n= 63 S=8 delta=100ms iters= 1.29 time=  365.0s  MB/party/sig=  748.7  Mbit/s at 10min=  9.98
+  n= 95 S=1 delta= 10ms iters= 5.91 time=  176.2s  MB/party/sig=  435.1  Mbit/s at 10min=  5.80
+  n= 95 S=1 delta= 50ms iters= 5.91 time=  881.0s  MB/party/sig=  435.1  Mbit/s at 10min=  5.80
+  n= 95 S=1 delta=100ms iters= 5.91 time= 1762.1s  MB/party/sig=  435.1  Mbit/s at 10min=  5.80
+  n= 95 S=8 delta= 10ms iters= 1.29 time=   38.6s  MB/party/sig=  762.0  Mbit/s at 10min= 10.16
+  n= 95 S=8 delta= 50ms iters= 1.29 time=  192.9s  MB/party/sig=  762.0  Mbit/s at 10min= 10.16
+  n= 95 S=8 delta=100ms iters= 1.29 time=  385.7s  MB/party/sig=  762.0  Mbit/s at 10min= 10.16
+  n=127 S=1 delta= 10ms iters= 5.91 time=  185.7s  MB/party/sig=  442.8  Mbit/s at 10min=  5.90
+  n=127 S=1 delta= 50ms iters= 5.91 time=  928.3s  MB/party/sig=  442.8  Mbit/s at 10min=  5.90
+  n=127 S=1 delta=100ms iters= 5.91 time= 1856.6s  MB/party/sig=  442.8  Mbit/s at 10min=  5.90
+  n=127 S=8 delta= 10ms iters= 1.29 time=   40.6s  MB/party/sig=  775.4  Mbit/s at 10min= 10.34
+  n=127 S=8 delta= 50ms iters= 1.29 time=  203.2s  MB/party/sig=  775.4  Mbit/s at 10min= 10.34
+  n=127 S=8 delta=100ms iters= 1.29 time=  406.4s  MB/party/sig=  775.4  Mbit/s at 10min= 10.34
+  n=191 S=1 delta= 10ms iters= 5.91 time=  204.6s  MB/party/sig=  460.3  Mbit/s at 10min=  6.14
+  n=191 S=1 delta= 50ms iters= 5.91 time= 1022.9s  MB/party/sig=  460.3  Mbit/s at 10min=  6.14
+  n=191 S=1 delta=100ms iters= 5.91 time= 2045.7s  MB/party/sig=  460.3  Mbit/s at 10min=  6.14
+  n=191 S=8 delta= 10ms iters= 1.29 time=   44.8s  MB/party/sig=  806.1  Mbit/s at 10min= 10.75
+  n=191 S=8 delta= 50ms iters= 1.29 time=  223.9s  MB/party/sig=  806.1  Mbit/s at 10min= 10.75
+  n=191 S=8 delta=100ms iters= 1.29 time=  447.8s  MB/party/sig=  806.1  Mbit/s at 10min= 10.75
+  n=255 S=1 delta= 10ms iters= 5.91 time=  223.4s  MB/party/sig=  479.6  Mbit/s at 10min=  6.40
+  n=255 S=1 delta= 50ms iters= 5.91 time= 1116.8s  MB/party/sig=  479.6  Mbit/s at 10min=  6.40
+  n=255 S=1 delta=100ms iters= 5.91 time= 2233.6s  MB/party/sig=  479.6  Mbit/s at 10min=  6.40
+  n=255 S=8 delta= 10ms iters= 1.29 time=   48.9s  MB/party/sig=  839.9  Mbit/s at 10min= 11.20
+  n=255 S=8 delta= 50ms iters= 1.29 time=  244.5s  MB/party/sig=  839.9  Mbit/s at 10min= 11.20
+  n=255 S=8 delta=100ms iters= 1.29 time=  488.9s  MB/party/sig=  839.9  Mbit/s at 10min= 11.20
+  n=1447 S=1 delta= 10ms iters= 5.91 time=  574.9s  MB/party/sig=  802.5  Mbit/s at 10min= 10.70
+  n=1447 S=1 delta= 50ms iters= 5.91 time= 2874.7s  MB/party/sig=  802.5  Mbit/s at 10min= 10.70
+  n=1447 S=1 delta=100ms iters= 5.91 time= 5749.5s  MB/party/sig=  802.5  Mbit/s at 10min= 10.70
+  n=1447 S=8 delta= 10ms iters= 1.29 time=  125.9s  MB/party/sig= 1405.4  Mbit/s at 10min= 18.74
+  n=1447 S=8 delta= 50ms iters= 1.29 time=  629.3s  MB/party/sig= 1405.4  Mbit/s at 10min= 18.74
+  n=1447 S=8 delta=100ms iters= 1.29 time= 1258.6s  MB/party/sig= 1405.4  Mbit/s at 10min= 18.74
+
+Key setup: sampler abort 2^-104.98; acceptance 95% lower bound 0.135
+  measured: cap 40 misses 2^-10.70; S=8, J=7, 2^-20 needs j=11
+  lower bound: cap 40 misses 2^-8.39; S=8, J=7, 2^-20 needs j=14

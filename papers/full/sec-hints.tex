@@ -1,0 +1,83 @@
+\section{Aggregation Towers II: Renormalized Hints for Flooded Partial Signatures}\label{sec:hints}
+
+This section concerns a different signing track from the FIPS~204 certificate of
+\Cref{sec:aggregation,sec:main}, which uses rejection sampling and no flooding.
+Raccoon-family threshold signatures~\cite{traccoon} add Gaussian flooding noise to
+partial signatures, and an aggregate then acts as a \emph{hint} on the secret.
+Hint-MLWE~\cite{klss23} prices one level of such hints. Aggregating along a tree
+publishes one hint per node and per signature. Whether a per-level flooding ratio
+$\rho$ suffices, uniformly in depth, is \Cref{conj:hint} below. We prove a
+spectral form of it for \emph{additive} trees.
+
+\paragraph{Model.} A tree of depth $L$: the root is at level $0$ and the leaves
+at level $L$. Node $v$ reconstructs from its children with real weights
+$\lambda^{(v)}$, $\|\lambda^{(v)}\|_2^2\le\Lambda^2$; additive $k$-of-$k$ sharing
+has $\lambda=\mathbf1$ and $\Lambda^2=k$. Hidden leaf secrets $x_h\in R^{\ell}$
+have Gaussian width $\sigma_D$. The adversary knows every other leaf. For each of
+$Q$ signatures with common challenges $c_i$, it sees at every node $v$ of level
+$j$ the hint $c_i\,s_v+r_{v,i}$. Here
+$s_v=\sum_h\Lambda_{v,h}x_h+(\text{known})$, $\Lambda_{v,h}$ is the product of the
+reconstruction weights from $v$ down to $h$, and $r_{v,i}$ has width
+$\sigma_j=\rho^{L-j}\sigma_L$. The $r_{v,i}$ are independent across nodes and
+signatures: every node floods afresh.
+
+\begin{theorem}[Renormalized hint operator \status{proved; Lean for the two scalar steps, the path-weight induction and the whole-tree bound (\lean{WTree.pathW\_sq\_le}, \lean{WTree.hint\_form\_le}, \lean{WTree.hint\_form\_le\_geom}); the operator-norm factor $B$ and $\|\mathcal H\|$ as the supremum of the form on paper}]\label{thm:hints}
+After rescaling every hint to noise width $\sigma_L$, the hint operator on the
+hidden coordinates,
+$\mathcal H=\sum_v\sum_i(\sigma_L^2/\sigma_v^2)\,C_{v,i}^*C_{v,i}$ with
+$C_{v,i}x=c_i\sum_h\Lambda_{v,h}x_h$, satisfies
+\[
+\|\mathcal H\|\;\le\;B\sum_{j=0}^{L}\Big(\frac{\Lambda^2}{\rho^2}\Big)^{L-j}
+\;\le\;\frac{B}{1-\Lambda^2/\rho^2}\quad(\rho>\Lambda),\qquad B=\Big\|\sum_ic_ic_i^*\Big\|.
+\]
+At the borderline $\rho=\Lambda$ the factor is exactly $L+1$. Natural summation of
+child noise also has $\rho=\Lambda$, but its noises are sums of the children's, so every
+node's hint is a function of the leaf hints and leaks nothing beyond the leaf level.
+\end{theorem}
+
+\begin{proof}
+For $x$ on the hidden coordinates,
+\[
+x^*\mathcal Hx=\sum_v\frac{\sigma_L^2}{\sigma_v^2}
+\Big(\sum_h\Lambda_{v,h}x_h\Big)^*\Big(\sum_ic_i^*c_i\Big)\Big(\sum_h\Lambda_{v,h}x_h\Big)
+\le B\sum_v\frac{\sigma_L^2}{\sigma_v^2}\Big\|\sum_h\Lambda_{v,h}x_h\Big\|^2 .
+\]
+Here $\sum_ic_i^*c_i=\sum_ic_ic_i^*$, as $R$ is commutative.
+By induction on depth, $\sum_h\Lambda_{v,h}^2\le\Lambda^{2(L-j)}$ for $v$ at level $j$.
+The nodes of one level partition the leaves, so Cauchy--Schwarz per node gives
+$\sum_{v\text{ at }j}\|\sum_h\Lambda_{v,h}x_h\|^2\le\Lambda^{2(L-j)}\|x\|^2$
+(\lean{block\_cauchy\_schwarz}, applied coordinate-wise). Weighting by
+$\sigma_L^2/\sigma_j^2=\rho^{-2(L-j)}$ and summing the geometric series gives the
+bound (\lean{hint\_operator\_levels}, \lean{hint\_operator\_borderline}).
+\end{proof}
+
+\begin{corollary}[Depth-uniform Hint-MLWE \status{modulo a general-linear form of Hint-MLWE}]\label{cor:hints}
+Suppose KLSS23's reduction holds for linear hint maps with a common noise width,
+under the singular-value condition $\|\mathcal H\|\le B_{\mathrm{hint}}$, with KLSS23's
+remaining conditions on the widths, including any smoothing-parameter lower bound, inherited. Its
+statement covers challenge hints; the Leaky-LWE line of work treats general
+leakage matrices. Then the tree's hints are as hard as MLWE with secret width
+$\sigma$, where
+$1/\sigma^2=2\big(1/\sigma_D^2+B/((1-\Lambda^2/\rho^2)\sigma_L^2)\big)$, uniformly in
+$L$ ($\rho>\Lambda$). The root's noise grows as $\rho^L=N^{\log_k\rho}$, which is polynomial in $N$.
+\end{corollary}
+
+For the additive tree the condition is $\rho>\sqrt k$. Taking $\rho^2=2k$ costs
+half a bit of flooding over one level. Fresh flooding at $\rho=\sqrt k$ costs
+$\tfrac12\log_2(L+1)$ bits: 1.66 bits at $L=9$ (\texttt{new\_results.py}). In exchange, the
+root's noise $\rho^L$ is $2^{L/2}$ times larger at $\rho^2=2k$ than at $\rho^2=k$ (4.5 bits at
+$L=9$).
+
+\begin{conjecture}[Depth-uniform hints]\label{conj:hint}
+For a tree of $\theta$-of-$k$ gadgets with short sharing randomness and flooding
+ratio $\rho$ per level, the hints published by aggregating flooded partial
+signatures along the tree are as hard as Hint-MLWE with a hint bound independent
+of the depth $L$.
+\end{conjecture}
+
+\paragraph{Scope.} \Cref{thm:hints} gives the additive case of
+\Cref{conj:hint} in spectral form; hardness then follows modulo the general-linear Hint-MLWE
+reduction assumed in \Cref{cor:hints}. The threshold case is still open. There, a $\theta$-of-$k$ short gadget whose node is
+compromised gives an \emph{exact} linear hint. The unknowns are then the gadget
+randomness, not the leaves, and the argument above does not apply as it stands.
+\Cref{thm:hints} is not a proof of the conjecture for threshold trees.

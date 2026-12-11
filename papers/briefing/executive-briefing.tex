@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\setlist{itemsep=2pt,topsep=3pt}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\textbf{Core by Dytallix}}
+\rhead{\small 8 December 2026}
+\cfoot{\small\thepage}
+\setlength{\parskip}{5pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+{\Large\textbf{Certification Towers: Executive Briefing}}\\[2pt]
+{\small Post-quantum signatures for proof-of-stake blockchains: what we built, what it saves, and what is still open}
+
+\section*{The problem}
+Blockchains will have to move to post-quantum signatures, which resist future quantum
+computers. The standard choice, ML-DSA (a US government standard, FIPS~204), produces
+signatures about 50 times larger than today's common ones (3,309 bytes against 64), and unlike today's signatures they cannot be
+merged into one. A chain with 180 validators (the parties that approve blocks) would store
+about \textbf{3 TB a year} of signatures alone, growing with every validator added.
+
+\section*{What is new}
+A small committee of validators jointly produces \textbf{one standard signature per
+checkpoint} on behalf of everyone, without any member ever holding the full signing key.
+\begin{itemize}
+\item \textbf{Compatible.} Any existing ML-DSA verifier accepts the result unchanged.
+\item \textbf{Accountable.} The signature includes a 32-byte fingerprint of every validator's
+individual vote, so misbehaving validators can still be identified and penalised.
+\item \textbf{Smaller.} After a 21-day retention window, permanent signature storage drops to
+about \textbf{230 MB a year}: at least 10 times smaller from 11 validators upward, and about
+13,800 times smaller at 180 validators.
+\item \textbf{Low operational risk.} If the committee fails to certify, the chain keeps running;
+only the storage saving is delayed.
+\end{itemize}
+The work also includes two mathematical results: a proof that the committee's signing process
+reveals nothing useful to an attacker, and a method that lets large validator sets
+combine their live votes in two layers instead of one.
+
+\section*{What has been demonstrated}
+\begin{itemize}
+\item On a live four-validator test chain, a 60-seat committee spread over two data centres
+(Germany and the US East Coast) certified \textbf{36 out of 36} consecutive epochs (an epoch is a
+fixed period, here 2--3 hours).
+\item Every signature produced matched two independent reference implementations exactly.
+\item Core parts of the reasoning are checked by computer: about 1,500 theorems verified in the
+Lean proof assistant.
+\end{itemize}
+
+\section*{What is not yet established}
+\begin{itemize}
+\item \textbf{No external review.} No independent cryptographer has checked the proofs.
+\item \textbf{Idealised security model.} Security is proved assuming the committee's
+underlying protocols behave as specified; those protocols are not yet proved, and the proof
+covers attackers who choose their targets in advance, using today's (non-quantum) analysis
+for most steps.
+\item \textbf{Not at target speed or size.} One-hour epochs were not met: on the live chain,
+more than 1 in 20 certifications took over an hour. Committees larger than 63 seats have not been run over a
+network; the very large committees needed for chains of 10,000 validators are untested.
+\item \textbf{Safeguards not yet in the tested system.} Several protections the proof relies on
+(limits enforced by each committee member, and five new chain rules defined in the revised
+paper) are written or specified but were not active in the test runs.
+\end{itemize}
+
+\section*{Where the paper stands}
+An outside critique raised about 25 issues. The revised paper (11 pages, down from 92) now
+states every assumption inside its main result, settles three issues by new rules or arguments,
+narrows its claims to what is supported, and lists the rest as open problems. Nothing is
+claimed that has not been proved or measured.
+
+\section*{Recommended next steps}
+\begin{enumerate}
+\item Commission an external cryptographic review of the revised paper.
+\item Merge the member-side safeguards and the new chain rules, then repeat the live test.
+\item Run a larger network test (more hosts, more validators, more committee seats).
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,385 @@
+\subsection{Custody trees}\label{sec:custody}
+
+At consensus scale the key must outlive any one committee. A \emph{custody tree}
+holds it across the validators. The tree is read-once: each internal node is a
+$\theta$-of-$k$ Shamir gadget over $\Zq$ that shares its value among its $k$
+children, with fresh uniform randomness, and the $N$ leaves are validators
+placed by a permutation $\pi$. A set $S$ of leaves is \emph{authorized},
+$F_L(S)=1$, when it can compute the root: a node is computable when at least
+$\theta$ of its children are. Each epoch the tree is used to deal the key to that
+epoch's committee, which signs with it.
+
+\begin{proposition}[Minimal coalitions \status{proved, Lean}]\label{prop:worst}
+In a read-once tree of depth $L$ whose gadgets are all $\theta$-of-$k$, with
+$1\le\theta\le k$ and so $N=k^L$ leaves, the smallest authorized set
+has $\theta^L=N^{\log_k\theta}$ members, and the smallest set that prevents the
+honest leaves from reconstructing has $(k-\theta+1)^L$
+(\lean{minAuth\_uniform}, \lean{minBlock\_uniform}, \lean{tL\_eq\_rpow}).
+\end{proposition}
+
+\begin{proof}
+Let $m(L)$ be the least size of an authorized set. Then $m(0)=1$, and a root is
+computable exactly when $\theta$ subtrees are, so $m(L)=\theta\,m(L-1)$. Blocking
+needs $k-\theta+1$ blocked subtrees at every level, which gives the same recursion.
+\end{proof}
+
+Minimal coalitions are self-similar sets of box-counting dimension
+$\log\theta/\log k$, so worst-case placement gives a sublinear threshold. Random
+placement restores a linear one. If each leaf is corrupt independently with
+probability $f$, the root is compromised with probability $h^{\circ L}(f)$, where
+$h(p)=\Pr[\mathrm{Bin}(k,p)\ge\theta]$, because disjoint subtrees are independent.
+For $2\le\theta\le k-1$, $h$ is S-shaped with a single interior fixed point
+$p^\ast$~\cite{mooreshannon56}. Below $p^\ast$ the iteration falls to $0$: near
+$p^\ast$ only geometrically, at the rate $h'(p^\ast)$ of the linearization, and doubly
+exponentially once $\binom k\theta p^{\theta-1}\ll1$, since $h(p)=\binom k\theta p^\theta(1+O(p))$
+as $p\to0$. Uniform
+placement of a fixed number of corrupt validators is the exact,
+hypergeometric version of this model; we write $P_{\mathrm{tree}}(j)$ for the
+compromise probability with $j$ uniformly placed corrupt leaves.
+
+\begin{lemma}[Privacy \status{proved, Lean (\lean{tree\_privacy}, \lean{tree\_privacy\_adaptive}) for mixed arities and nonzero points, static and adaptive (per coin value, the final set unauthorized on every dealing), with $F_L$ re-encoded on dependent addresses}]\label{lem:priv}
+If every gadget uses uniform randomness over $\Zq$ and $F_L(S)=0$, the leaf shares
+held by $S$ are jointly independent of the root value.
+\end{lemma}
+
+\begin{proof}
+Induct on depth. At the root, fewer than $\theta$ children are compromised. Any
+$\theta-1$ Shamir shares are uniform and independent of the secret, and every
+child that is not compromised is itself unauthorized, so by induction its leaves
+are independent of its value. Randomness at different nodes is independent.
+\end{proof}
+
+\begin{proposition}[Leaf replacement \status{proved; Lean for the algebraic steps: the refresh keeps $f(0)$ and the degree, the masked contributions sum to $f'(x_a)$, and $u\mapsto(g(x_e))_{e\in E}$ is a bijection (\lean{refresh\_secret}, \lean{refresh\_degree}, \lean{churn\_interpolate}, \lean{refresh\_bijective}); and for the view and independence claims, with $g$ modelled as fresh uniform (\lean{churn\_masks}, \lean{churn\_single}, \lean{churn\_stages\_indep})}]\label{prop:churn}
+Let the bottom gadgets be $\theta$-of-$k$ Shamir sharings with distinct nonzero
+points $x_1,\dots,x_k$ and $2\le\theta\le k-1$. Let leaf $a$ have parent $v$, whose value
+$f(0)$ is shared as $f(x_b)$ to its children $b$. To replace the holder of $a$:
+\begin{enumerate}
+\item every other child $b$ of $v$ adds $g(x_b)$, where $g(x)=\sum_{i=1}^{\theta-1}u_ix^i$
+has uniform coefficients, independent of the adversary's view (for instance, the sum of
+contributions from the honest children);
+\item a set $D$ of $\theta$ other children sends the new holder $\lambda_bf'(x_b)+m_b$,
+where $f'=f+g$, the $\lambda_b$ are the Lagrange coefficients that evaluate at
+$x_a$ from the points of $D$, and the masks $m_b$ are uniform with $\sum_bm_b=0$.
+\end{enumerate}
+Then the new holder's share is $f'(x_a)$; only the $k$ leaves under $v$ change,
+and every node value stays the same; the new holder's view is uniform subject to
+summing to its share; and the departing holder's old share, together with the new
+shares of any $\theta-1$ other children of $v$, is independent of $f(0)$. More generally,
+for a run of replacements in $v$'s gadget with fresh $g_1,\dots,g_s$, let $E_r$ be the
+children of $v$ whose stage-$r$ share the adversary holds (stage $0$ is before the first
+replacement; a departing holder counts at the stages before it leaves, a new holder from
+the stage it joins). If $|E_r|\le\theta-1$ for every $r$, the adversary's shares are
+jointly independent of $f(0)$.
+\end{proposition}
+
+\begin{proof}
+$f'$ has degree at most $\theta-1$ and $f'(0)=f(0)$, so interpolating the refreshed
+shares of $D$ at $x_a$ gives $f'(x_a)$, and every ancestor's value is unchanged.
+The masks give the third claim. For the fourth, let $E$ be $\theta-1$ other
+children. The map $u\mapsto(g(x_e))_{e\in E}$ is a Vandermonde matrix on distinct
+points, scaled row by row by the nonzero $x_e$, so it is invertible. The new
+shares of $E$ are therefore uniform and independent of $f$, and the old share
+$f(x_a)$ is uniform on its own because $\theta\ge2$. For the last claim write
+$G_r=g_1+\dots+g_r$. The map $(g_1,\dots,g_s)\mapsto(G_1,\dots,G_s)$ is a bijection, so the
+$G_r$ are independent and uniform among polynomials of degree at most $\theta-1$ with
+zero constant term, and by the same Vandermonde argument each $G_r$ is uniform on any
+$\theta-1$ nonzero points. Given $f$, the shares $(f+G_r)(x_e)_{e\in E_r}$ for $r\ge1$ are
+therefore uniform and independent of $f$, so the view is $(f(x_e))_{e\in E_0}$ together
+with values independent of $f$; since $|E_0|\le\theta-1$, it is independent of $f(0)$.
+\end{proof}
+The first claim, correctness, assumes that the parties follow the protocol. Under malicious
+corruption the privacy claims still hold, since they concern only the adversary's view; a
+wrong share shows up at the next handover as $\Delta\ne0$, which the key check of
+\Cref{prop:keycheck} refuses, costing liveness only.
+
+\paragraph{Runs \status{measured, one host; simulated dealers}.}\label{par:custodyruns} Two runs on one
+laptop, with every validator and dealer simulated by one process, exercise this
+replacement (commits \texttt{93b31b9} and \texttt{94c0448}). In a tree of arities
+$(45,45,5)$ holding the 2,816 coefficients of $(\mathbf s_1,\mathbf s_2)$ of an
+ML-DSA-65 key for 10,125 validators, each of 100 replacements over ten epochs changed
+exactly the 5 shares of one bottom gadget, against all 10,125 for flat Shamir
+resharing (a structural count, not run). In a tree of arities $(9,5,3)$ for 135 validators, 30 dealers handed the
+key over to a three-party semi-honest committee in each of four epochs, with two
+replacements in each of the last three; the check of \Cref{prop:keycheck} refused
+every handover that used a departed validator's old share, and every epoch's
+signature verified under the original public key. The reshare of a dealerless key
+into a tree (\Cref{sec:lifecycle}) was not part of either run. A rerun on 5 November
+(commit \texttt{60f293c}) handed the key over to a three-party malicious-with-abort
+committee instead.
+
+A replacement reveals to the members of one bottom gadget that they share a
+gadget. The placement game prices that leakage.
+
+\begin{definition}[Placement game]\label{def:leak}
+A tree's \emph{lifetime} runs from its dealing to the erasure of its shares. A
+uniform placement $\pi$ is drawn at dealing, and the adversary corrupts a set
+$S_0$ of at most $F$ validators chosen independently of $\pi$. It then learns the
+partition of the validators into bottom gadgets, with local indices, and
+adaptively corrupts $m$ further validators. It wins if the corrupt set becomes
+authorized during the lifetime. Let $P'_{\mathrm{tree}}$ be $P_{\mathrm{tree}}$ for
+the tree without its bottom level, whose $n$ leaves are the bottom gadgets, and
+let $X_1$ be the number of bottom gadgets that $S_0$ compromises. Define
+$P_{\mathrm{leak}}(F,m)=\mathbb E[P'_{\mathrm{tree}}(\min(X_1+m,n))]$.
+\end{definition}
+
+\begin{proposition}[Gadget leakage \status{proved; Lean for monotonicity and for at most $X_1+m$ compromised gadgets (\lean{compromised\_mono}, \lean{compromised\_union\_card}); Lean for the uniform-$\sigma$ step for any upward-closed family (\lean{leak\_uniform\_sigma}, \lean{leak\_positions}); that the view depends on $\sigma$ only through the compromised positions, and the conditioning on the partition, $S_0$ and the coins that gives $P_{\mathrm{leak}}$, on paper}]\label{prop:leak}
+The adversary of \Cref{def:leak} wins with probability at most $P_{\mathrm{leak}}(F,m)$.
+\end{proposition}
+
+\begin{proof}
+A uniform placement is a uniform partition into bottom gadgets with local
+indices, composed with an independent uniform bijection $\sigma$ from gadgets to
+the leaves of the reduced tree. Besides the partition, $S_0$ and its own coins, the
+adversary's view contains the shares it corrupts. A gadget with fewer than $\theta$
+corrupt members contributes shares that are uniform whatever $\sigma$, so the view
+depends on $\sigma$ only through the positions of compromised gadgets. Given the view,
+$\sigma$ restricted to the uncompromised gadgets is a uniform bijection onto the
+remaining leaves of the reduced tree, also after adaptive choices, so each newly
+compromised gadget lands on a uniform remaining leaf. Each corruption completes at
+most one gadget, so at most $X_1+m$ gadgets end up compromised. The $X_1$ compromised by
+$S_0$ occupy a uniform set of leaves because $S_0$ is independent of $\pi$, and by
+induction all of them occupy a uniform set of at most $X_1+m$ leaves.
+Compromise is monotone, which gives the bound.
+\end{proof}
+
+\paragraph{Handover with a key check.} Each epoch the current holders deal the
+key to the next committee, which then holds sharings of some $(\mathbf s_1',\mathbf s_2')$.
+Let $\Delta=(\mathbf s_1'-\mathbf s_1,\mathbf s_2'-\mathbf s_2)$. With $\bt$ public, the
+committee first opens $r=A\mathbf s_1'+\mathbf s_2'-\bt$ and aborts the handover if
+$r\ne0$. Only if $r=0$ does it run the range test and open
+$b_{\mathrm{key}}=\mathbf 1[\|\mathbf s_1'\|_\infty\le\eta\wedge\|\mathbf s_2'\|_\infty\le\eta]$,
+aborting if $b_{\mathrm{key}}=0$.
+
+\begin{proposition}[Key check \status{proved, Lean (\lean{keycheck\_r}, \lean{keycheck\_honest}, \lean{keycheck\_msis}, \lean{keycheck\_iff})}]\label{prop:keycheck}
+Let the true key satisfy $\|\mathbf s_1\|_\infty\le\eta$ and $\|\mathbf s_2\|_\infty\le\eta$. If $\Delta=0$, then $r=0$ and $b_{\mathrm{key}}=1$. If $\Delta\ne0$, $r=0$ and
+$b_{\mathrm{key}}=1$, then $(\Delta_2,\Delta_1)$ is a nonzero solution of
+$[I\,|\,A]\,y=0$ with $\|y\|_\infty\le2\eta$, provided $2\eta<q$. Hence, unless the
+dealers solve this MSIS instance, the check opens $r=A\Delta_1+\Delta_2$, and, only
+when $r=0$, $b_{\mathrm{key}}=\mathbf 1[\Delta=0]$; both are functions of $\Delta$
+alone.
+\end{proposition}
+
+\begin{proof}
+The true key satisfies $A\mathbf s_1+\mathbf s_2=\bt$ and the range bounds, which gives
+the first claim, and $r=A\Delta_1+\Delta_2$ in general. If $r=0$ and
+$b_{\mathrm{key}}=1$, both deviations are bounded by $2\eta$, so $y$ solves the
+system. Its entries are integers in $[-2\eta,2\eta]$ with $2\eta<q$, so
+$y\not\equiv0\pmod q$ when $\Delta\ne0$.
+\end{proof}
+The implemented range test opens six random combinations instead of $b_{\mathrm{key}}$ itself,
+and errs with probability $q^{-6}\approx2^{-138}$ per handover; this is $\eps_{\mathrm{check}}$, part of
+$\eps_{\mathrm{MPC}}$ (\Cref{sec:comp}).
+
+Publishing $\bt_0$ is what makes the check sound. If $\bt_0$ were dealt as a
+secret too, dealers could shift $\mathbf s_2$ and $\bt_0$ by a common $\delta$
+without solving MSIS, and each handover they made fail would open a predicate on
+$\mathbf s_2$ of their choice. ML-DSA's security proof already gives the adversary
+all of $\bt$, so publishing it costs nothing there (\Cref{sec:committee}).
+
+\subsection{Composition}\label{sec:comp}
+
+We prove unforgeability in a hybrid model, in which each part of the system that
+does not yet have a protocol with a proof is an ideal functionality with stated
+leakage. Each is secure with abort: the adversary may make it abort, which costs
+liveness but not unforgeability, except that restarts of $\mathcal F_{\mathrm{Key}}$ let it
+choose among keys, which \Cref{prop:keybias} prices. A functionality run by a committee assumes that
+the committee is within its trust model; otherwise it gives the adversary
+everything the committee holds.
+\begin{itemize}
+\item $\mathcal F_{\mathrm{Key}}$ samples, per key, an ML-DSA-65 key conditioned on the rank
+defect $d$ of \Cref{lem:minent} being $0$ (\Cref{rem:badseeds}), publishes
+$(\rho,\bt_1)$ and $\bt_0$, and gives that key's first committee a sharing of
+$(\mathbf s_1,\mathbf s_2)$.
+\item $\mathcal F_{\mathrm{Beacon}}$ publishes uniform randomness at the start of
+each epoch, and for each recovery committee, which samples the next committee.
+\item $\mathcal F_{\mathrm{Redeal}}$ draws a uniform placement at each tree
+dealing, deals the tree sharing with fresh uniform randomness, gives each
+validator its share, and leaks the corrupt validators' shares and the bottom-gadget
+partition with local indices.
+\item $\mathcal F_{\mathrm{Reshare}}$ runs every epoch. The adversary submits a deviation
+$\Delta=(\Delta_1,\Delta_2)$, chosen as a function of its view only. The functionality gives the
+next committee a sharing of $(\mathbf s_1,\mathbf s_2)+\Delta$, runs the key check, aborts if it
+fails, and leaks gadget membership. A realization must make the effect of corrupt dealings on
+$\Delta$ independent of the placement beyond the leaked partition. A reconstruction with the
+tree's path Lagrange coefficients does not: a corrupt leaf $v$ that deviates by a known $e$
+contributes $\Lambda_\pi(v)e$ to $\Delta$, so the opened $r$ of \Cref{prop:keycheck} reveals the
+product $\Lambda_\pi(v)$ of coefficients along $v$'s path, which depends on upper-level positions
+at depth $\ge2$; opening only $\mathbf 1[r=0]$ would still give an equality test on coefficient
+ratios per aborted handover. The flat handover (\texttt{handover.py}, a $t$-of-$D$ Shamir sharing
+with public coefficients) does not have this leak. The tree handover run in
+\Cref{par:custodyruns} does: its dealers scale their shares by their path coefficients
+$\Lambda_\pi(v)$, the dealer set is revealed to the committee, and the residual $r$ is opened in
+full. It is a one-host simulation, not a realization of $\mathcal F_{\mathrm{Reshare}}$. A tree
+realization that hides the placement is open. In the hybrid model only $\mathcal F_{\mathrm{Redeal}}$
+and $\mathcal F_{\mathrm{Reshare}}$ hold $\pi$: leaves and committees, recovery committees included, use the
+coefficients $\Lambda_\pi(v)$ only inside them and learn no more of $\pi$ than the leaked partition. A
+realization's network traffic may reveal no more of $\pi$ either; this too is part of the open
+realization. A public $\pi$ would give the worst case of \Cref{prop:worst}, an authorized set of
+the adversary's choice whose size is the product of the thresholds by the recursion of its proof
+(e.g.\ majority gadgets in the $(45,45,5)$ tree: $23\cdot23\cdot3=1{,}587$ of 10,125 validators).
+\item $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ (\Cref{sec:rej}), in the batched form of
+\Cref{cor:batch}, signs on request with the key the current committee holds, with one
+attempt counter per committee and $\mu$.
+\end{itemize}
+A realization of these functionalities by protocols adds a loss
+$\eps_{\mathrm{MPC}}=\eps^{\mathrm{Key}}_{\mathrm{MPC}}+\eps^{\mathrm{Sign}}_{\mathrm{MPC}}+\eps_{\mathrm{share}}+\eps_{\mathrm{check}}
++\eps^{\mathrm{Beacon}}_{\mathrm{MPC}}+\eps^{\mathrm{Redeal}}_{\mathrm{MPC}}+\eps^{\mathrm{Reshare}}_{\mathrm{MPC}}$:
+realizing key setup ($\mathcal F_{\mathrm{Key}}$, or $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ of \Cref{prop:keybias}),
+realizing $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ by the committee MPC, the distance of the MPC's key
+sharing, as a coalition sees it, from the sharing that \Cref{thm:minority} assumes, the range
+test of the key check, at most $q^{-6}$ per handover (above), and realizing
+$\mathcal F_{\mathrm{Beacon}}$, $\mathcal F_{\mathrm{Redeal}}$ and $\mathcal F_{\mathrm{Reshare}}$ apart from
+that range test. Apart from $\eps_{\mathrm{check}}$, none of these is bounded here.
+That the losses add is Lean on VCV-io, for simulation-based realization \lean{MPC.Realizes} and its
+static form \lean{MPC.StaticRealizes}. $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ signs with the key
+that $\mathcal F_{\mathrm{Key}}$ stored, so its realization is stated in the hybrid model, and the
+premise is (a): $\pi_{\mathrm{Sign}}$ and $\pi_{\mathrm{share}}$ realize $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$
+and the sharing in the $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$-hybrid model (they read the key
+$\mathcal F_{\mathrm{Key}}$ stored), with losses $\eps^{\mathrm{Sign}}_{\mathrm{MPC}}$ and $\eps_{\mathrm{share}}$,
+by simulators that keep the adversary's corruption, hash and launch budgets, and $\pi_{\mathrm{Key}}$
+realizes $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ with loss $\eps^{\mathrm{Key}}_{\mathrm{MPC}}$. Sequential modular
+composition with one shared key state (\lean{MPC.compose\_shared}, \lean{MPC.compose\_shared\_prEvent})
+then gives, for depth~0,
+$\eps_{\mathrm{MPC}}=\eps^{\mathrm{Key}}_{\mathrm{MPC}}+\eps^{\mathrm{Sign}}_{\mathrm{MPC}}+\eps_{\mathrm{share}}$
+(\lean{Hsel.cor\_depth0\_full'}, \lean{Hsel.minority\_c\_full'}). For the seven slots of this
+architecture the sum is Lean only with the slots composed side by side with independent states
+(\lean{MPC.compose\_many}, \lean{MPC.comp\_bound\_epochs\_real}, generic in the slots), which does not
+model a key shared between slots. The realizations themselves are
+hypotheses; that ATLAS realizes its functionality is cited. The Lean notion, one simulator for all
+interactive environments, is stronger than the stand-alone sequential security this section needs. The plugged environments are
+assumed admissible, and corruption is static, whereas \Cref{def:corr} allows adaptive corruption.
+
+\begin{definition}[Corruption model]\label{def:corr}
+Corruptions are adaptive with latency $\Delta_c$: an order placed at time $\tau$
+takes effect at $\tau+\Delta_c$, and the party stays corrupt. Honest parties erase
+their shares when a handover or re-deal completes. In every tree lifetime, at most
+$F$ validators are corrupt by orders placed before its dealing, and at most $m$
+more by orders placed after it. Every committee's service, from its sampling to
+its erasure, is shorter than $\Delta_c$. A validator that joins during a lifetime under the
+adversary's control counts towards $m$. $F$ and $m$ count validators, not stake, and they are
+whole-life counts: $F+m$ bounds every validator corrupted during the lifetime, not only those
+corrupt at one time (corruption is not mobile; a party stays corrupt). At most $n_{\mathrm{rec}}$ recovery committees are
+sampled for each epoch index $e$; these, with $e$'s own committee, are the committees that
+\Cref{prop:keybias} lets run key setup for $e$. Since each recovery committee is for one epoch index,
+this also caps the recovery committees sampled per epoch at $n_{\mathrm{rec}}$, the count behind
+$L_C\le(1+n_{\mathrm{rec}})L_E$ in \Cref{thm:comp}. This is an assumption, which no member or chain rule enforces \status{not built}.
+\end{definition}
+
+With pipelining, a committee is sampled one epoch before it signs and erased at
+the end of the epoch in which it signs, so $\Delta_c$ must exceed two epochs, or
+committee members must stay anonymous, as in YOSO~\cite{yoso}. The adversary sees
+the public key, every public output (signatures, the openings $\tilde c$ and $b$,
+handover outcomes) and its corrupt parties' views. It chooses the messages, and it
+wins with a valid signature on a message it never requested.
+
+\begin{theorem}[Composition \status{proved, hybrid model, classical ROM; Lean with the games, on VCV-io (\lean{Comp.comp\_bound\_shared}): every hop $H_1$--$H_6$ in an abstract model (perfect sharing schemes, with degree-$t$ Shamir at $\le t$ seats proved perfect; key checks; per-key batched signing; MSIS and EUF reductions with the guess over keys), with \Cref{prop:leak}'s $P_{\mathrm{leak}}$, $p_{\mathrm{comm}}$ and \Cref{cor:batch}'s hypotheses as named hypotheses; that model has no epochs, recovery committees, $W_{\mathrm{adm}}$, $\mathcal E$ or $\eps_{\mathrm{MPC}}$, keeps counters per (key, $\mu$), and idealizes the key binding of $\mu$ as domain separation (the distinct-$\mathit{tr}$ premise below on paper); $H_5$ is one hybrid over one oracle shared by all keys, so the bound is $\eps_{\mathrm{sim}}$ for the total $A_{\mathrm{all}}$ however the adversary splits it (\lean{MultiBatch.cor\_batch\_multi\_six}); $H_6$ reduced to MLWE and SelfTargetMSIS (\lean{Comp.comp\_bound\_full}, with epochs \lean{Comp.comp\_bound\_full\_epochs}): the game reads only $(A,\bt)$ (\lean{Comp.simEuf\_reads\_pk}), the MLWE step (\lean{Comp.hop\_mlwe}), the SelfTargetMSIS step in verification form (\lean{Comp.hop\_stmsis}) and the $d=0$ conditioning (\lean{Comp.cond\_le\_factor}, \lean{Comp.msis\_cond}), with $W$, UseHint and the encodings abstract and shortness carried by the signature type; the link to the textbook SelfTargetMSIS on $[A\,|\,\bt_1 2^d\,|\,I]$ (\cite{kls18}, \cite[Lemma~7]{barbosa23}) Lean with no loss for ML-DSA's verification point, FIPS~204's $d$ general ($\bt_0$ dropped, hints used; \lean{Comp.stmsis\_link\_ml}, \lean{Comp.stVf\_le\_textbook}, the hint bound \lean{Alg.useHint\_close}), giving the bound with the textbook advantage (\lean{Comp.comp\_bound\_full\_tb}, \lean{Comp.comp\_bound\_full\_epochs\_tb}), with $W=\mathbf w_1$ and UseHint concrete, $R_q$ any commutative ring with coefficients in $\Zq$, $\bt_1$ by FIPS~204's Power2Round (\lean{Comp.p2r\_rq}, \lean{Comp.p2rT0\_bound}), the textbook game testing $\|c\|_\infty\le1$ and weight $\tau$ (\lean{Comp.stmsis\_link\_ml\_normed}, \lean{Comp.stmsis\_link\_ml\_fips}, for any SampleInBall with that range), SampleInBall and w1Encode abstract maps over which the theorem is quantified, the instance giving the whole $\bt$, that is $(\bt_1,\bt_0)$ ($\bt_0$ public, as in KLS18's $\mathsf{EUF\text{-}CMA}^{+t_0}$), and $(q-1)/2\gamma_2\ge3$, the textbook game's norm bound at least $2\gamma_2+1$, and the verifier's shortness implying the textbook's as hypotheses; with epochs (\lean{Epoch.comp\_bound\_epochs}): epochs, recovery committees, $W_{\mathrm{adm}}$ and $\mathcal E$ explicit, acting on the game through the number of key slots and $L_C$, the factor $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ and $L_C\le(1+n_{\mathrm{rec}})L_E$ proved from the model's structure; in the real-protocol world (\lean{MPC.comp\_bound\_epochs\_real}, on \lean{Epoch.comp\_bound\_epochs}, not on the $H_6$ reduction) $\eps_{\mathrm{MPC}}$, the sum of the slots' realization losses (seven in this architecture), is added by simulation-based sequential composition of the slots side by side with independent states, so with no key shared between slots (\lean{MPC.compose\_many}), from a realization hypothesis per functionality (for the MPC, cited), for static corruption only (\Cref{def:corr} allows adaptive), with the plugged environments assumed admissible, \texttt{hsel} named, and $\eps_{\mathrm{check}}$ as a slot not checked against the accounting of \Cref{sec:comp}; no installation predicate, every candidate key being signable, which favours the adversary (no reduction from a game with installation proved)}]\label{thm:comp}
+Consider $L_E$ epochs, $L_T$ tree lifetimes and $Q_K$ keys ($Q_K=1$ for a static key,
+$Q_K=L_E$ under rotation), and $L_C\le(1+n_{\mathrm{rec}})L_E$ committees sampled, recovery
+committees included. Let members keep one attempt budget per committee and $\mu$ (in the
+implementation, per MPC-epoch state and $\mu$); every new committee's members, after recovery
+and after a custody handover alike, start fresh budgets, so let $Q_S$ count the distinct
+(committee, $\mu$) pairs on which any attempt was charged, signed or not, with at most
+$\kappa_{\max}$ attempts each and so $A_{\mathrm{all}}\le\kappa_{\max} Q_S$ attempts, and
+$q_H$ random-oracle queries, under \Cref{def:corr} in the hybrid model of the five
+functionalities above. Every adversary forges with probability at most
+\begin{equation}\label{eq:comp}
+L_T\,P_{\mathrm{leak}}(F,m)+L_C\,p_{\mathrm{comm}}\!\big(\tfrac{F+m}{N}\big)
++Q_K\Adv_{\mathrm{MSIS}}+\eps_{\mathrm{sim}}+Q_K\Adv_{\text{ML-DSA}}.
+\end{equation}
+Here $p_{\mathrm{comm}}(f)$ is the probability that a committee sampled from a
+population with corrupt fraction $f$ leaves its trust model;
+$\Adv_{\mathrm{MSIS}}$ is the advantage against MSIS on $[I\,|\,A]$ at $\ell_\infty$
+bound $2\eta$; $\eps_{\mathrm{sim}}$ is the bound of \Cref{cor:batch}; and
+$\Adv_{\text{ML-DSA}}$ is the bound of ML-DSA's security proof from the point where
+signing is simulated from $(A,\bt)$: the no-message reduction of Barbosa et
+al.~\cite[Lemma~1]{barbosa23}, then MLWE and SelfTargetMSIS as in~\cite{kls18},
+corrected and machine-checked in~\cite[Lemma~7]{barbosa23}. Both advantages are for
+the key of $\mathcal F_{\mathrm{Key}}$, conditioned on $d=0$; each is at most
+$(1-2^{-37.99})^{-1}$ times the advantage for a FIPS~204 key
+(\Cref{rem:badseeds}). The proof treats $\mu$ as bound to its key. In FIPS~204,
+$\mu=H(\mathit{tr}\|M')$ binds it only through $\mathit{tr}=H(\mathit{pk})$, 512 bits, so we take as
+a premise that the $M$ keys key setup produces ($M=Q_K$, or $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$
+runs under \Cref{prop:keybias}) have distinct $\mathit{tr}$. For $\rho$ uniform and $H$ a random
+oracle it fails with probability at most $M^22^{-256}$ (a pair shares $\mathit{tr}$ only if
+$\rho$ or $H$ collides), which is then added to~(\ref{eq:comp}). When one rotation may select among the adopted keys of
+$W_{\mathrm{adm}}$ epoch indices, $Q_K$ in the two advantage terms becomes
+$Q_KW_{\mathrm{adm}}$, provided $\mathcal F_{\mathrm{Key}}$ is run once per epoch index, by that epoch's
+committee only (members do not check this \status{not built}), and the installed keys' epoch
+indices lie in a set, fixed in advance, of at most that many; the last claim of \Cref{prop:keybias} proves this, the reduction guessing the
+epoch index in that set. The step of~\cite{kls18}
+that simulates signing is the one Barbosa et al.\ and Devevey et
+al.~\cite{devevey23} found flawed; this theorem does not use it, since $H_5$
+replaces the signer by $\mathsf{Sim}_{\mathrm{batch}}(A,\bt)$.
+\end{theorem}
+
+\begin{proof}
+Hybrids $H_0,\dots,H_6$; $H_0$ is the real game, with ExpandA modelled by the
+random oracle.
+\begin{itemize}
+\item[$H_1$] (custody). Abort if, in some lifetime, the corrupt validators hold an
+authorized set at some stage, counting each holder at the stages it holds a share
+(\Cref{prop:churn}). Orders placed before a dealing are independent of its placement,
+and afterwards the adversary learns at most the gadget partition; $\mathcal F_{\mathrm{Reshare}}$'s
+openings are functions of $\Delta$, which is chosen from the view, so they carry no information
+on the placement. Each lifetime
+is an instance of \Cref{def:leak}, so \Cref{prop:leak} and a union bound give
+$L_TP_{\mathrm{leak}}$.
+\item[$H_2$] (committees). Abort if some committee leaves its trust model.
+$\mathcal F_{\mathrm{Beacon}}$ samples each committee independently, and by
+\Cref{def:corr} every corruption that takes effect during a service was ordered
+before the sampling. At most $F+m$ validators are corrupt during the lifetime, and so at any time, so a union
+bound over the $L_C$ committees gives $L_C\,p_{\mathrm{comm}}$.
+\item[$H_3$] (shares). Replace every custody share the adversary sees with the
+corresponding share of an independent tree sharing of $0$, with fresh uniform
+randomness and the same placement. Given no abort in $H_1$, the corrupt shares of a
+lifetime are unauthorized, so by \Cref{lem:priv} they have the same joint distribution
+under both sharings; replacements are covered by the last claim of \Cref{prop:churn};
+re-deals use fresh randomness. Likewise replace each committee share held by a corrupt
+member, of the sharings given by $\mathcal F_{\mathrm{Key}}$ and $\mathcal F_{\mathrm{Reshare}}$, by
+the corresponding share of a sharing of $0$. Given no abort in $H_2$ the committee is within its
+trust model, so these shares are independent of the key: \Cref{thm:minority}(a) for degree-$t$
+Shamir with at most $t$ corrupt seats, and any $n-1$ additive shares for a dishonest-majority
+committee. For a perfect scheme the view's probability equals that of the final unauthorized
+set's shares, so \Cref{lem:priv} extends to adaptive choices. $H_3=H_2$. (Replacing the shares by uniform values would
+not do: an unauthorized set can contain every child of one bottom gadget, whose $k>\theta$
+shares lie on one polynomial.)
+\item[$H_4$] (handover). Abort if a key check passes although $\Delta\ne0$. A
+reduction that receives a uniform $A$, samples the key itself and plays every
+honest party and functionality knows every deviation, and on this event outputs
+the MSIS solution of \Cref{prop:keycheck}. Its $A$ is unconditioned; since
+$\Pr[E\mid d=0]\le\Pr[E]/\Pr[d=0]$ for any event $E$, the game's key, conditioned on
+$d=0$, costs the factor in the definition of $\Adv_{\mathrm{MSIS}}$. With $Q_K$ keys it plants $A$ in one of
+them, guessed uniformly, and samples the others itself; this costs the factor $Q_K$. Under the
+premise on installed epoch indices (the set $\mathcal E$ of \Cref{prop:keybias}), this abort event,
+like the forgery event, is restricted to keys whose epoch index is in $\mathcal E$: a key outside
+$\mathcal E$ is never installed, so it verifies no forgery the theorem counts, and the reduction,
+which samples it, plays its key checks and signing as the real game does. Otherwise every committee holding a key
+that the abort event covers holds the true key, and the check opens functions of the corrupt dealings only, because the
+range test is opened only when $r=0$.
+\item[$H_5$] (signing). Replace $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ with
+$\mathsf{Sim}_{\mathrm{batch}}(A,\bt)$ of \Cref{cor:batch} in every epoch (under the premise of $H_4$, every
+epoch whose key has its index in $\mathcal E$; the others are played as in $H_4$). The oracle is shared across epochs, and
+\Cref{cor:batch} already counts every point programmed or queried over all
+$A_{\mathrm{all}}\le\kappa_{\max} Q_S$ attempts, so the change is at most $\eps_{\mathrm{sim}}$.
+\item[$H_6$] (ML-DSA). The adversary's view is now computed from $(A,\bt)$ and its
+coins. The signing oracle programs $H$ at accepted attempts, as the signing
+simulator of ML-DSA's proof does, and its rejected outputs depend only on
+$(A,\bt,c)$. A forgery is on an unrequested message, so at a point the game never
+programmed~\cite[Lemma~1]{barbosa23} (cf.\ the last hop of the proof of~\cite[Thm.~10]{devevey23}); it is therefore a
+forgery in the game that ML-DSA's proof bounds from that point: MLWE replaces $\bt$
+by a uniform value, and SelfTargetMSIS bounds the forgery; as in $H_4$, the
+conditioning on $d=0$ costs the factor in the definition of $\Adv_{\text{ML-DSA}}$. With $Q_K$ keys the
+reduction guesses the key of the forgery uniformly, embeds its instance there and
+signs with the other keys itself, which costs the factor $Q_K$.
+\end{itemize}
+Summing the differences gives the bound.
+\end{proof}
+
+In the hybrid model the loss is additive apart from the factor $Q_K$, so for one key
+the theorem keeps the tightness of the ML-DSA proof it plugs into. A key set up
+with selective abort costs the factor $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ on the MSIS and ML-DSA terms, in place of
+the conditioning factor, under the premises of \Cref{prop:keybias}: an honest member in every
+committee for an epoch index $e$, every run needing all $n$ members, only $e$'s committee and at
+most $n_{\mathrm{rec}}$ recovery committees for $e$ running key setup for $e$ \status{not built}, and
+the installed keys' indices in a set, fixed in advance, of at most $Q_KW_{\mathrm{adm}}$. It is not a black-box reduction to FIPS~204 EUF-CMA: the simulator
+needs all of $\bt$, including $\bt_0$, which FIPS~204 leaves out of the public key.

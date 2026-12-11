@@ -1,0 +1,27 @@
+per signature
+  Keccak-f permutations                         10
+  multiplications mod q                         21,504
+  range checks (>= 2 per product, hint, norm)   45,824
+  signature bytes in                            3,309
+per key, once at registration
+  Keccak-f permutations                         165
+  NTTs                                          6
+  registry bytes                                36,928
+level-1 prover (100 votes)
+  Keccak-f permutations                         1,000
+  multiplications mod q                         2,150,400
+  range checks                                  4,582,400
+  vote bytes in                                 330,900
+  registry bytes read                           3,692,800
+  output                                        one proof (size pi, system-dependent)
+level-2 prover (100 level-1 proofs)
+  in-circuit proof verifications                100
+  bytes in                                      100 x pi
+  output                                        one proof (size pi)
+whole tree, N=10000
+  Keccak-f permutations                         100,000
+  multiplications mod q                         215,040,000
+  range checks                                  458,240,000
+  registry (all keys)                           369,280,000
+  level-1 provers                               100
+  bytes every node downloads                    pi (one final proof)

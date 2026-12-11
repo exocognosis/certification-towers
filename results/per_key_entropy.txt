@@ -1,0 +1,1 @@
+50 random seeds: min_I d_I histogram {0: 50}; H_inf >= 1281.8 bits whenever min d = 0

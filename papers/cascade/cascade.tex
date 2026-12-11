@@ -1,0 +1,466 @@
+\documentclass[runningheads]{llncs}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage[most]{tcolorbox}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+\emergencystretch=3em
+
+\newcommand{\status}[1]{\textsf{[#1]}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\E}{\mathbb E}
+
+\begin{document}
+
+\title{Cascade Domination: Depth-Uniform Norm Bounds for Multi-Hop Aggregation of Lattice Multi-Signatures}
+\titlerunning{Cascade Domination}
+\author{Rick Glenn}
+\institute{Dytallix\\\email{rick@dytallix.com}}
+\maketitle
+
+\begin{abstract}
+Synchronized lattice multi-signatures aggregate the votes of a proof-of-stake
+validator set with random short weights. Aggregating along a tree divides each
+aggregator's inbox by the fan-in, but the published multi-hop bound applies the
+triangle inequality at every hop. Its norm bound then grows by $\alpha M$ per
+hop, and the modulus runs out after one hop. We prove that the aggregate's
+coefficients are dominated, in even moments, by a Gaussian whose variance is
+the total mass of a Mandelbrot multiplicative cascade with $\chi^2_1$ weights.
+The bound grows by $\sqrt{\alpha M}$ per hop, up to that cascade's moment
+inflation. For homogeneous fan-in, the Kahane--Peyri\`ere theorem gives an
+exact criterion for when the inflation is independent of depth: $M>
+((2p-1)!!)^{1/(p-1)}$ at moment order $p$. The bound holds for arbitrary,
+including adversarially structured, inputs of bounded norm. For structured
+inputs it is near-tight at depth~2 (72\% of the kurtosis bound) and looser at
+depths 3--4. We plug it into Lemur+'s
+published parameter procedure, which our port reproduces on its one-hop rows,
+in place of the triangle-inequality hop bound. At $10^4$ signers and Lemur+'s modulus, the triangle bound admits no tree of
+depth $\ge2$, and a generic hypercontractive bound fits depth~2 but not depth~3. Ours admits depths 2
+and 3 at Lemur+'s completeness target of $2^{-15}$ per aggregation; depth~3 also
+at $2^{-40}$, and depth~2 also at $2^{-64}$. The largest aggregator inbox per vote round falls from about 1\,GB to
+25\,MB and 11\,MB. A derived vote-step latency, combining measured merge costs
+with an assumed per-level delay, falls from 21\,s to 0.5\,s at 1\,Gbit/s; it is an estimate, and no tree was run over a network. The result is a completeness bound. Unforgeability is Lemur+'s own, checked
+here only with its MSIS estimator (its MLWE instance is unchanged). Re-estimating
+the LaBRADOR proof that a Lemur+ signature carries, at the larger norms, is
+pending.
+\keywords{Lattice signatures \and multi-signatures \and aggregation \and multiplicative cascades \and proof of stake}
+\end{abstract}
+
+\begin{tcolorbox}[colback=white,colframe=black!60,title=What is and is not established,fonttitle=\bfseries\small,fontupper=\small,boxsep=1pt,left=4pt,right=4pt]
+\textbf{Proved}: cascade domination (\Cref{thm:main}) and its tail corollary; depth-uniform second moment for $M>3$.
+\textbf{Lean-checked} (Lean~4/Mathlib, standard axioms only): the theorem itself, with $\E Z_\ell^p$ given by its moment recursion, for a recursive random tree, at every height and coefficient, with leaf inputs bounded by $\beta$ (\lean{tree\_bound}); and every step: step~1, coefficients of a product in $\mathbb Z[X]/(X^d+1)$ as signed sums (\lean{negacyclic\_coeff}); steps~2--7 in an exact finite model with independent uniform supports of size $\alpha$, edge signs and children (\lean{node\_step\_model}): Khintchine with the Gaussian constant for every even moment (step~3, \lean{khintchine}); independence across children (step~4, \lean{indep\_moment\_le}); the support bound (step~5, \lean{support\_moment\_le}, via the power-mean inequality in place of Minkowski, with the same bound); the level step (step~6, \lean{level\_step\_model}); the cascade identification as an identity of recursions (step~7, \lean{rRec\_eq\_zMom}; reading \lean{zMom} as $\E Z_\ell^p$ uses Gaussian moments and independence, which are not formalized); the depth-uniform second moment (\lean{cascade\_second\_moment\_le}, \lean{zMom\_two\_eq}).
+\textbf{Not formalized}: only the reading of the bound's sequence as the cascade's moments (Gaussian even moments, moments of independent sums). The bound itself is checked.
+\textbf{Imported}: the Kahane--Peyri\`ere criterion for general $p$; Lemur+'s parameter procedure, estimator and unforgeability.
+\textbf{Checked numerically}: two implementations of the moment recursion agree exactly; an independent Monte Carlo of the cascade matches; 16 simulated aggregate families, adversarial ones included, never exceed the bound.
+\textbf{Derived}: Lemur+ multi-hop parameters at $10^4$ signers, secure under its MSIS estimator only, at completeness targets $2^{-15}$ (Lemur+'s), $2^{-40}$ and $2^{-64}$ per aggregation.
+\textbf{Measured}: Lemur+ merge costs on one 8-thread laptop; 1{,}024-signer trees of depth 2--4, one sample per shape, which check completeness but not security (\Cref{sec:lemur}, Prototype).
+\textbf{Pending}: re-estimating Lemur+'s LaBRADOR proof at the new bounds, its size and its own parameter checks, which needs Lemur+'s x86 benchmark kit (MLWE needs no re-estimate: Lemur+'s estimate depends only on $m-n$, which ours keep at 5).
+\textbf{Not done}: trees at $10^4$ signers; Byzantine aggregator analysis beyond retries.
+\end{tcolorbox}
+
+\section{Introduction}
+
+A proof-of-stake chain with $N$ validators exchanges $O(N)$ votes per height.
+With post-quantum signatures that is costly: at $N=10^4$, flat gossip of
+ML-DSA-65 votes moves about 66\,MB into every node per height. Synchronized
+multi-signatures from lattices (Chipmunk~\cite{chipmunk},
+Lemur~\cite{lemur}, Lemur+~\cite{lemurplus}) let anyone aggregate votes on the
+same message and time step non-interactively. The aggregate is a weighted sum
+with random short weights, so its norm grows with the number of signers.
+
+One aggregator receiving all $N$ signatures is a bottleneck: about 1\,GB per
+vote round for Lemur+ at $N=10^4$ (\Cref{sec:lemur}). Aggregation trees fix the
+inbox. Handel~\cite{handel} does this for BLS, and Lemur+'s \S{}6 extends Lemur+ to
+multi-hop trees. The cost is norm growth: an aggregate of aggregates multiplies
+weights along each path. Lemur+ bounds its first hop by concentration
+($\sqrt N$ scaling) but every further hop by the triangle inequality, which
+multiplies the bound by $M\alpha_w$, with $\alpha_w=23$. With its 32-bit
+modulus, no tree of depth $\ge2$ then fits at $N=10^4$.
+
+\paragraph{Contribution.} We carry concentration through every hop.
+\Cref{thm:main} shows that the aggregate is dominated in even moments by
+$\sigma_h\sqrt{Z_h}\,G$. Here $\sigma_h$ is the flat-aggregation scale, $G$ is
+standard Gaussian, and $Z_h$ is the total mass of a multiplicative cascade, the
+canonical self-similar random measure of Mandelbrot. The cascade enters exactly:
+the moment recursion that a conditional Khintchine argument produces is the
+moment recursion of the cascade. Classical cascade theory then answers how deep
+a tree may go. At moment order $p$, the cascade's inflation is bounded uniformly
+in depth exactly when the fan-in exceeds $((2p-1)!!)^{1/(p-1)}$ (Kahane and
+Peyri\`ere~\cite{kahanepeyriere}). The parameter consequence for Lemur+ is in
+\Cref{sec:lemur}.
+
+\paragraph{Novelty.} To our knowledge this is the first finite-depth, non-asymptotic bound on norm
+growth in multi-hop lattice aggregation other than a per-hop triangle bound. Its
+ingredients are not new.
+\begin{itemize}
+\item \emph{The identification.} As a limit law, signed iterated weighted sums are
+known to be Gaussian mixtures over the cascade of squared weights, with an
+even-moment recursion of the same shape as ours~\cite{barral10,alsmeyer13}. Those
+results are asymptotic and for scalar weights. Ours is an inequality at every finite
+depth, for arbitrary bounded inputs and sparse ternary weights in a negacyclic ring.
+\item \emph{The moment steps.} Recent lattice random-projection analyses use
+term-by-term Gaussian domination of ternary even moments, conditional iteration over
+fresh random layers, and generating-function combination of independent
+branches~\cite[App.~A]{aerie}, \cite[Lemma~13]{pikkufold}, \cite{gengplancon26}.
+They apply these to chains of fixed depth, not to aggregation trees, and state
+nothing uniform in depth.
+\item \emph{One hop.} Chipmunk's one-hop bound conditions on the weights' supports and
+uses only their signs~\cite[Lemma~4]{chipmunk}, as our step~2 does.
+\end{itemize}
+Symphony leaves the probabilistic analysis of high-arity lattice folding
+open~\cite[Rem.~4.3]{symphony}. A generic hypercontractive bound for the degree-$h$ Rademacher chaos that a
+depth-$h$ aggregate forms loses 2.8 to 5.5 bits at Lemur+'s parameters
+(\Cref{tab:hyper}). Our search read the primary sources of Lemur, Chipmunk,
+Aerie, Boneh--Chen--Datta~\cite{bcd26}, Squirrel, Hofheinz--Reichle--Wagner,
+LatticeFold, Neo, LaBRADOR, Lova, Symphony, PikkuFold, Geng--Plan\c{c}on and the two
+probability papers, each in part. Hanzlik--Loss--Renawi~\cite{hlr26} was read in full; it has no norm analysis. The
+search did not cover the smoothing-transform literature with signed weights.
+
+\section{Setting}\label{sec:setting}
+
+Let $R=\mathbb Z[X]/(X^d+1)$ and $T_\alpha=\{f\in R:\|f\|_\infty=1,\ \|f\|_1=\alpha\}$.
+A uniform $w\in T_\alpha$ has a uniform support $P$ of size $\alpha$ and
+independent uniform signs on it.
+\begin{itemize}
+\item \emph{Tree.} Leaves are at height $0$. A node at height $\ell\ge1$ has
+$M_\ell$ children at height $\ell-1$. Write $n_\ell=M_1\cdots M_\ell$, so
+$N=n_h$.
+\item \emph{Inputs.} Leaf $i$ carries a fixed $x_i\in R$ with
+$\|x_i\|_\infty\le\beta$. In Lemur+ these are KOTS signatures or HVC openings.
+\item \emph{Merge.} A node computes $Y_u=\sum_cw_cY_c$, with every edge weight
+$w_c\leftarrow T_\alpha$ independent of all other weights and of the inputs.
+This is the random-oracle derivation of Lemur+, where weights are hashed after
+the inputs are fixed.
+\item \emph{Scale.} $\sigma_\ell^2=\alpha^\ell n_\ell\beta^2$, the exact
+coefficient variance when every input coefficient has magnitude $\beta$.
+\end{itemize}
+
+\begin{definition}[Normalized $\chi^2$ cascade]\label{def:cascade}
+$Z_1=1$ and $Z_\ell=\frac1{M_\ell}\sum_{c=1}^{M_\ell}Z^{(c)}_{\ell-1}g_c^2$, with
+independent copies $Z^{(c)}_{\ell-1}$ and independent standard Gaussians $g_c$.
+\end{definition}
+
+$Z_\ell$ is the total mass after $\ell-1$ generations of a Mandelbrot cascade
+with weights $W=g^2$, $\E W=1$. Its first moment is 1, and its higher moments
+measure how far the tree is from a flat sum.
+
+\section{Cascade Domination}\label{sec:main}
+
+\begin{theorem}[Cascade domination; Lean \lean{tree\_bound}]\label{thm:main}
+For every node $u$ at height $\ell\ge1$, every coefficient $j$ and every integer
+$p\ge0$,
+\[
+\E\big[Y_u[j]^{2p}\big]\;\le\;(2p-1)!!\;\sigma_\ell^{2p}\;\E\big[Z_\ell^{\,p}\big]
+\;=\;\sigma_\ell^{2p}\,\E\big[(\sqrt{Z_\ell}\,G)^{2p}\big].
+\]
+\end{theorem}
+
+\begin{proof}
+Fix $u$ and $j$. Write $\mu_\ell(k)=\max_{v,t}\E[Y_v[t]^{2k}]$ over nodes $v$ at
+height $\ell$ and coefficients $t$.
+
+\emph{1. Expansion} (Lean \lean{negacyclic\_coeff}). For $w\in T_\alpha$ with support $P$ and signs $\epsilon$,
+$(wy)[j]=\sum_{t\in P}\epsilon_ts(j,t)\,y[(j-t)\bmod d]$, where $s(j,t)=1$ if
+$t\le j$ and $-1$ otherwise.
+
+\emph{2. Conditioning.} Let $\mathcal G$ be generated by every weight in the
+children's subtrees and by the supports $P_c$ of the edge weights into $u$. The
+signs $\epsilon_{c,t}$ are independent of $\mathcal G$. Conditional on
+$\mathcal G$, $Y_u[j]=\sum_{c,t}a_{c,t}\epsilon_{c,t}$ with
+$a_{c,t}=s(j,t)Y_c[j-t]$ measurable.
+
+\emph{3. Khintchine with the Gaussian constant} (Lean \lean{khintchine}, \lean{choose\_mul\_odf}). In the expansion of
+$(\sum a\epsilon)^{2p}$, a term survives only if every index appears an even
+number of times. Each surviving term is non-negative and at most its Gaussian
+counterpart, since $\E\epsilon^{2m}=1\le(2m-1)!!=\E g^{2m}$. Hence
+$\E[Y_u[j]^{2p}\mid\mathcal G]\le(2p-1)!!\,V^p$ with $V=\sum_cQ_c$ and
+$Q_c=\sum_{t\in P_c}Y_c[j-t]^2$.
+
+\emph{4. Independence across children} (Lean \lean{indep\_moment\_le}). The pairs $(P_c,Y_c)$ depend on
+disjoint sets of weights, so the $Q_c$ are independent and
+$\E V^p=\sum_{k_1+\dots+k_M=p}\binom{p}{k_1,\dots,k_M}\prod_c\E Q_c^{k_c}$.
+
+\emph{5. Minkowski within a child} (Lean \lean{support\_moment\_le}, which uses the power-mean inequality instead and reaches the same bound). $P_c$ is independent of $Y_c$, so,
+conditional on $P_c$,
+$\|Q_c\|_k\le\sum_{t\in P_c}\|Y_c[j-t]^2\|_k\le\alpha\,\mu_{\ell-1}(k)^{1/k}$.
+Hence $\E Q_c^k\le\alpha^k\mu_{\ell-1}(k)$.
+
+\emph{6. Base and recursion} (Lean \lean{level\_step\_model}; with step~3, \lean{node\_step\_model}). Leaves give $\mu_0(k)\le\beta^{2k}$, so
+$\mu_1(p)\le(2p-1)!!(M_1\alpha\beta^2)^p$. Substitute
+$\mu_{\ell-1}(k)\le(2k-1)!!\,\sigma_{\ell-1}^{2k}r_{\ell-1}(k)$ and
+$\sigma_\ell^2=\alpha M_\ell\sigma_{\ell-1}^2$. The multinomial sum becomes
+$r_\ell(p)=p!\,[y^p]\big(\sum_k(2k-1)!!\,r_{\ell-1}(k)\,y^k/(k!M_\ell^k)\big)^{M_\ell}$,
+with $r_1\equiv1$.
+
+\emph{7. The cascade} (Lean \lean{rRec\_eq\_zMom}). Let $X_c=Z^{(c)}_{\ell-1}g_c^2$; these are independent,
+with $\E X^k=(2k-1)!!\,\E Z_{\ell-1}^k$. The exponential generating function of
+the moments of a sum of independent variables with finite moments is the
+product of the summands' generating functions. So
+$\E[(\sum_cX_c/M_\ell)^p]=p![y^p](\sum_k\E X^ky^k/(k!M_\ell^k))^{M_\ell}$, the
+recursion of step~6. With $r_1=1=\E Z_1^p$, induction gives
+$r_\ell(p)=\E Z_\ell^p$. Finally, $(2p-1)!!\,\E Z^p=\E[(\sqrt ZG)^{2p}]$ for an
+independent standard Gaussian $G$.
+\end{proof}
+
+\paragraph{Where the slack is.} Steps~3 and~5 are the only inequalities. Step~3
+loses only the gap between Rademacher and Gaussian moments. Step~5 treats the
+$\alpha$ coefficients drawn from one child as perfectly correlated, which is
+exact only when they coincide: nearly tight for structured inputs, and loose for
+random-looking ones, whose concentration it discards (\Cref{sec:checks}). It is
+the main source of slack.
+
+\begin{corollary}[Tail]\label{cor:tail}
+For an aggregate with $m$ ring components,
+$\Pr[\|Y_{\mathrm{root}}\|_\infty>t\sigma_h]\le md\,\min_p(2p-1)!!\,\E[Z_h^p]/t^{2p}$.
+\end{corollary}
+
+\begin{proposition}[Depth uniformity]\label{prop:kp}
+\begin{enumerate}
+\item With homogeneous fan-in $M>3$, $\E Z_\ell^2-1\le2/(M-3)$ at every depth.
+Proof: $e_\ell=\E Z_\ell^2-1$ satisfies $e_{\ell+1}=(3e_\ell+2)/M$, $e_1=0$, and
+$2/(M-3)$ is the fixed point. \status{Lean \lean{cascade\_second\_moment\_le}}
+\item \status{imported} With homogeneous fan-in $M$,
+$\sup_\ell\E Z_\ell^p<\infty$ if and only if $\E W^p=(2p-1)!!<M^{p-1}$
+(Kahane--Peyri\`ere~\cite{kahanepeyriere}).
+\end{enumerate}
+\end{proposition}
+
+\Cref{tab:kp} gives the threshold. It matters only for depth-independence: at a
+fixed depth every moment is finite, and \Cref{sec:lemur} uses the exact moments
+$\E Z_h^p$ for the actual fan-ins, optimized over $p$, with no fan-in condition.
+Below the threshold, inflation compounds with depth.
+
+\begin{table}[t]\centering\small
+\caption{Smallest homogeneous fan-in with depth-uniform $\E Z^p$, i.e. $(2p-1)!!<M^{p-1}$.}\label{tab:kp}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+$p$ & 2 & 4 & 8 & 16 & 21 & 24 & 32\\\midrule
+smallest $M$ & 4 & 5 & 8 & 15 & 19 & 21 & 27\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Against hypercontractivity \status{proved; derived numbers}.} A generic
+bound applies to the same inputs. Condition on the weights' supports. Then
+$Y_{\mathrm{root}}[j]$ is a homogeneous multilinear polynomial of degree $h$ in
+the signs. Each root-to-leaf path picks one support position per level, distinct
+paths give distinct monomials, and each coefficient is $\pm$ a leaf coefficient.
+So the conditional variance is at most $\alpha^hn_h\beta^2=\sigma_h^2$, and the
+Bonami--Beckner inequality~\cite{bonami70,beckner75} gives
+$\|Y_{\mathrm{root}}[j]\|_q\le(q-1)^{h/2}\sigma_h$ for every real $q\ge2$. Its
+constant grows exponentially in depth. The cascade's moment inflation stays
+bounded in depth above the Kahane--Peyri\`ere threshold. \Cref{tab:hyper}
+compares the two tail bounds at Lemur+'s parameters, each optimized over its
+moment order. The hypercontractive bound already beats the triangle bound, and at
+$N=10^4$ it fits Lemur+'s modulus at depth~2. It does not fit at depth~3, and at
+$N=2^{20}$ it does not fit at depth~2. The cascade bound is therefore what admits
+depth~3 at $10^4$ signers and depth~2 at $2^{20}$, and it gives smaller parameters
+at every depth. We did not run Lemur+'s MSIS estimator on the hypercontractive
+bound.
+
+\begin{table}[t]\centering\small
+\caption{$\log_2$ of the KOTS completeness bound at $\varepsilon=2^{-15}$:
+\Cref{thm:main} against Bonami--Beckner and the triangle bound. Lemur+'s modulus
+admits $\log_2\beta<30.00$ (\texttt{hypercontractive\_compare.py}) \status{derived}.}\label{tab:hyper}
+\begin{tabular}{@{}rlrrrr@{}}\toprule
+$N$ & Fan-ins & \Cref{thm:main} & Hypercontractive & Difference & Triangle\\\midrule
+$10^4$ & 100, 100 & 26.59 & 29.43 & 2.83 & 32.08\\
+$10^4$ & 20, 20, 25 & 29.12 & 33.51 & 4.40 & 37.77\\
+$10^4$ & 10$^{\times4}$ & 31.86 & 37.31 & 5.45 & 42.79\\
+$2^{20}$ & 1024, 1024 & 29.85 & 32.78 & 2.93 & 37.12\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Checks}\label{sec:checks}
+
+\begin{itemize}
+\item \emph{Identification} (step 7). Two exact rational implementations, the
+recursion of step~6 and the cascade's moments by multinomial expansion, agree
+for $p\le8$ on six shapes. This is a code check of the algebra.
+\item \emph{Independent Monte Carlo of the cascade.} $4\times10^5$ samples for
+shapes $(64,64)$, $(20,20,25)$ and $(8,8,8,8)$ match the exact $\E Z^p$,
+$p=2,3,4$, to three or four digits.
+\item \emph{The bound against aggregates.} We simulated four input families
+(random independent, random shared, sparse, all-ones), depths 1--4 at
+$N=4{,}096$, 4,000--10,000 trials each over 256 coefficients. Every measured
+tail and kurtosis lies below the bound. With two standard errors added to each
+measured tail, the largest measured-to-bound ratio is 0.70, at depth~1, and at most
+0.24 at depths 2--4; these ratios include the slack of the moment-to-tail step.
+\item \emph{Tightness.} With all-ones inputs the excess kurtosis reaches
+$+0.068$ against the bound's $0.094$ at depth~2, and grows with depth (0.112 and
+0.212 at depths 3 and 4). Random-looking inputs stay Gaussian. So for adversarially structured inputs the bound is near-tight at depth~2
+(72\% of its kurtosis limit) and looser at depths 3 and 4 (25\% and 19\%). Gaussian tails at
+every depth do \emph{not} hold in general.
+\end{itemize}
+
+\section{Application to Lemur+}\label{sec:lemur}
+
+\paragraph{The published bound.} Lemur+ (ePrint 2026/2054, version of
+2026-09-16, \S{}6.4) sets $\beta^{(1)}=\beta_{\mathrm{agg}}$. It then applies the
+triangle inequality to each further hop: $\beta^{(\ell)}=M_\ell\alpha_w\beta^{(\ell-1)}$
+(eqs.~105--109). Its closed form, eq.~(110), reads
+$(\prod_{k\le\ell}M_k)\alpha_w^\ell\beta_{\mathrm{agg}}$ with $M_1=N_r$. That
+contradicts eq.~(104) at $\ell=1$ and exceeds the recursion by $M_1\alpha_w$ at
+every depth. We use the recursion, the reading more favourable to Lemur+.
+Lemur+ publishes no multi-hop parameter set (its Table~5 is one-hop) and no
+multi-hop measurements.
+
+\paragraph{Method \status{derived}.} We ported Lemur+'s parameter script and its
+vendored MSIS estimator to plain Python. The port reproduces every published
+one-hop row exactly at $N\in\{2^{10},2^{15},2^{17},2^{20}\}$, $\tau=12$. We then
+replaced only the multi-hop bound with \Cref{cor:tail}, at Lemur+'s completeness
+target $\varepsilon=2^{-15}$ per aggregation, union-bounded over all coefficients,
+and again at $2^{-40}$ and $2^{-64}$. The settings are
+$q=2^{32}-99$, $d=256$, $\alpha_w=23$, $\beta_z=6{,}700$, $\tau=12$, and the
+one-hop completeness level read off Lemur+'s Table~5.
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{$N=10^4$: $\log_2$ of the KOTS completeness bound at $\varepsilon=2^{-15}$, and parameters secure under Lemur+'s MSIS estimator (LaBRADOR re-estimate pending; MLWE instance unchanged). $^\dagger$MSIS-secure with \Cref{thm:main} at completeness targets $\varepsilon=2^{-15}$, $2^{-40}$ and $2^{-64}$, the honest-completeness target (\Cref{sec:scope}); the triangle bound is secure only at depth~1, at every target. Opening and inbox at $2^{-15}$; inbox: largest per-aggregator input per vote round, one path per vote.}\label{tab:lemur}
+\begin{tabular}{@{}rlrrrlrr@{}}\toprule
+Depth & Fan-ins & Thm.~\ref{thm:main} & Gaussian & Triangle & MSIS-sec.$^\dagger$ & Opening & Inbox\\\midrule
+1 & 10000 & 24.22 & 24.24 & 24.24 & yes, yes, yes & 240\,KB & 1{,}005\,MB\\
+2 & 100, 100 & 26.59 & 26.50 & 32.08 & yes, yes, yes & 342\,KB & 25\,MB\\
+3 & 20, 20, 25 & 29.12 & 28.76 & 37.77 & yes, yes, no & 538\,KB & 11\,MB\\
+4 & 10$^{\times4}$ & 31.86 & 31.02 & 42.79 & no, no, no & -- & --\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.}
+\begin{itemize}
+\item \emph{Depth.} At $N=10^4$ (\Cref{tab:lemur}), the triangle bound admits
+no depth $\ge2$, and \Cref{thm:main} admits depths 2 and 3. At $2^{-40}$ both
+remain (bounds $2^{27.15}$ and $2^{29.84}$, inboxes 30\,MB and 13\,MB); at $2^{-64}$
+depth~2 remains ($2^{27.49}$, 32\,MB) and depth~3 does not. The proved bound costs $+0.09$ bits at depth~2 and $+0.36$ bits at depth~3 over
+the Gaussian heuristic, and saves 2.8 and 4.4 bits over a hypercontractive bound
+(\Cref{tab:hyper}).
+\item \emph{Size.} The KOTS part grows from 8.12\,KB flat to 8.75\,KB (depth~2)
+and 10.66\,KB (depth~3).
+\item \emph{Binding constraint.} At depth~3 the commitment's MSIS condition is
+the binding one ($\beta_{\mathrm{HVC}}/q=0.89$), and it rules out depth~4.
+\item \emph{Other sizes.} At $N=8{,}192$ the results are nearly identical. At
+$N=2^{20}$, depth~2 ($1024\times1024$) is secure with a 449\,MB inbox, against
+about 124\,GB flat.
+\end{itemize}
+
+\paragraph{Latency \status{derived}.} Lemur+'s own benchmark on an 8-thread
+Apple laptop measured:
+\begin{itemize}
+\item opening merge: 1.04\,ms per child;
+\item individual check: 0.35\,ms;
+\item aggregate verification: 9.1\,ms at 1{,}024 signers.
+\end{itemize}
+We scaled these to each shape and added an assumed 50\,ms one-way delay per
+level and Lemur+'s published, unmeasured 0.10\,s proof time. The result
+(\Cref{tab:lat}) is that depth~3 stays under 1\,s per vote step at 1\,Gbit/s even with every level verifying its children. This is an estimate under an assumed delay; no tree was run over a network, so we claim no vote-step cadence.
+
+\begin{table}[t]\centering\small
+\caption{Estimated seconds per vote step at $N=10^4$ (measured merge costs plus an assumed 50\,ms per level; no network run); ``+ checks'' means every aggregator fully verifies each child \status{derived}.}\label{tab:lat}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Tree & 1\,Gbit/s & + checks & 100\,Mbit/s & + checks\\\midrule
+flat & 21.3 & 21.3 & 93.6 & 93.6\\
+depth 2: $100\times100$ & 0.78 & 1.09 & 3.39 & 3.70\\
+depth 3: $20\times20\times25$ & 0.54 & 0.80 & 1.98 & 2.23\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Prototype \status{measured; completeness only}.} We used Lemur+'s
+public functions on its q32 profile at commit \texttt{8b9b1be}, with 1{,}024
+signers holding distinct keys. Trees of
+shapes $32\times32$, $8\times8\times16$, $4\times16\times16$ and
+$4\times4\times8\times8$ all pass its verifier, and the root commitment the
+verifier rebuilds from the public topology matches the aggregators' in every tree.
+\begin{itemize}
+\item Root norms use 1.7--3.3\% of \Cref{cor:tail}'s KOTS bound and 14--31\% of
+the opening bound.
+\item The first hop takes 0.45--0.60\,s and each later hop 7--115\,ms on an
+8-thread laptop; verifying a root takes 48--101\,ms.
+\item Each group's weights are hashed from its own signers' keys, so groups get
+different weights, as \Cref{thm:main}'s random-weight model assumes.
+\end{itemize}
+These are one sample per shape. They check completeness, not security.
+
+The theorem and \Cref{tab:lemur} do not depend on these runs.
+
+\section{Scope}\label{sec:scope}
+
+\begin{itemize}
+\item \emph{Completeness, not soundness.} \Cref{thm:main} sets the norm limit
+honest aggregates meet. Unforgeability is Lemur+'s, at that limit, and we checked
+it only with Lemur+'s MSIS estimator.
+\item \emph{Pending: the LaBRADOR proof.} A Lemur+ signature carries a LaBRADOR
+proof whose size Lemur+ measures with an x86-only benchmark. We have not re-run
+it at the larger norms of the deeper trees. Until it is re-run, their proof sizes
+and the proof's own parameter checks are unverified, and the security column of
+\Cref{tab:lemur} covers MSIS only. MLWE needs no re-estimation: Lemur+ estimates it from $(m-n)d$, $q$ and $\alpha$ only, and our parameters keep $m-n=5$, so the instance is the one Lemur+ published.
+\item \emph{Weights independent of inputs.} Lemur+ binds each hop's weights to
+the signer list, depth and counters, and aggregators pre-verify their children.
+In the random-oracle model this holds for honest signers, which compute their
+signatures without the aggregation oracle. A failed aggregation is retried with
+the next counter, which re-draws that node's weights.
+\item \emph{Byzantine participants.} The theorem bounds honest completeness and
+gives no liveness guarantee against Byzantine signers or aggregators. Lemur+'s
+first-hop weights hash the signer list, time step, message and counter, not the
+signatures, so they are known before signing. A retry re-draws only the failing
+node's weights, so retries are correlated through its children's realized
+aggregates. And a Byzantine aggregator chooses its own counter. Whether a
+coalition can force persistent failures, and how a parent routes around a faulty
+child, are liveness questions we do not analyse; they do not affect forgery.
+Lemur+'s own correctness bound (its Lemma~4.2) likewise assumes honest
+aggregation with fresh counters.
+The completeness target is therefore a statement about honest runs, not a
+security level.
+\item \emph{Uniform fan-in per level} is assumed. For irregular trees, use each
+level's smallest fan-in.
+\item \emph{Byzantine aggregators} that drop or delay children are a delivery
+problem. Redundant paths multiply inboxes by the redundancy; we do not analyse
+them here.
+\end{itemize}
+
+\section{Related Work}
+
+BLS aggregation trees (Handel~\cite{handel}) need no norm control.
+Chipmunk~\cite{chipmunk}, Lemur~\cite{lemur} and Lemur+~\cite{lemurplus} bound
+one-hop norms with concentration. Lemur+ extends to multi-hop with the triangle
+inequality. Hofheinz, Reichle and Wagner (ePrint 2026/723) give hint-free multi-hop BLS
+multi-signatures via indistinguishability obfuscation. Hanzlik, Loss and Renawi~\cite{hlr26} prove two lower bounds on the metadata of
+multi-hop aggregation. Merging \emph{overlapping} aggregates without per-signer
+multiplicities forces aggregates of at least $N$ bits (their Theorem~2). Certifying
+only the number of distinct signers in $\mathrm{poly}(\lambda)+\log N$ bits is
+impossible under standard assumptions (their Theorem~3). Their analysis is generic,
+with no lattice norm bounds. Lemur+'s trees, and ours, merge disjoint subtrees and
+verify against the signer set, so those bounds concern the metadata, not the norm
+growth that \Cref{thm:main} bounds. Proof-based aggregation
+(LaBRADOR with Falcon~\cite{aardal24}, Aerie~\cite{aerie}) proves many signatures
+at once; Aerie's norm-projection analysis also shares our moment steps on
+fixed-depth chains. The moment theory of multiplicative cascades goes back to Kahane
+and Peyri\`ere~\cite{kahanepeyriere}, and the Gaussian-mixture limit of signed
+cascades to Barral, Jin and Mandelbrot~\cite{barral10}.
+
+\section{Conclusion}
+
+Multi-hop lattice aggregation is a multiplicative cascade, and the cascade's
+moment theory says how deep the tree can go. For Lemur+ at $10^4$ signers, this
+turns the published triangle bound's ``one hop only'' into secure trees of
+depth 2 and 3 at Lemur+'s completeness target (depth~2 also at $2^{-64}$), with inboxes 40--90 times smaller and estimated sub-second vote steps on a fast network (not measured over a network). What remains is to re-estimate the proof system at the new norm
+limits and to run the multi-hop prototype at $10^4$ signers.
+
+\paragraph{Reproducibility.} \texttt{h1\_bound.py} (exact bounds),
+\texttt{compare\_lemma\_vs\_mc.py} (simulated aggregates),
+\texttt{new\_results.py} and \texttt{cascade\_mc.py} (cascade checks),
+\texttt{lemur\_multihop\_params.py} (parameter port; \texttt{--validate}
+reproduces Lemur+'s one-hop rows) and \texttt{latency\_measured.py}. Lean
+(Lean and Mathlib v4.34.1, standard axioms only, no \texttt{sorry}):
+\texttt{lean/SSC/Khintchine.lean}, \texttt{CascadeId.lean}, \texttt{NodeStep.lean}
+and \texttt{Renormalization.lean}.
+
+\paragraph{Acknowledgements.} Drafted with AI assistance (Anthropic Claude); the
+author is responsible for all claims.
+
+\bibliographystyle{splncs04}
+\bibliography{refs}
+\end{document}

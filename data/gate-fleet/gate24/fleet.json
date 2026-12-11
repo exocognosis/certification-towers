@@ -1,0 +1,39 @@
+{
+ "run": "gate24",
+ "type": "ccx33",
+ "created": 1794393930.421748,
+ "ttl_hours": 12.0,
+ "hosts": [
+  {
+   "i": 0,
+   "name": "dytallix-gate-gate24-0",
+   "location": "fsn1"
+  },
+  {
+   "i": 1,
+   "name": "dytallix-gate-gate24-1",
+   "location": "ash",
+   "type": "cpx41"
+  }
+ ],
+ "commit": "10a755692ba6aac306863e780bf73c8d3dfff565",
+ "provision_seconds": 406,
+ "config": {
+  "powers": [
+   5,
+   4,
+   3,
+   3
+  ],
+  "seats": 15,
+  "place": [
+   "0",
+   "1",
+   "0",
+   "0"
+  ],
+  "parallel": 4
+ },
+ "started": 1794409658.8574378,
+ "deleted": 1794436201.479001
+}

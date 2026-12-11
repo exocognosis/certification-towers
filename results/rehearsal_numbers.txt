@@ -1,0 +1,20 @@
+base: n=15 S=1 delay=0ms certs=24 attempts=104 batches=104
+  p=0.231 [0.160, 0.320]  s/attempt=49.8 s/batch=49.8  p50=151 p95=481 max=593  keygen=351
+  p95 condition not evaluated by the harness (run without --epoch-seconds)
+d50: n=15 S=1 delay=50ms certs=24 attempts=111 batches=111
+  p=0.216 [0.150, 0.302]  s/attempt=230.9 s/batch=230.9  p50=932 p95=2339 max=2976  keygen=457
+  extra 181.2 s per attempt over R=2583 (fit, extrapolated) -> 1.40 delta/round
+  p95 2339: FAIL; conditions {'consecutive': True, 'service_clean': True, 'p95_within_half_epoch': False}
+d50s4: n=15 S=4 delay=50ms certs=24 attempts=149 batches=48
+  p=0.161 [0.111, 0.228]  s/attempt=145.5 s/batch=451.8  p50=450 p95=1913 max=4475  keygen=1803
+  p95 1913: FAIL; conditions {'consecutive': True, 'service_clean': True, 'p95_within_half_epoch': False}
+gate24: n=15 S=4 delay=50ms certs=24 attempts=90 batches=35
+  hosts: fsn1:ccx33, ash:cpx41
+  p=0.267 [0.186, 0.366]  s/attempt=130.3 s/batch=334.9  p50=288 p95=947 max=1584  keygen=3175
+  p95 947: PASS; conditions {'consecutive': True, 'service_clean': True, 'p95_within_half_epoch': True}
+gate63: n=63 S=4 delay=50ms certs=24 attempts=132 batches=44
+  hosts: fsn1:ccx33, ash:cpx41
+  p=0.182 [0.125, 0.256]  s/attempt=254.7 s/batch=764.1  p50=772 p95=3022 max=3295  keygen=666
+  p95 3022: PASS; conditions {'consecutive': True, 'service_clean': True, 'p95_within_half_epoch': True}
+
+pooled acceptance 48/215 = 0.223 [0.173, 0.284] (paper AccMeas 0.169)

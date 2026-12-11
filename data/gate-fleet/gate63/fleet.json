@@ -1,0 +1,67 @@
+{
+ "run": "gate63",
+ "type": "ccx33",
+ "created": 1794437567.693145,
+ "ttl_hours": 16.0,
+ "hosts": [
+  {
+   "i": 0,
+   "name": "dytallix-gate-gate63-0",
+   "location": "fsn1"
+  },
+  {
+   "i": 1,
+   "name": "dytallix-gate-gate63-1",
+   "location": "ash",
+   "type": "cpx41"
+  }
+ ],
+ "commit": "d44a4f48cd198b1323f72f58bc7d8e1b8bdc9adf",
+ "provision_seconds": 379,
+ "push": [
+  "gate-push-h0",
+  "gate-push-h1"
+ ],
+ "config": {
+  "powers": [
+   12,
+   8,
+   6,
+   5,
+   4,
+   4,
+   3,
+   3,
+   3,
+   3,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "seats": 63,
+  "place": [
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1",
+   "0",
+   "1"
+  ],
+  "parallel": 4
+ },
+ "started": 1794452758.131934,
+ "deleted": 1794490595.5742238
+}

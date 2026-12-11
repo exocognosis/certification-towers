@@ -1,0 +1,411 @@
+% sec-keysetup.tex -- added 2026-10-29; \input by paper.tex after sec-custody.
+% Numbers (\Keygen*, \AccLow, \CapMiss*, \Deadline*) come from
+% scripts/paper_numbers.py --tex.
+% tab:keysetup is filled by run D1 (30-DAY-PLAN-2026-10-29.md).
+% lem:keypath was checked against mldsa65_sign_attempt.mpc at 9807a26 (the
+% tab:night runs): every key path writes POS_S1_HAT, POS_S2_HAT and POS_T, and
+% the phase-a/b stamp covers the program, the public matrix and argv. Re-check
+% it if the program changes (e.g. branch mvp/phase1-networked-committee).
+
+\subsection{Key setup}\label{sec:keysetup}
+
+The committee program puts a key into the MPC in one of three ways.
+\begin{itemize}
+\item \emph{Dealerless} (phases \texttt{coin}, then \texttt{keygen}). Phase
+\texttt{coin} opens 256 uniform bits as the public seed $\rho$. Phase \texttt{keygen}
+samples $(\mathbf s_1,\mathbf s_2)$ inside the MPC as FIPS~204's ExpandS does, and
+opens only $\bt=A\mathbf s_1+\mathbf s_2$.
+\item \emph{Dealt} (phase \texttt{key}). Each member inputs an additive share of
+$(\mathbf s_1,\mathbf s_2)$ from a trusted dealer, and the MPC sums them.
+\item \emph{Handover} (phase \texttt{handover}). Dealers reshare a key, and the MPC
+adopts it after the check of \Cref{prop:keycheck}.
+\end{itemize}
+Every path ends by writing $\mathrm{NTT}(\mathbf s_1)$, $\mathrm{NTT}(\mathbf s_2)$ and a
+sharing of $\bt$ to the same fixed positions of the MPC's persistent storage; phase
+\texttt{b} uses the stored $\bt$ for its check of $\bt_0$ (\Cref{sec:committee}).
+Phases~\texttt{a} and~\texttt{b} read the key only from there.
+
+\begin{lemma}[Key-path independence \status{proved, by inspection of the program}]\label{lem:keypath}
+Fix $n$, the protocol, the mode and $S$. After every key-setup path that runs in that mode
+(the dealerless path runs in random mode only, see below), phases~\texttt{a}
+and~\texttt{b} run the same program up to the public matrix $\hat A$, which it
+contains as constants. In runs where no member and no coordinator deviates, the
+sequence of MPC operations they issue (openings, multiplications and requests for
+preprocessed material) depends only on these parameters and on the opened accept
+bits. Given the key and the message, their openings have the same distribution on
+every path.
+\end{lemma}
+
+\begin{proof}
+The phase programs are compiled from $(n,\text{protocol},\text{mode},S)$ and the public
+matrix $\hat A=\mathrm{ExpandA}(\rho)$; the key-setup path is not an input to the
+compiler. $\hat A$ enters only through multiplications of shares by public constants,
+which are local and cost no rounds or bytes. The programs touch secret state only by
+reading the three stored vectors, which every path writes as a sharing produced by
+the MPC itself, in its own share format. MP-SPDZ cannot branch on secret values, so
+every branch is on an opened value. In phases~\texttt{a} and~\texttt{b} these are the
+accept bits, which decide whether $(z,h)$ is opened, and the checks of
+\Cref{sec:committee} (equal messages, the one-shot mask flag, the coordinator's
+inputs), which abort only if a member or the coordinator deviates. Without deviation,
+the issued operations therefore do not depend on the path. Given the key, the phases
+use fresh randomness, so their openings depend on the path only through the key.
+\end{proof}
+
+Measured rounds and bytes also include how the MPC runtime batches its
+preprocessing, which is not part of the program. Repeats in \Cref{tab:night} agree
+exactly with one exception: the first semi-honest run at $n=191$, whose phase~\texttt{b}
+took 185 rounds and 28.6\,MB per party against 178 rounds and 26.8\,MB in the other
+two. All three runs used the same key path, message and challenge seed, and phase~\texttt{a}
+matched to the round, so this variation does not come from the key path.
+
+The mode is one of the fixed parameters, and not every path runs every mode. Audit
+mode derives each mask from the dealt key's seed, which a dealerless key does not
+have, so the dealerless path runs in random mode only. The audit-mode rows of
+\Cref{tab:night}, measured after the dealt path, are therefore the signing costs of
+the dealt and handover paths. For the dealerless path the lemma transfers the costs
+of dealt random-mode runs, which were measured only at $n=63$, where an attempt costs
+0.95--1.02 times an audit attempt (\Cref{sec:speed}). Key setup is a separate cost,
+paid once per key; it is measured in \Cref{tab:keysetup}. The lemma also predicts a
+check: after the dealerless path, phases~\texttt{a} and~\texttt{b} in random mode must
+reproduce, attempt by attempt for equal accept bits, the rounds and bytes of a dealt
+random-mode run with the same $n$, protocol and $S$. At $n=63$, malicious-with-abort, it
+was run against the dealt random-mode runs of \Cref{tab:night} \status{measured, one host}.
+Phase~\texttt{b} matched attempt by attempt for equal accept bits: 270 rounds for an accepted
+attempt and 262 for a rejected one, with equal bytes. Phase~\texttt{a} matched in 27 of 28
+attempts. Two further runs of each dealerless configuration (5 November, one host, commit
+\texttt{60f293c}) add 35 attempts at $n=63$ malicious-with-abort after the dealerless path:
+phase~\texttt{a} took 2{,}551 rounds and 45.1\,MB per party in all 35, and phase~\texttt{b} took
+270 rounds on the 8 accepted attempts and 262 on the 27 rejected ones, so phase~\texttt{a}
+has now matched in 62 of 63. The exception took 7 more rounds (2{,}558 against 2{,}551) and 2.6\,MB more per
+party. Semi-honest at $n=63$, three dealerless runs gave 6 attempts;
+each matched the 7 attempts of the dealt random-mode runs of \Cref{tab:night}: phase~\texttt{a}
+2{,}339 rounds and 44.2\,MB per party, phase~\texttt{b} 178 rounds when accepted and 174 when
+rejected, with equal bytes \status{measured, one host}. The same 7-round variant occurs on the dealt path too, in 8 of 798 logged
+random-mode attempts over several committee sizes and both key paths, so it does not come
+from the key path; its cause is not established. At $n=127$ the reference must be measured
+first \status{pending}.
+
+\begin{lemma}[Dealerless key distribution \status{proved, classical ROM; Lean for the abort probability (\lean{keygen\_abort\_bits}), the map of valid half-bytes onto $\{-4,\dots,4\}$ (\lean{halfbyte\_valid}) and the uniformity of kept candidates given the validity pattern (\lean{reject\_count\_indep}); Lean on VCV-io for the ROM key distribution (\lean{Red.keydist}): the adopted key has KeyGen's distribution conditioned on not aborting, with the abort bound $2^{-104.98}$ and the half-byte decomposition as named inputs, and the seed uniform and ExpandS i.i.d.\ in the model (their derivation from the oracle on paper)}]\label{lem:keydist}
+Model the hash functions of ML-DSA.KeyGen as random oracles, and consider one run of
+the dealerless path in which no member deviates. Apart from the bad-seed restart of \Cref{rem:badseeds}, which discards a run after phase
+\texttt{coin} and before phase \texttt{keygen}, its only abort is the sampler's,
+which happens with probability
+$\Pr[\mathrm{Bin}(\KeygenCand,9/16)<\KeygenNeed]=2^{\KeygenAbortLog}$. Conditioned on
+not aborting, and with $\rho$ not filtered by that rule, the run outputs $(\rho,\bt)$ with exactly the distribution of $(\rho,\bt)$
+in FIPS~204's ML-DSA.KeyGen~\cite{fips204}, and hence the same distribution of public
+keys. Under the rule, a run that is not discarded therefore outputs KeyGen's
+distribution conditioned on $d(\rho)=0$. Besides $\rho$ and $\bt$ it opens only validity bits of fresh random candidates.
+\end{lemma}
+
+The lemma describes one run. A corrupt member who aborts runs selectively changes
+which run's key is adopted, and \Cref{prop:keybias} prices that.
+
+\begin{proof}
+\emph{FIPS~204.} KeyGen derives $\rho$ and a second seed $\rho'$ from one hash of a
+uniform seed $\xi$; with the hash a random oracle, $\rho$ and $\rho'$ are independent
+and uniform. ExpandS reads half-bytes from a hash of $\rho'$, rejects every half-byte
+$b\ge9$, and maps $b<9$ to $\eta-b$, with $\eta=4$ for ML-DSA-65. With the hash a
+random oracle, the half-bytes are independent and uniform on $\{0,\dots,15\}$, so the
+$(\ell+k)\cdot256=\KeygenNeed$ coefficients of $(\mathbf s_1,\mathbf s_2)$ are
+independent, uniform on $\{-\eta,\dots,\eta\}$ and independent of $\rho$. Then
+$\bt=A\mathbf s_1+\mathbf s_2$ with $\hat A=\mathrm{ExpandA}(\rho)$.
+
+\emph{Dealerless path.} Phase \texttt{coin} opens 256 uniform bits as $\rho$. Phase
+\texttt{keygen} draws \KeygenCand\ half-bytes from uniform random bits inside the MPC,
+opens for each one whether it is below 9, and keeps the first \KeygenNeed\ that are.
+Given the opened pattern, the kept half-bytes are independent and uniform on
+$\{0,\dots,8\}$, so $\eta-b$ gives the same coefficient distribution as ExpandS, and
+it is independent of $\rho$ and of the pattern. The phase then computes
+$\bt=A\mathbf s_1+\mathbf s_2$ exactly and opens it. The two distributions of
+$(\rho,\bt)$ are therefore equal.
+
+\emph{Openings and abort.} The validity bits are functions of fresh randomness
+alone, as in \Cref{lem:otheropen}; $\rho$ and $\bt$ are what $\mathcal
+F_{\mathrm{Key}}$ publishes. Each half-byte is valid with probability $9/16$,
+independently, and the phase aborts exactly when fewer than \KeygenNeed\ of the
+\KeygenCand\ are valid; exact binomial arithmetic gives the stated value.
+\end{proof}
+
+\begin{remark}[What the dealerless key is not]
+No seed $\xi$ exists, and the signing seed $K$ of FIPS~204's private key is not
+generated, because masks are sampled inside the MPC (\Cref{sec:committee}). The key
+therefore cannot be encoded as a FIPS~204 private key or checked against
+known-answer tests. Verifiers see only the public key. Each run's public key has
+the distribution of \Cref{lem:keydist}; when no member aborts selectively, the adopted one has it
+conditioned on $d=0$ (\Cref{rem:badseeds}). Correctness of an implementation is checked by verifying
+its signatures. Recomputing $\bt$ from opened throwaway keys and testing the coefficient
+distribution, in test builds only, would also check the key; that test has not been run.
+\end{remark}
+
+\begin{remark}[Bad seeds]\label{rem:badseeds}
+The rank defect $d$ of \Cref{lem:minent} is a function of $\rho$ alone. Members
+compute $d$ after phase \texttt{coin}, before any secret is sampled, and restart key
+setup if $d>0$, which happens with probability at most $2^{-37.99}$ per run
+\status{built, unit-tested; never triggered live}. The bounds $\eps_{\mathrm{sim}}$ of \Cref{cor:batch} and
+$\eps^{\mathrm Q}_{\mathrm{sim}}$ of \Cref{thm:qrej} are then always the $d=0$ values. A restart counts towards the cap
+$\Rkey$ of \Cref{prop:keybias}. A dealer of the dealt path applies the same rule,
+resampling $\rho$ until $d=0$ before dealing \status{not built}, and a dealt key
+with $d>0$ is refused by the members' check before any share is input or any program is
+compiled with its $\mathbf A$; the check is called on every path by which a dealt key enters a
+committee in this work (the prototype's dealt key and handover, the custody run and the injection
+harness), and the member daemon accepts no dealt key \status{built, unit-tested only}; a handover keeps the
+key and so its $d$. When no member aborts selectively, the adopted key is a FIPS~204 key
+conditioned on $d=0$, at statistical distance at most $2^{-37.99}$ from FIPS~204's, and any event's
+probability grows by at most a factor $1/(1-2^{-37.99})$, which is negligible (given
+$\Pr[d>0]\le2^{-37.99}$: \lean{cond\_compl\_gap}, \lean{cond\_le\_factor}). With selective
+aborts the installed (rotated-in) key is one of at most $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ independent keys
+(under the premises of \Cref{prop:keybias}), each conditioned on $d=0$, so any event's
+probability grows by at most $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey/(1-2^{-37.99})$ over its probability for one unconditioned
+FIPS~204 key (\lean{select\_le\_factor}, generic in the count); \Cref{prop:keybias} prices this. A
+reduction from a FIPS~204 challenge pays the factor $1/(1-2^{-37.99})$, times $W_{\mathrm{adm}}$ when a rotation may
+select among the keys of $W_{\mathrm{adm}}$ epoch indices, when key setup always delivers
+exactly one key per epoch index, with $d=0$, as an ideal $\mathcal F_{\mathrm{Key}}$ that never aborts
+or a dealer does when run once per index (a premise members do not check \status{not built}; last
+claim of \Cref{prop:keybias}); with counted restarts the run guess of \Cref{prop:keybias} absorbs it. Since
+$\rho$ is public, a restart reveals nothing else.
+\end{remark}
+
+\paragraph{Aborts in key setup.} With security with abort, a corrupt member can see
+$\rho$ or $\bt$ and then abort, forcing a restart. It can therefore choose which of
+several fresh keys is adopted. The cost is a factor in the MSIS and ML-DSA terms, and it
+needs a cap on restarts that members enforce, as with $\kappa_{\max}$.
+
+\begin{proposition}[Selective abort in key setup \status{proved, hybrid model; Lean for the guessing step (\lean{guess\_sum}, generic in the number of runs, unchanged); the per-run bound and the rank law are inputs, and so is the run count $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ here; that count and $L_C\le(1+n_{\mathrm{rec}})L_E$ are proved from the epoch structure in \lean{Epoch.comp\_bound\_epochs}, with no installation predicate; Lean with the games, on VCV-io, for the time-0 planting (exact, \lean{KeyBias.plant\_core}, \lean{KeyBias.plant\_view}) and the guess over $M$ runs in an abstract key setup with selective completion and installation, bad-seed discards included (\lean{KeyBias.keybias\_msis}, \lean{KeyBias.keybias\_euf}); that a forgery under the guessed run wins the challenge, in Lean within the composition model of \Cref{thm:comp} (MSIS: \lean{Comp.bad4\_le\_msis}; EUF: \lean{Comp.forge\_wins}); that a forgery under an installed run of a selective-abort hybrid is one of the composition model with a key slot per run (\texttt{hsel}), Lean (\lean{Hsel.hsel\_le}) in the composition model's interface, with keys drawn at time 0 from the conditioned distribution, the run count an input, and any completed run installable at any time, which is more permissive than here; the guessing step of \lean{KeyBias.keybias\_euf} is applied to that hybrid, run $j$'s key planted as the challenge (\lean{Hsel.keybias\_gameH}), but no theorem shows that hybrid equal to the game of \lean{KeyBias.keybias\_msis}, whose interfaces differ; the MLWE and SelfTargetMSIS steps Lean only in the composition model of \Cref{thm:comp} (\lean{Comp.comp\_bound\_full\_epochs}), down to the textbook SelfTargetMSIS on $[A\,|\,\bt_12^d\,|\,I]$ with no loss, under the modelling of \Cref{thm:comp}'s label (\lean{Comp.comp\_bound\_full\_epochs\_tb})}]\label{prop:keybias}
+Suppose each member joins at most $\Rkey$ key-setup runs for one epoch index $e$, each run with a
+fresh phase \texttt{coin} and the bad-seed rule of \Cref{rem:badseeds} \status{built}. Suppose,
+as premises, that every run needs all $n$ members of its committee to complete, that every
+committee that runs key setup for $e$ has an honest member, and that only epoch $e$'s committee and at most $n_{\mathrm{rec}}$
+recovery committees for epoch $e$ run key setup for $e$ (members do not check this: enrolment checks the
+epoch index against neither the member's own epoch nor the rotation window, and nothing enforces
+$n_{\mathrm{rec}}$, \Cref{def:corr} \status{not built as a check; in Core~V1, which has no recovery committees, $n_{\mathrm{rec}}=0$ by design, and the member refusals of an index at or below the chain's floor or already adopted in the member's ledger are built and unit-tested, but they bound one member's runs and do not stop another committee running key setup for $e$, which remains a premise}); so at most $(1+n_{\mathrm{rec}})\Rkey$ runs for each $e$
+can complete. Suppose further
+that every key installed as one of the $Q_K$ keys of \Cref{thm:comp}, by a rotation or as the static key, has its epoch index in a set $\mathcal E$, fixed in advance, of at most
+$Q_KW_{\mathrm{adm}}$ indices, where $W_{\mathrm{adm}}$ is the number of epoch indices among whose
+adopted keys one rotation may select ($W_{\mathrm{adm}}=1$ needs a rule, \status{built in Core~V1};
+see below). Let $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ be the ideal key setup with abort that, for each $e$, samples up to $(1+n_{\mathrm{rec}})\Rkey$ keys
+$(\rho_i,\bt_i)$ independently from the per-run distribution of \Cref{lem:keydist},
+shows the adversary each $\rho_i$ and $\bt_i$ and lets it abort that run, discards a
+run with $d>0$, and, for each committee for $e$, adopts the first of its runs that completes; no two
+honest members of one committee adopt different runs, though some may adopt none. Let $\eps^{\mathrm{Key}}_{\mathrm{MPC}}$ be
+the loss of realizing $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ by the runs, with security with
+abort, under sequential modular composition with static corruption (under the adaptive
+corruptions of \Cref{def:corr} the realization must be adaptively secure, which we do not
+claim). Then \Cref{thm:comp}
+holds with $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ in place of $\mathcal F_{\mathrm{Key}}$ and with $Q_K\Adv_{\mathrm{MSIS}}$ and
+$Q_K\Adv_{\text{ML-DSA}}$ replaced by $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey\Adv_{\mathrm{MSIS}}$ and
+$Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey\Adv_{\text{ML-DSA}}$, both for an unconditioned FIPS~204 challenge key, the
+reduction discarding runs with $d>0$, so without the conditioning factor
+of \Cref{thm:comp}, plus $\eps^{\mathrm{Key}}_{\mathrm{MPC}}$; this is also the factor
+$W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ per key in \Cref{cor:depth0} and \Cref{thm:minority}(c). Without the bad-seed rule, the same holds for $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$
+without the discard, with $\eps_{\mathrm{sim}}$ the maximum over all runs $i$ of the bound for
+$d(\rho_i)$ (\Cref{lem:minent}(b)), since the adversary chooses the adopted run. For key setup
+that delivers exactly one key per epoch index, with $d=0$ (an ideal $\mathcal F_{\mathrm{Key}}$ that
+never aborts, or a dealer applying the rule of \Cref{rem:badseeds}, run once per index: only epoch
+$e$'s committee runs it for $e$, once; members do not check this \status{not built}), only this
+premise and the premise on $\mathcal E$ are needed: \Cref{thm:comp} holds with $Q_K$ in its two advantage terms
+replaced by $Q_KW_{\mathrm{adm}}$, and the factor per key in \Cref{cor:depth0} and
+\Cref{thm:minority}(c) is $W_{\mathrm{adm}}(1-2^{-37.99})^{-1}$.
+\end{proposition}
+Here ``one key'' is the key of one epoch index $e$. Members count runs per $e$ over the whole
+life of the chain, retries included; after $\Rkey$ runs they refuse further key setup for $e$,
+and the epoch then fails for liveness only (recovery: \Cref{sec:lifecycle}). A count that
+restarts on retry would give the adversary unbounded resampling, and the factor $\Rkey$ would
+not hold. Under Dytallix finality each member keeps this count in a durable ledger per tower
+epoch $e$, across every MPC epoch bound to $e$, charged before a run starts and failing closed
+if lost; it adopts at most one key per $e$, and signs, or authorises as an incoming validator, a
+rotation to $e$ only for that key \status{built; unit-tested and exercised live}. Enrolment admits
+$e$ only above the chain's floor (its last certified epoch, its current key's epoch and any pending
+key's epoch) and only in increasing order, and a member whose ledger is lost refuses rather than
+starting a fresh budget \status{built, unit-tested}. One gap remains, and the statement carries it:
+the ledger is per member, so the bound rests on the premise that every committee that runs key setup
+for $e$ has an honest member that keeps its ledger. A validator that moves to a new host starts with
+an empty one. For a key that
+was adopted and dealt into custody, recovery re-adopts it through the checked handover and runs no
+key setup; for an $e$ whose key was never adopted there is nothing to re-adopt, and recovery
+means a fresh committee running key setup for $e$. Hence the factor $1+n_{\mathrm{rec}}$, with
+$n_{\mathrm{rec}}$ an assumption; requiring every committee for $e$ to share a fixed honest member
+would remove the factor \status{not built}. Core~V1 has no custody trees and no recovery
+committees: a key lost before its rotation is replaced at the next index the chain has not closed,
+inside that index's budget, so $n_{\mathrm{rec}}=0$ there. The chain's admission window
+(\texttt{max\_key\_age\_epochs}) would let one rotation select among the adopted keys of up to
+$W_{\mathrm{adm}}$ epoch indices, and the reduction would then guess an index as well as a run;
+members now sign or authorise a rotation to $e$ only for a key set up for index $e$, with its run
+identifier recorded, which makes $W_{\mathrm{adm}}=1$ \status{built; unit-tested and exercised live}.
+
+\begin{proof}
+Replace the runs by $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$; the loss is $\eps^{\mathrm{Key}}_{\mathrm{MPC}}$.
+Agreement on the adopted run within one committee is part of the functionality; it rests on the premise that every
+run needs all $n$ members. ATLAS's aborts are not
+unanimous, so honest members may disagree on whether a run completed; but a member that has
+adopted a key accepts no new coin for it, so such a disagreement costs liveness only. That the runs respect
+the cap of $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ is part of what its realization must provide, and so
+of $\eps^{\mathrm{Key}}_{\mathrm{MPC}}$, which is not bounded here: by the premises at most
+$1+n_{\mathrm{rec}}$ committees run key setup for $e$; under static corruption an honest member of
+each can be fixed, whose ledger admits at most $\Rkey$ runs for $e$, and a run of that committee
+that this member does not join cannot complete, since every run needs all $n$ members, so at
+most $(1+n_{\mathrm{rec}})\Rkey$ runs for $e$ can complete. Index the
+runs of $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ for $e$ in the order in which it samples their keys;
+there are at most $(1+n_{\mathrm{rec}})\Rkey$. The keys of different runs
+are independent and identically distributed, and every key a rotation installs is the key of
+one of these runs for an index in the fixed set $\mathcal E$ of the statement,
+$|\mathcal E|\le Q_KW_{\mathrm{adm}}$. Runs for indices outside $\mathcal E$ may exist, but their keys
+are never installed, so none verifies a forgery the theorem counts; in the hybrids of
+\Cref{thm:comp} applied here, the abort event of $H_4$ and the forgery event are restricted to
+keys whose epoch index is in $\mathcal E$, and the reduction, which samples every key outside
+$\mathcal E$ itself, plays their key checks and signing as the real game does. The challenge is a full key $(\rho,\bt)$, $\bt_0$ included: for
+\Cref{cor:depth0} an $\mathsf{EUF\text{-}CMA}^{+t_0}$ instance with its signing oracle,
+and for \Cref{thm:comp} the instances of the steps below. The reduction picks
+$e\in\mathcal E$ and $r\in\{1,\dots,(1+n_{\mathrm{rec}})\Rkey\}$ uniformly, uses the challenge as the key of
+the run for $e$ with index $r$ when $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ samples it, and samples the
+keys of all other runs of $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ itself. The simulation is identically distributed
+for every $(e,r)$, including which runs the bad-seed rule discards, since $d$ is a
+function of $\rho_i$ alone. So $(e,r)$ is independent of the adversary's view and of the
+run $a$ whose key the forgery verifies under, and
+$\Pr[a=(e,r)\wedge\text{forgery}]=\Pr[\text{forgery}]/(|\mathcal E|(1+n_{\mathrm{rec}})\Rkey)\ge\Pr[\text{forgery}]/(Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey)$. If $a=(e,r)$,
+the reduction continues as in hybrids $H_1$ to $H_6$ of \Cref{thm:comp}, and a forgery
+under the adopted key is a forgery under the challenge. In \Cref{thm:comp} the guess
+is made step by step. The MSIS step of $H_4$ makes $\mathrm{ExpandA}(\rho)$ of the guessed run its MSIS
+matrix $A^*$; the adversary can query ExpandA at every run's $\rho_i$, so only the guessed
+run can carry it. The label $(e,r)$ comes from a set fixed before the game ($\mathcal E$ is fixed
+in advance, $r\le(1+n_{\mathrm{rec}})\Rkey$, runs indexed in sampling order), so at time $0$,
+before the adversary's first query, the reduction draws $(e,r)$ and that run's $\rho$ uniformly
+and sets $\mathrm{ExpandA}(\rho):=A^*$; it samples every other run's $\rho_i$ when
+$\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ reaches that run, and answers all other ExpandA queries by lazy
+sampling. The view is identically distributed: $A^*$ is uniform, as a lazily sampled value is, and
+is fixed before any query, so no answer is ever changed and no event is excluded; a query at $\rho$
+before the run opens, or a later run with $\rho_i=\rho$, receives $A^*$, as it would receive the
+lazily sampled value; and $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ shows a run's $\rho_i$ only when its
+coin opens and does nothing before that depends on $\rho_i$, so drawing $\rho$ at time $0$ changes
+no distribution, whatever the adversary queries; in the $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$-hybrid
+an unopened $\rho$ is in no member's state, so corrupting members, adaptively or not, reveals
+nothing about it. The SelfTargetMSIS step of $H_6$ plants its instance in the guessed run in the
+same way, and its MLWE step, which replaces the runs' $\bt_i$ by uniform values one run at a time,
+a hybrid over the runs, plants each instance in its run in the same way, one point fixed at time
+$0$ per step. For an $\mathsf{EUF\text{-}CMA}^{+t_0}$ challenge (\Cref{cor:depth0},
+\Cref{thm:minority}(c)) nothing is programmed: the challenge's $\rho$, uniform and given at time
+$0$, is used for the guessed run, ExpandA queries are forwarded to the challenger's oracle
+($\mathsf{Sim}_{\mathrm{batch}}$ programs only $H$), and the same argument applies. Neither case
+adds a term to the advantage. The bad-seed rule needs $d$, a function of $\mathrm{ExpandA}(\rho_i)$
+alone; the reduction knows $A^*$ and the planted instances' matrices, samples or obtains from the
+challenger's oracle every other value, and so simulates the discards exactly. The guess over $(e,r)$ replaces the guess of the key in
+$H_4$ and $H_6$ of \Cref{thm:comp}, so each step loses at most the factor
+$Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ in place of $Q_K$. The challenge needs no conditioning on $d=0$: a challenge with $d>0$ is
+discarded like an aborted run, which the guess already prices. Keys discarded by an
+abort or by the bad-seed rule never sign, so the reduction never needs their signing
+oracle. Without the rule nothing is discarded for $d$, and the only change is that
+the largest $d$ over the runs enters $\eps_{\mathrm{sim}}$.
+
+With exactly one key per epoch index, by the premise that only $e$'s committee runs key setup for
+$e$, once, the same argument runs with one run per index, in place of the run count: the reduction guesses only $e\in\mathcal E$, losing
+$|\mathcal E|\le Q_KW_{\mathrm{adm}}$ in place of $Q_K$, and plants its instance in the key of
+$e$, which is installed whenever the forgery is under a key of index $e$. That key is conditioned
+on $d=0$ and is never discarded, so it costs the conditioning factor in the definitions of the
+advantages, as in \Cref{thm:comp}, or $(1-2^{-37.99})^{-1}$ against an
+$\mathsf{EUF\text{-}CMA}^{+t_0}$ challenge (\Cref{rem:badseeds}). As above, no term is added: the
+reduction fixes the guessed index's $\rho$ at time $0$ and programs ExpandA there for the MSIS
+step, or uses the challenge's $\rho$ and forwards the challenger's oracle when the challenge
+includes $\rho$.
+\end{proof}
+
+The guessing step does not rewind. The composition around it is that of
+\Cref{thm:comp}, in the classical ROM.
+
+A cap of $\Rkey=\KeySetupRunCap$ costs \KeySetupRunCapBits~bits on the MSIS and ML-DSA terms, plus
+$\log_2(W_{\mathrm{adm}}(1+n_{\mathrm{rec}}))$ bits for the window and the recovery committees. Aborts cost liveness, and
+attributing them is the open identifiable-abort problem (\Cref{sec:lifecycle}). Our
+implementation counts key-setup runs at the members \status{built}; it ran in the Core~V1
+live tests, but the measured runs of \Cref{tab:keysetup} predate it and did not count them.
+
+\paragraph{Key setup in the epoch budget.} Under rotation with per-epoch custody
+(\Cref{sec:lifecycle}), every epoch sets up one key, signs $\lceil E/K\rceil$
+checkpoints and one rotation, and re-deals the key into its custody tree. The
+signature count is $J=\lceil E/K\rceil+1$, so $J=7$ at $E=600$ and $K=100$.
+
+\begin{proposition}[Signing deadline \status{derived; $\beta$ heuristic; the tail bound imported~\cite{devevey23}, the union bound Lean (\lean{deadline\_union})}]\label{prop:deadline}
+Let $\beta$ upper-bound the rejection probability of one attempt, and let a signature
+run $S$ attempts per iteration. In the ROM, for any fixed message, the signature needs
+more than $j$ iterations with probability at most
+$\beta^{Sj}+2^{-H_\infty}/(1-\beta)^3$, and the probability that at least one of $J$ signatures needs more than $j$
+iterations is at most $J\big(\beta^{Sj}+2^{-H_\infty}/(1-\beta)^3\big)$.
+\end{proposition}
+
+\begin{proof}
+More than $j$ iterations means more than $Sj$ attempts. The first claim is
+Devevey et al.'s tail bound~\cite[Thm.~4]{devevey23} at $i=Sj$, as used in
+\Cref{sec:speed}. A union bound over the $J$ signatures gives the second.
+\end{proof}
+
+With $H_\infty=1281.8$ bits (\Cref{lem:minent}, $d=0$) the second term is negligible. As a conservative $\beta$,
+take one minus the 95\% Wilson lower bound on the measured acceptance rate:
+$\beta=1-\AccLow$ from $\AccMeas$ over \AccAttempts{} attempts of the committee
+implementation: every attempt whose accept bit was logged in random mode from 1~October
+to 3~November 2026, at $n=3$ to 63, counted once. Semi-honest and malicious-with-abort
+attempts are pooled because both protocols compute the same rejection sampling. The
+plaintext rate over 20{,}000 attempts under 50 keys, 0.197
+(\texttt{sim-results/fri-queue/rejstats.json}), lies inside the 95\% interval. This figure
+replaces an earlier 0.191 over 225 attempts whose per-attempt records were not located
+\status{measured, one host per run}. Then $S=8$ and $J=7$ reach a
+deadline-miss probability of $2^{-20}$ at $j=\DeadlineIters$ iterations, which needs
+$\kappa_{\max}\ge\DeadlineCap$ \status{derived; Lean for $\beta\le173/200$, and $j=\DeadlineIters$ is the least at $\beta=173/200$ (\lean{deadline\_j14}, \lean{deadline\_j13\_fails})}. The analysis of \Cref{app:numbers} uses
+$\kappa_{\max}=512$. Our committee coordinator's default cap of 40 (\texttt{run\_committee\_signing.py})
+misses with probability
+$2^{\CapMissDefault}$ per signature at the measured rate, and $2^{\CapMissDefaultLow}$ at
+the lower bound \status{Lean, exact arithmetic, the Wilson bound included (\lean{capmiss\_default}, \lean{capmiss\_default\_low\_wilson}, \lean{wilson\_lower\_acc})}. A miss costs liveness only. Each member keeps one budget per (MPC-epoch state, $\mu$), charged
+in units of $S$ at batch launch; a new session on the same $\mu$ draws on the same budget, and a
+batch launches only if $S$ attempts remain, so
+$A_{\mathrm{all}}\le\kappa_{\max}Q_S$ still holds with $Q_S$ the number of distinct (committee, $\mu$)
+pairs on which any attempt was charged, whether or not it was signed. A new committee's members
+start fresh budgets, after recovery and after a custody handover alike (\Cref{thm:comp});
+once the budget is spent, that checkpoint stays uncertified and the next checkpoint has its
+own budget. A missed rotation stalls the key chain until recovery (\Cref{sec:lifecycle}). \Cref{prop:deadline} counts rejections only, but the members' counter also charges
+attempts that abort in phase~\texttt{a}. If each iteration aborts independently with probability
+at most $a$, replace $\beta^{S}$ by $a+(1-a)\beta^{S}$: then $a=0.2$ needs $j=20$ and
+$\kappa_{\max}\ge160$. In the gate4 run of \Cref{sec:unproven} 21 of 51 batches aborted,
+most with a member absent; the 95\% Wilson upper bound on $a$, 0.548, needs $j=43$ and
+$\kappa_{\max}\ge344$ (\texttt{scripts/deadline\_abort.py}; the point estimate 0.41 needs $j=31$ and $\kappa_{\max}\ge248$), all
+below 512 \status{derived; independent aborts are a heuristic; $j=20$ at $a\le1/5$ and $j=31$ at $a\le21/51$ for $\beta\le173/200$, each the least at the end values, Lean (\lean{deadline\_abort\_j20}, \lean{deadline\_abort\_j19\_fails}, \lean{deadline\_abort\_j31}, \lean{deadline\_abort\_j30\_fails}); $j=43$ and $\kappa_{\max}\ge344$ at $a\le0.5484$, above the Wilson upper bound, with $j=43$ the least at that bound, Lean (\lean{deadline\_abort\_j43}, \lean{deadline\_abort\_wilson}, \lean{wilson\_upper\_abort})}.
+The cap must therefore be set from the deadline target and enforced at the members
+(\Cref{sec:committee}).
+
+\begin{definition}[Fitting an epoch]\label{def:fit}
+A configuration (committee size $n$, protocol, $S$ and network) \emph{fits an epoch} of
+$E$ blocks of duration $\Delta_{\mathrm{blk}}$ at deadline-miss probability $\eps_{\mathrm{dl}}$, with
+margin $m_{\mathrm{fit}}$, if
+\[
+T_{\mathrm{coin}}+T_{\mathrm{keygen}}+J\,j\,T_{\mathrm{iter}}+T_{\mathrm{redeal}}
+\;\le\;(1-m_{\mathrm{fit}})\,E\,\Delta_{\mathrm{blk}},
+\]
+where $j$ is the least integer with $J\big(\beta^{Sj}+2^{-H_\infty}/(1-\beta)^3\big)\le
+\eps_{\mathrm{dl}}$, and every $T$ is measured on that network: one key-setup run,
+one iteration of $S$ attempts, and one re-deal into the custody tree.
+\end{definition}
+
+The definition is the test the deployment claim must pass at each committee size. A
+single host fixes rounds and bytes exactly, and per-party CPU time bounds
+computation, but only a run on the target network gives the $T$ values. $T_{\mathrm{redeal}}$ needs
+the custody-tree re-deal, which is not built (\Cref{sec:lifecycle}). Until those
+measurements exist, no configuration is claimed to fit an epoch.
+
+\begin{table}[t]
+\centering
+\caption{Dealerless key setup (\texttt{coin} then \texttt{keygen}) and handover, per
+run, one 64-thread host, loopback, commit \texttt{60f293c} \status{measured at $n=63$, three runs per protocol, median;
+other rows pending}. Rounds and bytes were equal in every run; wall time ranged 5.2--6.2\,s (SH) and
+7.1--9.1\,s (MA), CPU time 3.03--3.09\,s and 5.01--5.50\,s per party. Signing costs after key setup are
+those of \Cref{tab:night} for the dealt and handover paths, and those of dealt
+random-mode runs for the dealerless path (\Cref{lem:keypath}).}\label{tab:keysetup}
+\begin{tabular}{rlrrrrrr}
+\toprule
+& & \multicolumn{4}{c}{key setup} & \multicolumn{2}{c}{handover}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-8}
+$n$ & protocol & rounds & MB/party & wall s & CPU s/party & rounds & MB/party\\
+\midrule
+63  & SH & 34 & 1.20 & 5.7 & 3.05 & -- & --\\
+63  & MA & 92 & 2.64 & 8.9 & 5.48 & -- & --\\
+127 & SH & -- & -- & -- & -- & -- & --\\
+127 & MA & -- & -- & -- & -- & -- & --\\
+255 & SH & -- & -- & -- & -- & -- & --\\
+255 & MA & -- & -- & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}

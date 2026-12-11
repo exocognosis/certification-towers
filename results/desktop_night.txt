@@ -1,0 +1,58 @@
+== 1. medians, spread over repeats, and change from the no-binding runs ==
+  MA n= 63 audit  runs=3 wall/attempt median    63.8s range 60.7-64.2 ( 5.5% of median) rounds [2822] MB [72.35] | vs no binding: rounds +20, MB +0.08, wall +3.9%
+  SH n= 63 audit  runs=3 wall/attempt median    38.2s range 38.2-42.4 (11.0% of median) rounds [2518] MB [69.72] | vs no binding: rounds +10, MB +0.04, wall -5.0%
+  MA n= 95 audit  runs=3 wall/attempt median   158.9s range 155.9-159.1 ( 2.0% of median) rounds [2982] MB [73.64] | vs no binding: rounds +20, MB +0.09, wall -0.7%
+  SH n= 95 audit  runs=3 wall/attempt median    86.2s range 84.0-87.2 ( 3.7% of median) rounds [2614] MB [70.37] | vs no binding: rounds +10, MB +0.05, wall -4.5%
+  MA n=127 audit  runs=3 wall/attempt median   369.0s range 365.6-370.6 ( 1.4% of median) rounds [3142] MB [74.93] | vs no binding: rounds +20, MB +0.10, wall +4.4%
+  SH n=127 audit  runs=3 wall/attempt median   156.3s range 155.3-156.4 ( 0.7% of median) rounds [2710] MB [70.83] | vs no binding: rounds +10, MB +0.05, wall -0.1%
+  MA n=191 audit  runs=3 wall/attempt median  1611.0s range 1607.8-1621.7 ( 0.9% of median) rounds [3462] MB [77.9] | vs no binding: rounds +20, MB +0.14, wall +3.0%
+  SH n=191 audit  runs=3 wall/attempt median   396.1s range 389.9-411.2 ( 5.4% of median) rounds [2902, 2909] MB [71.55, 73.37] | vs no binding: rounds +10, MB +0.04, wall +0.2%
+  MA n=255 audit  runs=3 wall/attempt median  5439.3s range 5434.4-5443.8 ( 0.2% of median) rounds [3780] MB [81.17] | vs no binding: rounds +20, MB +0.16, wall +3.1%
+  SH n=255 audit  runs=1 wall/attempt median   786.8s range 786.8-786.8 ( 0.0% of median) rounds [3092] MB [71.8] | vs no binding: rounds +10, MB +0.04, wall +1.0%
+  MA n= 63 random runs=3 wall/attempt median    60.7s range 60.7-60.8 ( 0.2% of median) rounds [2815, 2816, 2821] MB [72.91, 72.92, 72.95]
+  SH n= 63 random runs=3 wall/attempt median    38.9s range 38.6-39.6 ( 2.6% of median) rounds [2514, 2517] MB [70.59, 70.62]
+
+== 2. per-phase rounds (audit, accepted attempt) and fits in n ==
+  MA phase a  : rounds {63: 2552, 95: 2712, 127: 2872, 191: 3192, 255: 3510} -> 2237.9 + 4.991 n (max residual 0.8); MB 41.65 + 0.0416 n (max residual 0.25)
+  MA phase b  : rounds {63: 270, 95: 270, 127: 270, 191: 270, 255: 270} -> 270.0 + 0.000 n (max residual 0.0); MB 27.61 + 0.0044 n (max residual 0.07)
+  MA phase key: rounds {63: 2, 95: 2, 127: 2, 191: 2, 255: 2} -> 2.0 + 0.000 n (max residual 0.0); MB -0.01 + 0.0112 n (max residual 0.00)
+  SH phase a  : rounds {63: 2340, 95: 2436, 127: 2532, 191: 2724, 255: 2914} -> 2151.9 + 2.991 n (max residual 0.8); MB 42.86 + 0.0090 n (max residual 0.20)
+  SH phase b  : rounds {63: 178, 95: 178, 127: 178, 191: 178, 255: 178} -> 178.0 + 0.000 n (max residual 0.0); MB 26.43 + 0.0017 n (max residual 0.07)
+  SH phase key: rounds {63: 2, 95: 2, 127: 2, 191: 2, 255: 2} -> 2.0 + 0.000 n (max residual 0.0); MB -0.01 + 0.0112 n (max residual 0.00)
+  extrapolation SH n=1447: about 6658 rounds and 84.8 MB per party per attempt (5.7x beyond the largest measured n)
+  extrapolation SH n=1701: about 7417 rounds and 87.6 MB per party per attempt (6.7x beyond the largest measured n)
+  extrapolation MA n=1447: about 9730 rounds and 135.9 MB per party per attempt (5.7x beyond the largest measured n)
+  extrapolation MA n=1701: about 10997 rounds and 147.6 MB per party per attempt (6.7x beyond the largest measured n)
+
+== 3. random mode (real rejection) against audit mode, n = 63 ==
+  SH: random/audit wall per attempt = 1.018 (medians)
+  MA: random/audit wall per attempt = 0.951 (medians)
+  attempts per signature: [1, 1, 5, 3, 1, 5]; total 16 for 6 signatures; expected 35.5 at p = 0.16923076923076924
+  Pr[6 signatures need <= 16 attempts | p = 0.16923076923076924] = 0.040
+  phase-b rounds seen in random mode (rejected vs accepted attempts): {'SH': [174, 178], 'MA': [262, 270]}
+
+== 4. per-round cost against injected one-way delay ==
+  SH n= 3: ms per round {0.0: 0.13, 10.0: 10.24, 25.0: 25.31, 50.0: 59.54} -> -1.49 ms + 1.190 x delay (max residual 2.96 ms)
+  SH n=15: ms per round {0.0: 0.46, 10.0: 10.75, 25.0: 34.45, 50.0: 56.08} -> +1.31 ms + 1.135 x delay (max residual 4.76 ms)
+  MA n= 3: ms per round {0.0: 0.13, 10.0: 10.18, 25.0: 25.18, 50.0: 54.28} -> -0.59 ms + 1.084 x delay (max residual 1.33 ms)
+  MA n=15: ms per round {0.0: 0.48, 10.0: 19.13, 25.0: 17.1, 50.0: 50.68} -> +2.44 ms + 0.913 x delay (max residual 8.17 ms)
+
+== 5. latency lower bound per signature, MA, measured rounds and slope ==
+  n=   63 S=1 rounds 2822 iterations 5.91: delta=10ms:    167s at slope 1,   152-  181s at measured slopes; delta=50ms:    834s at slope 1,   762-  904s at measured slopes
+  n=   63 S=8 rounds 2822 iterations 1.29: delta=10ms:     37s at slope 1,    33-   40s at measured slopes; delta=50ms:    183s at slope 1,   167-  198s at measured slopes
+  n=   95 S=1 rounds 2982 iterations 5.91: delta=10ms:    176s at slope 1,   161-  191s at measured slopes; delta=50ms:    881s at slope 1,   805-  955s at measured slopes
+  n=   95 S=8 rounds 2982 iterations 1.29: delta=10ms:     39s at slope 1,    35-   42s at measured slopes; delta=50ms:    193s at slope 1,   176-  209s at measured slopes
+  n=  127 S=1 rounds 3142 iterations 5.91: delta=10ms:    186s at slope 1,   170-  201s at measured slopes; delta=50ms:    928s at slope 1,   848- 1006s at measured slopes
+  n=  127 S=8 rounds 3142 iterations 1.29: delta=10ms:     41s at slope 1,    37-   44s at measured slopes; delta=50ms:    203s at slope 1,   186-  220s at measured slopes
+  n=  191 S=1 rounds 3462 iterations 5.91: delta=10ms:    205s at slope 1,   187-  222s at measured slopes; delta=50ms:   1023s at slope 1,   934- 1109s at measured slopes
+  n=  191 S=8 rounds 3462 iterations 1.29: delta=10ms:     45s at slope 1,    41-   49s at measured slopes; delta=50ms:    224s at slope 1,   205-  243s at measured slopes
+  n=  255 S=1 rounds 3780 iterations 5.91: delta=10ms:    223s at slope 1,   204-  242s at measured slopes; delta=50ms:   1117s at slope 1,  1020- 1210s at measured slopes
+  n=  255 S=8 rounds 3780 iterations 1.29: delta=10ms:     49s at slope 1,    45-   53s at measured slopes; delta=50ms:    244s at slope 1,   223-  265s at measured slopes
+  n= 1447 S=1 rounds 9730 iterations 5.91: delta=10ms:    575s at slope 1,   525-  623s at measured slopes; delta=50ms:   2875s at slope 1,  2626- 3116s at measured slopes
+  n= 1447 S=8 rounds 9730 iterations 1.29: delta=10ms:    126s at slope 1,   115-  136s at measured slopes; delta=50ms:    629s at slope 1,   575-  682s at measured slopes
+
+== 6. single-host scaling, memory, failures ==
+  SH: wall/attempt ~ n^2.17 on one 64-thread host; peak RSS per party {63: 119.2, 95: 145.2, 127: 167.4, 191: 220.0, 255: 272.3} MB
+  MA: wall/attempt ~ n^3.20 on one 64-thread host; peak RSS per party {63: 189.5, 95: 208.7, 127: 236.0, 191: 297.7, 255: 349.1} MB
+  ('SH', 255, 'audit'): 1 of 8 tries succeeded
+  every successful run verified: True; audit runs byte-identical: True

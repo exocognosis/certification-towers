@@ -1,0 +1,98 @@
+% \input from sec-unproven.tex, before ``Not yet shown''. Numbers from scripts/scale_model.py (output: scripts/scale_model.out),
+% inputs: sim-results/desktop-2026-10-20 (one host, S=1) and sim-results/gate-fleet/{gate24,gate63,step6};
+% check against gate4/final-2026-11-21. Figure: fig-scaling.pdf.
+\paragraph{Scaling over a network \status{projected}.}
+The networked runs (\Cref{tab:networked}) cover 15 to 63 seats. To go further we model one
+batch of $S=4$ attempts, phase by phase, as a latency term plus a compute term,
+\[
+  T_p(n)\;=\;c_p\,R_p(n)\,\delta\;+\;\kappa_p\,\frac{C_p(n)\,P}{H},\qquad p\in\{a,b\},
+\]
+where $R_p(n)$ is the number of rounds, $\delta$ the one-way delay, $C_p(n)$ the CPU seconds
+per party, $P$ the parties on the busiest host and $H$ its hardware threads.
+The inputs are measured. Rounds are linear in $n$ and fit exactly on one host
+($R_a=2237.9+4.991n$ at $S=1$, maximum residual $0.8$; $S=4$ adds 171 rounds to phase~a, and phase~b
+has 448 at any $n$). The networked runs log CPU seconds per party, which grow from 44.5 to 65.8\,s
+(phase~a) and from 23.8 to 33.5\,s (phase~b) between 15 and 63 seats.
+Solving the model on gate24 and gate63 gives $c_a=1.03$, $c_b=1.18$, comparable to the
+$\RoundCostLo$--$\RoundCostHi$ per round measured independently on loopback at 50\,ms
+(\Cref{sec:speed}), and $\kappa_a=1.29$, $\kappa_b=1.60$ on 8-vCPU hosts. $c_a$ is weakly
+identified: changing one input, gate24's phase-a wall time, by $\pm5\%$ moves it over 0.92--1.14.
+This is a calibration with two points per phase, not a fit. A repeat of the 63-seat layout (step6:
+755\,s modelled, 753\,s measured) checks repeatability, not the model. The only check outside the
+calibration layout is the on-chain run of \Cref{tab:networked}: 60 seats, four members with 30
+parties per host (675\,s modelled, 711\,s measured, $-5\%$).
+
+\begin{table}[t]
+\centering\small
+\caption{Projected expected time per certificate, $\delta=49.7$\,ms, as a band on the expected time. Per batch:
+the 5th percentile of the affine CPU-per-party bracket to the 95th of the proportional one, over 2{,}000
+bootstrap recalibrations from the per-batch rows of gate24 and gate63 (resampled as independent), widened by the 5\% out-of-sample
+error at 60 seats. The bootstrap captures run-to-run noise only: four parameters from two configurations leave
+the model zero degrees of freedom, so model-form error is not estimated. Per certificate: times the expected number of batches over the Wilson 95\% interval
+of the pooled batch success ($[0.507,0.659]$, so 1.52--1.97 batches; \Cref{sec:unproven}). Batches that abort in phase~a are not counted
+(3 of 84 in gate24 and gate63; at gate4's 6 of 36 the upper end would be 2.4 batches). Valid only
+where a host's memory exceeds its parties' peak RSS and parties per hardware thread stay near the
+calibrated 1.4--4.3 (busiest host 11/8 and 34/8; not the $2\times8$ rows at 127 and 255 seats, and below it in the
+$46\times32$ and $91\times32$ rows, whose 32-thread hosts were never measured; $\kappa_p$ is from 8-vCPU hosts). Only the first row was
+measured over a network.}\label{tab:scaling}
+\begin{tabular}{rlrrr}
+\toprule
+Seats & Member hosts $\times$ threads & Parties/host & Minutes/certificate & of which latency\\
+\midrule
+63 & $2\times8$ & 32 & 17--25 (measured mean 23) & 5\\
+127 & $2\times8$ & 64 & 42--84 & 5\\
+255 & $2\times8$ & 128 & 124--319 & 6\\
+255 & $8\times8$ & 32 & 35--85 & 6\\
+255 & $4\times32$ & 64 & 20--46 & 6\\
+1{,}447 & $46\times8$ & 32 & 145--460 & 15\\
+1{,}447 & $46\times32$ & 32 & 46--129 & 15\\
+1{,}447 & $91\times32$ & 16 & 29--73 & 15\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{fig-scaling.pdf}
+\caption{Minutes per batch of $S=4$ attempts against committee seats, at 32 parties per 8-thread
+member host. Dots: the calibration runs; cross: the check run. Shaded: projected.}\label{fig:scaling}
+\end{figure}
+
+\Cref{tab:scaling} and \Cref{fig:scaling} give the projection. At 63 seats, the measured mean
+time per certificate (1{,}401\,s, gate63) lies inside the band; gate63 is a calibration run and is
+in the pooled success rate, so this is a consistency check, not a validation. Two things follow if the model
+holds beyond it. First, the cost is set by parties per hardware thread, not by $n$ alone: at one party per
+thread, the expected time per certificate at 1{,}447 seats is 46--129 minutes on 46 member hosts
+of 32 threads on average, below the calibrated range and on unmeasured hosts; the upper end exceeds a two-hour epoch, and at four batches, the 95th
+percentile at the pooled success rate, it is 120--261 minutes. Second, compute dominates on the
+busier layouts, but latency is not minor: 15 of 29--73 minutes at 1{,}447 seats on 91 hosts, and
+about a third elsewhere.
+The hardware per host is also projected from near-exact fits: each party runs $4n-1$ threads
+(5{,}787 at 1{,}447 seats, so about 185{,}000 per host at 32 parties), peak memory per party grows as
+$131+0.86n$\,MB at $S=1$ (maximum residual 4.5\,MB over $n=63$--$255$), so about 1.7\,GB per party
+and 54\,GB per host at $S=4$, and each party communicates about 735\,MB per batch.
+
+\paragraph{What does not rest on the calibration.} Three quantities are not taken from the
+two-point networked calibration. (i) Rounds per batch follow an exact linear fit on one host
+($n=63$--$255$, maximum residual 0.8 rounds), and each round costs at least one one-way delay, so
+communication alone takes at least $(R_a(n)+171+448)\,\delta$ per batch: 173\,s at 127 seats,
+205\,s at 255 and 501\,s at 1{,}447 at $\delta=49.7$\,ms, whatever the hardware; beyond 255 seats
+this assumes the round count stays linear, which the program's structure suggests but no run
+has checked. (ii) Peak memory per party at $S=1$ is a five-point fit with maximum residual
+4.5\,MB. (iii) The committee-sampling probabilities are proved (\Cref{lem:sampled}). The band of
+\Cref{tab:scaling} adds the model's compute term to (i).
+
+\paragraph{What the projection does not show.}
+\begin{itemize}
+\item \emph{CPU per party} at 1{,}447 seats is extrapolated 23-fold from two networked sizes. The
+  proportional bracket is steeper than the data, but it is not an upper bound.
+\item \emph{Oversubscription.} On one host the wall time per attempt is not a power law: its local
+  slope rises from about 2.2 (63 to 95 seats) to 4.2 (191 to 255), which we attribute to $4n-1$
+  threads per party on 64 hardware threads. The model assumes hosts are not oversubscribed, and its
+  checks ran at about four parties per thread.
+\item \emph{Network.} One delay (49.7\,ms) and two member hosts. Bandwidth is not modelled; at
+  1{,}447 seats a host sends about 23\,GB per batch.
+\item \emph{Validation.} The model has been checked at 60 seats only, outside its calibration layout. A networked run at 127
+  seats is the next test. At $S=4$ it needs about 35\,GB on the busier of two hosts; at $S=1$ about
+  15\,GB.
+\end{itemize}

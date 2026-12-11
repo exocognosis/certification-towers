@@ -1,0 +1,39 @@
+{
+ "ok": true,
+ "conditions": {
+  "ports_in_range": true,
+  "no_address_in_use": true,
+  "certificates": true,
+  "all_members_signed": true,
+  "batch_time": true
+ },
+ "members_found": 16,
+ "port_problems": [],
+ "address_in_use": 0,
+ "certificates": [
+  {
+   "request": "000-checkpoint",
+   "accepted": true,
+   "attempts": 2,
+   "seconds": 759.6,
+   "certified": null
+  },
+  {
+   "request": "001-checkpoint",
+   "accepted": true,
+   "attempts": 9,
+   "seconds": 2246.7,
+   "certified": null
+  },
+  {
+   "request": "002-checkpoint",
+   "accepted": true,
+   "attempts": 3,
+   "seconds": 753.2,
+   "certified": null
+  }
+ ],
+ "requests_not_signed_alike_by_all": [],
+ "mean_batch_seconds": 753.9,
+ "certified": "unavailable: no chain (--no-chain)"
+}

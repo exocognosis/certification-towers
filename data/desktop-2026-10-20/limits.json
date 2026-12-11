@@ -1,0 +1,16 @@
+{
+ "system": "Linux",
+ "nofile_soft": 1048576,
+ "nofile_hard": 1048576,
+ "nproc_soft": 692179,
+ "nproc_hard": 692179,
+ "threads_max": 4194304,
+ "pid_max": 4194304,
+ "max_map_count": 1048576,
+ "somaxconn": 4096,
+ "overcommit_memory": 1,
+ "ephemeral_low": 32768,
+ "cgroup_pids_max": null,
+ "cgroup_pids_max_path": null,
+ "user_threads_now": 43
+}

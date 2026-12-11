@@ -1,0 +1,481 @@
+\subsection{Rejected attempts}\label{sec:rej}\label{sec:minent}
+
+The committee opens the challenge seed $\tilde c$ and the accept bit of every
+attempt, rejected ones included. This subsection shows that this leakage is
+simulatable from $(A,\bt)$, and bounds the cost through the min-entropy of the
+commitment $w_1=\mathrm{HighBits}(A\mathbf y)$.
+
+Both the bound and the proof build on Barbosa et al.~\cite{barbosa23}. Their
+corrected reduction for Fiat--Shamir with aborts first reprograms the random oracle
+on every transcript, accepted or rejected. It then stops reprogramming rejected
+transcripts, and finally simulates accepted ones~\cite[\S3]{barbosa23}. Our games
+follow the same structure. What differs is the leakage. In a single signer a rejected
+transcript is never revealed, while a committee opens each rejected attempt's
+challenge seed. Their Appendix~A bounds the commitment's min-entropy through the
+rank of $A$, and \Cref{lem:minent}(b) computes that bound per key. Devevey et
+al.~\cite{devevey23} found the same gap in earlier proofs and close it
+differently: they never unprogram, and instead simulate aborted transcripts too,
+which needs a simulator for the commitments of rejected attempts. Revealing those
+commitments is also what masked implementations assume, so that the hash need not
+be masked~\cite{bbe18,mgtf19}. Neither paper covers the openings here
+(\Cref{par:prior}).
+
+Write $B=(-\gamma_1,\gamma_1]^{n_z}$ for the mask box, $n_z=256\ell$, and
+$B'=(-(\gamma_1-\beta),\gamma_1-\beta)^{n_z}$ for the accepted box. For
+$z\in\mathbb Z^{n_z}$ and a challenge $c$, the \emph{public acceptance test}
+$\mathrm{Acc}(z,c;A,\bt)$ holds when
+\begin{gather*}
+\|\mathrm{LowBits}(Az-c\bt)\|_\infty<\gamma_2-\beta,\qquad \|c\bt_0\|_\infty<\gamma_2,\qquad \mathrm{wt}(h)\le\omega,\\
+\text{where }h=\mathrm{MakeHint}(-c\bt_0,\,Az-c\bt+c\bt_0)
+\end{gather*}
+and $\bt_0$ is the low part of $\bt$. The test includes FIPS~204's checks on
+$\|c\bt_0\|_\infty$ and on the hint weight, which the template scheme of Barbosa et
+al.'s mechanized proof omits~\cite[Fig.~5]{barbosa23}.
+
+\paragraph{Functionality.} $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ holds the
+secret key and a cap $\kappa_{\max}$ on the attempts per message representative. It
+keeps one attempt counter per $\mu$, starting at $0$ and kept across all requests on
+$\mu$. On a request on $\mu$ it runs attempts while that counter is below $\kappa_{\max}$,
+charging each attempt to the counter when it launches, before its first leak:
+\begin{enumerate}
+\item sample $\mathbf y\leftarrow B$ uniformly and set $w_1=\mathrm{HighBits}(A\mathbf y)$;
+\item set $\tilde c=H(\mu\,\|\,\mathrm{w1Encode}(w_1))$ and leak $\tilde c$; set
+$c=\mathrm{SampleInBall}(\tilde c)$ and $z=\mathbf y+c\mathbf s_1$;
+\item compute the FIPS~204 accept bit $b$;
+\item leak $b$; if $b=1$, output $\sigma=(\tilde c,z,h)$ and stop.
+\end{enumerate}
+If the counter reaches $\kappa_{\max}$ with no accepted attempt in the request, it outputs
+$\bot$. A request on $\mu$ whose counter is already at $\kappa_{\max}$ is refused, with no attempt. The adversary may abort
+before or after any leak. An abort ends the request; the counter keeps its value, and a later
+request on $\mu$ continues from it. An attempt aborted before its first leak opens nothing and
+counts towards $\kappa_{\max}$. An attempt aborted after $\tilde c$ opens $\tilde c$ alone and counts towards
+$\kappa_{\max}$ (members charge it before launching phase~\texttt{a}); \Cref{thm:rej} treats it in its game
+$G_2$. An attempt aborted after $b=1$ counts its message as requested. The adversary holds the public key,
+chooses the messages, requests signatures on at most $Q_S$ distinct message representatives, and makes at most $q_H$
+queries to $H$. The MPC computes $\tilde c$ inside the circuit; we model that as a
+query to the same random oracle. $A_{\mathrm{all}}$ is the total number of
+attempts, so $A_{\mathrm{all}}\le\kappa_{\max} Q_S$ deterministically, however the adversary
+picks the messages. The cap makes the committee a signer with bounded aborts in
+the sense of Devevey et al.~\cite{devevey23}. It changes no accepted signature and
+costs only liveness: with $\kappa_{\max}=512$, an honest committee outputs $\bot$ with
+probability $2^{-161}$ per signature at the heuristic acceptance $\PAcc$
+(\Cref{sec:prelim}), or $2^{-137}$ at the measured $\AccMeas$; and the budget
+$A_{\mathrm{all}}\le2^{64}$ used below covers $Q_S\le2^{55}$ signatures
+(\texttt{new\_results.py}) \status{Lean, exact arithmetic, with $\PAcc$'s heuristic formula as a definition (\lean{bot\_measured\_512}, \lean{bot\_heuristic\_512}, \lean{budget\_512})}.
+
+\paragraph{Simulator.} $\mathsf{Sim}(A,\bt)$ keeps the same counter per $\mu$, charging each
+attempt at launch. The counter is a function of the adversary's view: of its requests, its
+aborts and the opened accept bits. It answers each attempt as follows:
+sample $\tilde c$ uniformly and set $c=\mathrm{SampleInBall}(\tilde c)$; sample
+$u\leftarrow B$ and set $b=\mathbf 1[u\in B']\cdot\mathrm{Acc}(u,c;A,\bt)$; if $b=1$, set $z=u$ and program
+$H(\mu\,\|\,\mathrm{w1Encode}(\mathrm{HighBits}(Az-c\bt))):=\tilde c$, overwriting any
+earlier value; then leak $\tilde c$, and then $b$, with $\sigma=(\tilde c,z,h)$ if $b=1$. It outputs
+$\bot$ and refuses requests on $\mu$ exactly when $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ does. It never touches $\mathbf s_1$ or $\mathbf s_2$.
+
+\begin{lemma}[Shift \status{proved; Lean for the bijection count, the $z$-check count and $A\mathbf z-c\bt=A\mathbf y-c\mathbf s_2$ (\lean{shift\_count}, \lean{zcheck\_count}, \lean{shift\_identity}), and for FIPS~204's Decompose, HighBits, MakeHint and UseHint correctness, wrap-around included (\lean{highBits\_shift}, \lean{useHint\_makeHint}, \lean{verify\_recovers}); the identity $A\mathbf z-c\bt_12^d=\mathbf w-c\mathbf s_2+c\bt_0$ and that the other FIPS~204 checks depend only on $A\mathbf y-c\mathbf s_2$ on paper}]\label{lem:shift}
+Fix a key with $\|c\mathbf s_1\|_\infty\le\beta$ and $\|c\mathbf s_2\|_\infty\le\beta$,
+and a challenge $c$. If $\mathbf y$ is uniform on $B$, then for every $z_0$
+\[
+\Pr_{\mathbf y}[b=1,\ \mathbf y+c\mathbf s_1=z_0]=\frac{\mathbf 1[z_0\in B'\wedge\mathrm{Acc}(z_0,c;A,\bt)]}{|B|}.
+\]
+Moreover, $b=1$ implies $\mathrm{HighBits}(A\mathbf y)=\mathrm{HighBits}(Az-c\bt)$.
+\end{lemma}
+
+\begin{proof}
+The map $\mathbf y\mapsto z=\mathbf y+c\mathbf s_1$ is a bijection from
+$\{\mathbf y\in B:\mathbf y+c\mathbf s_1\in B'\}$ onto $B'$, because
+$B'+[-\beta,\beta]^{n_z}\subseteq B$. On this set
+$A\mathbf y-c\mathbf s_2=Az-c\bt$. Each remaining FIPS~204 check depends only on
+$A\mathbf y-c\mathbf s_2$ and $c\bt_0$, so $b=\mathbf 1[z\in B']\cdot\mathrm{Acc}(z,c;A,\bt)$.
+The second claim is FIPS~204's correctness property: the low-bits bound and
+$\|c\mathbf s_2\|_\infty\le\beta$ give
+$\mathrm{HighBits}(A\mathbf y)=\mathrm{HighBits}(A\mathbf y-c\mathbf s_2)$~\cite{fips204}.
+\end{proof}
+
+The $z$-check alone accepts with probability exactly
+$((2(\gamma_1-\beta)-1)/2\gamma_1)^{n_z}=\PzExact$, for every key and challenge, by
+the bijection above (\lean{zcheck\_count}, \lean{pz\_bounds}). So a rejection has probability at least
+$p_0=1-((2(\gamma_1-\beta)-1)/2\gamma_1)^{n_z}$ given any challenge, $p_0=0.381$ for ML-DSA-65.
+
+\begin{lemma}[Min-entropy of the commitment \status{proved; Lean for the count of (b) over $\Zq$ and the values of $H_\infty$ (\lean{highbits\_box\_card}, \lean{minentBound\_eq}, \lean{Hinf\_mldsa65}, \lean{Hinf\_mldsa65\_onerow}), the NTT block structure (\lean{finrank\_ker\_eq\_sum\_slots}, \lean{ntt\_kernel\_dim}) and the box embedding (\lean{int\_box\_card}); the coefficient-basis equivalence of $R_q$, FIPS~204's bit-reversed slot order and the injectivity step of (a) on paper}]\label{lem:minent}
+Let $A\in R_q^{k\times\ell}$ with $k\ge\ell$. For $\mathbf y$ uniform on $B$ and every
+$w$, $\Pr[\mathrm{HighBits}(A\mathbf y)=w]\le2^{-H_\infty}$ in each of two cases.
+\begin{enumerate}
+\item[(a)] \emph{One row.} If some entry of $A$ is a unit of $R_q$, then
+$H_\infty=256\log_2(2\gamma_1/(2\gamma_2+1))$, about 256.36 for ML-DSA-65.
+\item[(b)] \emph{$\ell$ rows.} Let $I$ be a set of $\ell$ rows. Let $\hat A_I[j]$ be
+the $\ell\times\ell$ matrix of NTT slot $j$, and let $d_I$ be the sum of
+$\dim_{\Zq}\ker\hat A_I[j]$ over the 256 slots. Then
+\[
+H_\infty=256\ell\log_2\frac{2\gamma_1}{2\gamma_2+1}-d_I\log_2(2\gamma_1),
+\]
+which is $1281.8-20d_I$ for ML-DSA-65. We write $d=\min_Id_I$ for the key's
+\emph{rank defect}; the best $I$ gives (b) with $d$ in place of $d_I$.
+\end{enumerate}
+\end{lemma}
+
+Part (b) is the argument of Barbosa et al.~\cite[App.~A]{barbosa23}. They bound the
+min-entropy through the rank of the top $\ell$ rows of $A$ over the NTT slots. At
+full rank this gives 1,281 bits, and at least 1,028 bits except with probability
+$2^{-209}$ over $A$ (their Fig.~11). Our version differs in two details. The coset
+count loses $\log_2(2\gamma_1)=20$ bits per kernel dimension where theirs loses
+$\log_2q\approx23$, so at $d=11$ it gives $1061.8$ bits against their 1,028. And $d$
+is computed per key, as below, so no probability over $A$ remains.
+
+\begin{proof}
+Each coefficient bucket of $\mathrm{Decompose}$ has at most $2\gamma_2+1$ elements
+(\lean{highbits\_fiber\_card}), so a HighBits pattern on $m$ coefficients has at
+most $(2\gamma_2+1)^m$ preimages under any injective map
+(\lean{highbits\_vec\_fiber\_card}).
+(a) Let $a_{ij}$ be a unit, and condition on every block of $\mathbf y$ except
+$\mathbf y_j$. Row $i$ of $A\mathbf y$ is then $a_{ij}\mathbf y_j$ plus a constant, an
+injective function of $\mathbf y_j$, which is uniform on $(2\gamma_1)^{256}$ values.
+(b) Dropping rows only coarsens the event, so it suffices to bound the
+probability that $\mathrm{HighBits}(A_I\mathbf y)=w_I$. Since $q\equiv1\pmod{512}$, the
+NTT is a ring isomorphism $R_q\cong\Zq^{256}$, so $A_I$ acts on the coefficient
+vector of $\mathbf y$ as a linear map whose kernel has dimension $d_I$. Each fiber
+$\{A_I\mathbf y=v\}$ is a coset of that kernel. A coset meets the box, whose sides
+have $2\gamma_1<q$ points, in at most $(2\gamma_1)^{d_I}$ points
+(\lean{coset\_box\_card}; with the bucket bound, over $\Zq$, \lean{highbits\_box\_card}). Summing over the at most $(2\gamma_2+1)^{256\ell}$ values
+$v$ of a HighBits fiber and dividing by $|B|=(2\gamma_1)^{256\ell}$ gives the bound.
+\end{proof}
+
+\paragraph{Checking $d$ per key.} $d_I$ depends only on the public seed $\rho$,
+because FIPS~204's ExpandA samples $\hat A$ directly in the NTT domain. Anyone can
+therefore compute $d$ once per key, and (b) then holds for that key with
+no probabilistic term. \texttt{per\_key\_entropy.py} computes it. Its port of
+ExpandA rebuilds, byte for byte, the public keys of a Rust FIPS~204
+implementation for 20 random seeds. All 200 random seeds we sampled have $d=0$.
+For uniform $\hat A$ and a fixed block, $\Pr[d_I\ge1]=2^{-15.0}$,
+$\Pr[d_I\ge12]=2^{-209.2}$ and $\Pr[d_I\ge16]=2^{-284.9}$ (exact,
+\texttt{new\_results.py}). These tails reproduce Barbosa et al.'s: their corank
+exceeds 11 with probability at most $2^{-209}$. For the minimum over blocks,
+$\Pr[d\ge1]\le2^{-37.99}$ (exact, same script). It is dominated by a single slot in which
+the $6\times5$ matrix has rank at most 4, about $256/q^2$: a slot in which it has full rank
+leaves at least one block nonsingular there, and the cases in which different blocks are
+singular in different slots are $O(256^6q^{-6})$. Barbosa et al.\
+pay the bad-key probability as an additive term $\delta$~\cite[Lemma~1]{barbosa23};
+the per-key check removes it. Our key setup also resamples $\rho$ until $d=0$
+(\Cref{rem:badseeds}) \status{built, unit-tested; never triggered live}, a departure from FIPS~204's key generation
+that the check alone does not need. Every key then has $H_\infty\ge1281.8$, as
+Devevey et al.\ require of all keys~\cite[Def.~5]{devevey23}. Conditioning on the event
+$d=0$, of probability at least $1-2^{-37.99}$, multiplies the probability of any
+event over the key, and so the MSIS, MLWE and SelfTargetMSIS advantages, by at most
+$(1-2^{-37.99})^{-1}$. For MLWE, whose advantage is a difference of two probabilities, this
+holds because $d$ depends only on $A$, which has the same marginal in both worlds: a
+reduction that computes $d$ and outputs a fixed bit when $d>0$ has exactly $\Pr[d=0]$ times
+the conditioned advantage. Below, numbers use (b) with $d=0$.
+
+\begin{theorem}[Rejected attempts are simulatable \status{proved, classical ROM; Lean with the games, on VCV-io (\lean{Rej.thm\_rej\_five} in \texttt{lean-games/}): any adaptive adversary, sequential signing, an abstract attempt with \Cref{lem:shift} (as an identity of output distributions) and the min-entropy bound as hypotheses; the Lean proof also gives the constant 4 (\lean{Rej.thm\_rej\_four}); $p_0\ge0.381>1/3$ at ML-DSA-65 in \texttt{lean/} (\lean{p0\_bounds})}]\label{thm:rej}
+Let the key satisfy the conditions of \Cref{lem:shift}, let
+$\Pr_{\mathbf y}[\mathrm{HighBits}(A\mathbf y)=w]\le2^{-H_\infty}$ for $\mathbf y$ uniform on $B$ and
+every $w$ (\Cref{lem:minent}), and let $H$ be a random oracle. For parameters with
+$p_0=1-((2(\gamma_1-\beta)-1)/2\gamma_1)^{n_z}>1/3$ (all three FIPS~204 sets: $p_0=0.458$, $0.381$ and $0.338$
+for ML-DSA-44, -65 and -87), the views produced by $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ and by
+$\mathsf{Sim}(A,\bt)$ differ with probability at most
+\[
+\eps^{\mathrm{seq}}_{\mathrm{sim}}\le5\,A_{\mathrm{all}}\,(q_H+A_{\mathrm{all}})\,2^{-H_\infty}.
+\]
+\end{theorem}
+
+\begin{proof}
+Four games.
+\begin{enumerate}
+\item[$G_0$:] The real functionality, with $H$ sampled lazily.
+\item[$G_1$:] Each attempt samples $\tilde c$ uniformly and programs
+$H(\mu\|w_1):=\tilde c$, overwriting any earlier value. $G_0$ and $G_1$ are identical
+until an attempt programs a point that is already defined, by a query or an earlier
+attempt; rejected attempts program in $G_1$, so they can trigger this event too. At most
+$q_H+A_{\mathrm{all}}$ points are ever defined, and each $w_1$ comes from a fresh
+mask, so by \Cref{lem:minent} the event has probability at most
+$A_{\mathrm{all}}(q_H+A_{\mathrm{all}})2^{-H_\infty}$.
+\item[$G_2$:] Rejected attempts do not program $H$. The games differ only if a
+later query or attempt hits the point $\mu\|w_1$ of a rejected attempt. In $G_2$,
+$\tilde c$ is independent of $\mathbf y$, so the view depends on a rejected
+attempt's $\mathbf y$ only through $b=0$. Since $\Pr[b=0\mid c]\ge p_0>1/3$ by hypothesis,
+conditioning on rejection raises the probability of any point by at most
+$1/p_0<3$, as in Devevey et al.'s Lemmas~11--12~\cite{devevey23}; so any point has
+conditional probability at most $3\cdot2^{-H_\infty}$. A later attempt's point comes from its
+own fresh mask, so it is independent of the rejected point given the view before it, and this bound
+holds against each of its values; so each pair of attempts costs up to $3\cdot2^{-H_\infty}$, and
+the difference is at most $(3q_H+\tfrac32A_{\mathrm{all}})A_{\mathrm{all}}2^{-H_\infty}$.
+An attempt aborted after $\tilde c$ is programmed in $G_2$ iff $b=1$, so the games differ on
+it only if $b=0$ and a later query or attempt hits its point. Its $b$ is not opened. On the
+event $b=0$ the view is the one in which this attempt programs nothing, and that view does not
+depend on its mask $\mathbf y$; so each query or later attempt hits its point with $b=0$
+with probability at most $2^{-H_\infty}$, within the same count. An attempt aborted before its
+first leak is treated the same way: it is programmed iff $b=1$, its $b$ is not opened, and each
+pair involving its point costs at most $2^{-H_\infty}$. With
+$G_1$ the total so far is $A_{\mathrm{all}}(4q_H+\tfrac52A_{\mathrm{all}})2^{-H_\infty}$.
+\item[$G_3$:] Replace $\mathbf y$ by $u\leftarrow B$ with
+$b=\mathbf 1[u\in B']\cdot\mathrm{Acc}(u,c;A,\bt)$ and $z=u$, and program $H$ at
+$\mathrm{HighBits}(Az-c\bt)$ for attempts with $b=1$, aborted ones included. In $G_2$, $c$ is independent of
+$\mathbf y$, so by \Cref{lem:shift} the pair $(b,z)$ has the same distribution given
+$c$ in both games, and so has the programmed point. $G_2$ and $G_3$ are identical.
+\end{enumerate}
+In every game an attempt aborted after $b=1$ leaves its point programmed.
+$G_3$ is $\mathsf{Sim}(A,\bt)$, and summing gives the bound.
+\end{proof}
+
+\begin{lemma}[Other openings \status{proved; Lean for the one-time pad and for the uniformity of kept candidates given the validity pattern (\lean{otp\_count}, \lean{reject\_count\_indep})}]\label{lem:otheropen}
+Suppose that, besides $\tilde c$ and the accept bit of each attempt and $(z,h)$
+of the accepted one, the signing program opens only the public $\mu$, differences between values already opened
+or public and the coordinator's public inputs, the index of the first accepted attempt, validity
+bits of fresh random candidates, and values $a-r_a$ where each mask $r_a$ is
+uniform on $\Zq$ given the opened validity bits, assembled from fresh candidates and
+used once. Then these openings are
+simulatable without any secret.
+\end{lemma}
+
+\begin{proof}
+The differences are functions of opened or public values. The index is such a function in sequential
+signing; in a batch it encodes the accept bits up to the first accepted attempt, and
+\Cref{cor:batch} simulates it. The validity bits are functions of fresh randomness. Given them, the selected
+candidates are uniform below $q$, so each $r_a$ is uniform on $\Zq$ and
+independent of everything else, and $a-r_a$ is a one-time pad of $a$.
+\end{proof}
+
+Our implementation opens exactly these values, and its compiler rejects a program
+that reuses a mask.
+
+\begin{corollary}[Batches \status{proved, classical ROM; Lean with the games, on VCV-io (\lean{Batch.cor\_batch\_six} in \texttt{lean-games/}): any adaptive adversary, the launch rule and abort policy above, the same abstract attempt and hypotheses as \Cref{thm:rej}; the Lean proof gives $A(4q_H+2A)2^{-H_\infty}$ (\lean{Batch.cor\_batch})}]\label{cor:batch}
+Let the batched functionality be $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ with batches of $S$
+attempts. A batch on $\mu$ launches only if at least $S$ attempts remain, that is, if the
+counter plus $S$ is at most $\kappa_{\max}$, and then charges all $S$ at launch, as the members
+do; so $A_{\mathrm{all}}\le\kappa_{\max}Q_S$ for every $S$. It samples $S$ fresh masks, opens
+every attempt's $\tilde c$, then the index $i^\ast$ of the first accepted attempt (or that
+none was accepted), and then $(z,h)$ of attempt $i^\ast$ only, and stops. If none was accepted
+and at least $S$ attempts remain, it launches the next batch in the same way. If no attempt has
+been accepted and fewer than $S$ attempts remain, it outputs $\bot$, and it refuses, with no
+attempt, any request on $\mu$ with fewer than $S$ attempts remaining; when $S$ does not divide
+$\kappa_{\max}$, up to $S-1$ attempts of a budget are never used, a liveness cost only (none at
+$\kappa_{\max}=512$, $S=8$). Aborts are as in $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$: an abort
+ends the request and the charge stands. Let $\mathsf{Sim}_{\mathrm{batch}}(A,\bt)$ keep the same
+counter and answer each batch at launch, before its first leak, as follows. For
+$i=1,\dots,S$ it samples $\tilde c_i$ uniformly and sets $c_i=\mathrm{SampleInBall}(\tilde c_i)$;
+while no attempt of the batch is accepted, it also samples $u_i\leftarrow B$ and sets
+$b_i=\mathbf 1[u_i\in B']\cdot\mathrm{Acc}(u_i,c_i;A,\bt)$, as $\mathsf{Sim}$ does per attempt. If some
+$b_i=1$, it lets $i^\ast$ be the first such $i$, sets $z=u_{i^\ast}$ and programs
+$H(\mu\,\|\,\mathrm{w1Encode}(\mathrm{HighBits}(Az-c_{i^\ast}\bt))):=\tilde c_{i^\ast}$. It then leaks
+$\tilde c_1,\dots,\tilde c_S$, then $i^\ast$, then $(z,h)$, or that none was accepted, as the
+functionality does. If none was accepted it answers the next batch in the same way while at least
+$S$ attempts remain, and it outputs $\bot$ and refuses requests on $\mu$ exactly when the batched
+functionality does. An abort
+only truncates these leaks: a point programmed at launch stays programmed, in particular when
+the adversary aborts after the $S$ values $\tilde c_i$ open and before $i^\ast$ opens. Then
+the views produced by the batched functionality and by $\mathsf{Sim}_{\mathrm{batch}}(A,\bt)$, which
+never touches $(\mathbf s_1,\mathbf s_2)$, differ with probability at most
+$\eps_{\mathrm{sim}}\le6\,A_{\mathrm{all}}(q_H+A_{\mathrm{all}})2^{-H_\infty}$, under the conditions of \Cref{thm:rej}.
+\end{corollary}
+
+\begin{proof}
+Order each batch's attempts by index. Up to $i^\ast$ (all $S$ if none is accepted), the
+batch opens what sequential signing opens, in another order, which the games of
+\Cref{thm:rej} do not use: each $\tilde c_i$, and through $i^\ast$ the accept bits of
+attempts $1,\dots,i^\ast$. $\mathsf{Sim}_{\mathrm{batch}}$ draws these attempts as $\mathsf{Sim}$ does, so
+\Cref{thm:rej} applies to them. A batch aborted after its $\tilde c_i$ open and before
+$i^\ast$ opens is the case of attempts aborted after $\tilde c$ in $G_2$: an attempt is
+programmed iff it is $i^\ast$, in the real batch from $G_2$ on and in $\mathsf{Sim}_{\mathrm{batch}}$, and no
+accept bit is opened. For an attempt $j$ of such a batch, on the event $j\ne i^\ast$, $i^\ast$ is
+the first accepted attempt among the others, if any, so the view is the one in which $j$ programs nothing,
+and it is a function of the other attempts' masks, independent of $\mathbf y_j$; so each pair
+involving $j$'s point costs at most $2^{-H_\infty}$, within that count, as for an attempt
+aborted after $\tilde c$ in $G_2$. After $i^\ast$, each attempt opens $\tilde c$ alone; its mask is fresh and
+independent of every opened value, and no game uses its accept bit, so
+$\mathsf{Sim}_{\mathrm{batch}}$ samples $\tilde c$ uniformly and leaves $H(\mu\|w_1)$ unprogrammed. Such an
+attempt costs an earlier query or a later one hitting its point, at most
+$2A_{\mathrm{all}}(q_H+A_{\mathrm{all}})2^{-H_\infty}$ by \Cref{lem:minent}. With the at most
+$A_{\mathrm{all}}(4q_H+\tfrac52A_{\mathrm{all}})2^{-H_\infty}$ of the first part, the sum is at most
+$6A_{\mathrm{all}}(q_H+A_{\mathrm{all}})2^{-H_\infty}$.
+\end{proof}
+
+With $H_\infty=1281.8$ and $A_{\mathrm{all}},q_H\le2^{64}$,
+$\eps_{\mathrm{sim}}<2^{-1150}$ (\lean{eps\_sim\_lt}), and with the one-row bound of part~(a) only
+about $2^{-124.8}$ (below $2^{-124.7}$, \lean{onerow\_eps\_sim\_bracket}). Barbosa et al.'s own route averages the guessing probability over keys
+in a rank event and adds the probability $\delta$ of its complement. At these
+budgets the best of their published operating points, corank at most 44 with
+average $2^{-1108}$ and $\delta=2^{-867}$~\cite[Fig.~12]{barbosa23}, gives
+$2^{-867}$, set by $\delta$. They leave the trade-off between the average and
+$\delta$ unexploited; optimizing it over the corank bound, with their entropy
+bound~\cite[eq.~(21)]{barbosa23} and the exact rank law, gives $2^{-971.4}$ at
+corank at most 50. Their 1,028-bit bound alone gives $2^{-896}$ but omits its
+$\delta=2^{-209}$ (\texttt{new\_results.py}).
+
+\paragraph{The QROM \status{proved}.} The classical proof
+programs $H$ at every attempt's commitment point, then unprograms the points of
+rejected attempts, which stay hidden while their challenge seeds are opened. In
+the QROM the first step is adaptive reprogramming~\cite{ghhm21}. Devevey et al.\
+apply it to Fiat--Shamir with a bounded number of aborts~\cite[Thm.~10]{devevey23};
+the cap $\kappa_{\max}$ is what makes their argument apply here, while Barbosa et al.\ prove
+the step from scratch for an unbounded loop~\cite[Lemma~3]{barbosa23}. The obstacle in
+the second step is that whether a point stays hidden is decided \emph{after} its
+hash value is used. We handle it with the fixed-permutation one-way-to-hiding
+theorem~\cite[Thm.~1]{jst21}, as Jaeger uses it for adaptive settings~\cite{jaeger25},
+where Barbosa et al.\ use a cloned oracle for their unprogramming hop~\cite[\S3--4]{barbosa23}:
+the distinguisher holds the game's state, so the set of hidden points may depend
+on anything the game has computed.
+
+\begin{theorem}[Rejected attempts in the QROM \status{proved; Lean for the bound's arithmetic at ML-DSA-65, $d=0$ and $A_{\mathrm{all}},q_H\le2^{64}$, with $2^{-H_\infty}$ and $p_0$ from the exact parameters (\lean{qrom\_rej\_mldsa65}); the bound itself Lean for the games $G_0$--$G_3$ on a finite-dimensional quantum query model (\lean{QROM.qrej\_bound\_full}): $G_0\to G_1$ from adaptive reprogramming~\cite[Thm.~1]{ghhm21}, itself Lean on a superposition oracle with the exact constant $\sqrt\varepsilon+\varepsilon/2$ per reprogramming, adaptive distributions with side information (\lean{QROM.ReproAlg.ghhm\_adaptive}, \lean{QROM.ReproAlg.ghhm\_uniform}, \lean{QROM.ReproAlg.ghhm\_uniform\_dist}, purification \lean{QROM.ReproAlg.accProb\_purify}; \lean{QROM.qrej\_G01}); $G_1\to G_2$ by the fixed-permutation O2H theorem, JST21 Thm.~1 (\lean{QROM.o2h\_fixedPerm}, \lean{QROM.o2h\_jst}), measured in the $P_0$ world (\lean{QROM.QRej.g1\_g2\_le}), with $\varepsilon_{\mathrm{ow}}\le A_{\mathrm{all}}2^{-H_\infty}/p_0$ (\lean{QROM.QRej.guess\_le\_p0}); $G_2=G_3$ (\lean{QROM.QRej.g2\_eq\_g3}); restrictions: pure states, finite registers, a fixed step schedule; exactly $A_{\mathrm{all}}$ attempts, each run at a fixed position in the hash-query sequence, in index order, where the paper's games launch them adaptively under the cap; $\mu$ classical (the functionality moves it into a record register, and the adversary's unitaries and final measurement commute with measuring the records); the attempt abstract, with the min-entropy bound, $p_0$ and \Cref{lem:shift} as hypotheses, as in the classical games}]\label{thm:qrej}
+Take $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ and $\mathsf{Sim}(A,\bt)$ under the
+conditions of \Cref{thm:rej}. Let $H$ be a quantum-accessible random oracle, let a distinguisher make
+$q_H$ quantum queries, counting the members' own computations of $\mu=H(\mathit{tr}\|M')$, so that
+$q_H\ge Q_S$, and let there be $A_{\mathrm{all}}$ attempts in total. If
+$\Pr_{\mathbf y}[\mathrm{HighBits}(A\mathbf y)=w]\le2^{-H_\infty}$ for every $w$
+(\Cref{lem:minent}), the two views differ by at most
+\[
+\eps^{\mathrm Q}_{\mathrm{sim}}\;\le\;A_{\mathrm{all}}\Bigl(\sqrt{(q_H+A_{\mathrm{all}})\,2^{-H_\infty}}+\tfrac12(q_H+A_{\mathrm{all}})\,2^{-H_\infty}\Bigr)\;+\;2q_H\sqrt{A_{\mathrm{all}}\,2^{-H_\infty}/p_0},
+\]
+where $p_0=1-((2(\gamma_1-\beta)-1)/2\gamma_1)^{n_z}$, $0.381$ for ML-DSA-65, is a lower bound on the
+rejection probability given any challenge.
+\end{theorem}
+
+\begin{proof}
+Four games, as in the classical proof.
+\begin{enumerate}
+\item[$G_0$:] The real functionality. Each attempt evaluates $H$ classically at
+$x=\mu\|\mathrm{w1Encode}(w_1)$. The functionality takes the message
+representative $\mu$ as input; computing $\mu=H(\mathit{tr}\|M')$ is one of the
+adversary's $q_H$ queries, and so are the members' own computations of $\mu$, as the
+statement counts them.
+\item[$G_1$:] Each attempt first reprograms $H(x)$ to a fresh uniform $\tilde c$.
+This is GHHM21's Theorem~1 with one reprogramming per attempt, at most
+$A_{\mathrm{all}}\le\kappa_{\max} Q_S$ of them, a deterministic bound because of the cap, as in Devevey et
+al.'s game $G_1$~\cite[Thm.~10]{devevey23}. GHHM21's theorem allows adaptive instructions but fixes
+their number, so here $A_{\mathrm{all}}$ is read as that deterministic bound, and $D$ pads to
+exactly $A_{\mathrm{all}}$ instructions with dummies distributed as an attempt's point,
+issued after its last query: they keep $\hat q_r\le q_H+A_{\mathrm{all}}$ and the per-instruction
+$p_{\max}$, and cannot change $D$'s output. The distribution
+outputs $x$, with the mask $\mathbf y$ as side information, so
+$p_{\max}\le2^{-H_\infty}$ for any message the adversary picks. The functionality's
+own query counts towards the $q_H+A_{\mathrm{all}}$ queries. That theorem lets the adversary learn
+$x$ afterwards, so publishing accepted points is covered. Rejection plays no role,
+because every attempt is reprogrammed. The loss is the first term.
+\item[$G_2$:] Rejected attempts are not programmed. The accept bit $b$ is a function of
+$(\mathbf y,c)$, fixed when $\tilde c$ is sampled, so deferring the decision is exact even though
+queries or an abort may occur before $b$ is opened, and $G_1$ may equivalently
+sample $\tilde c$, decide $b$, and then program. Let a distinguisher $D$ run the
+adversary and the game together, with the game's state (masks, seeds, accept
+bits, programmed points) in its registers. $D$ is unbounded and holds the whole function $H$,
+sampled at the start, in its classical state. $D$ answers each adversary query with
+$P_j(X,Y:\mathit{st})=(X,\,Y\oplus O_j(X;\mathit{st}),\,\mathit{st})$, where $O_1$
+returns the latest value programmed at $X$, else the base value $H(X)$, and $O_0$ does the same but ignores
+rejected attempts. $P_0$ and $P_1$ are fixed permutations. They differ only on
+inputs whose $X$ is the point of a rejected attempt recorded in $\mathit{st}$; a
+later programming of the same point removes it from that set. The
+fixed-permutation O2H theorem~\cite{jst21} (Jaeger's Theorem~1~\cite{jaeger25}) bounds the difference by
+$2q_H\sqrt{\varepsilon_{\mathrm{ow}}}$, where $\varepsilon_{\mathrm{ow}}$ is the probability that
+measuring a random one of the adversary's queries finds such a point. We measure in
+the $P_0$ world, which the theorem's symmetric statement allows. There, a rejected
+mask $\mathbf y_r$ affects nothing but $b_r$:
+\begin{itemize}
+\item $\tilde c_r$ is sampled independently of $\mathbf y_r$;
+\item rejected attempts program nothing;
+\item later attempts use fresh masks;
+\item the key's kernel check depends on $A$ alone.
+\end{itemize}
+Given everything else, $\Pr[x_r=x]\le2^{-H_\infty}/\Pr[b_r=0\mid c_r]\le2^{-H_\infty}/p_0$,
+because the $z$-check alone accepts with probability exactly $1-p_0$, whatever the
+challenge; this is the conditioning step of Devevey et al.'s
+Lemmas~11--12~\cite{devevey23}. A union over at most $A_{\mathrm{all}}$ rejected attempts gives
+$\varepsilon_{\mathrm{ow}}\le A_{\mathrm{all}}\,2^{-H_\infty}/p_0$, and so the second term.
+\item[$G_3$:] Replace $\mathbf y$ by $u$ and program attempts with $b=1$, aborted ones included, at
+$\mathrm{HighBits}(Az-c\bt)$, as in the classical proof. By the shift lemma, the
+classical data $(\tilde c,b,z,h)$ and the programmed point have the same joint
+distribution in $G_2$ and $G_3$, so the oracle and the outputs are identically
+distributed. $G_3$ is $\mathsf{Sim}(A,\bt)$.
+\end{enumerate}
+\end{proof}
+
+\begin{corollary}[Batches in the QROM \status{proved; Lean as \Cref{thm:qrej}, with the same restrictions (\lean{QROM.qbatch\_bound\_full}, $G_0\to G_1$ by \lean{QROM.qbatch\_G01}): $N$ batches of exactly $S$ attempts each, $A_{\mathrm{all}}=NS$, each batch at a fixed position in the hash-query sequence}]\label{cor:qbatch}
+Under the conditions of \Cref{thm:qrej}, the batched functionality of \Cref{cor:batch} and
+$\mathsf{Sim}_{\mathrm{batch}}(A,\bt)$ differ by at most the bound $\eps^{\mathrm Q}_{\mathrm{sim}}$ of
+\Cref{thm:qrej}.
+\end{corollary}
+
+\begin{proof}
+Run the games of \Cref{thm:qrej} with the batch's attempts in index order. $G_1$ reprograms
+all $A_{\mathrm{all}}$ attempts, as before. In $G_2$ only each batch's attempt $i^\ast$ stays
+programmed. The unprogrammed attempts are the rejected attempts before it, including those of a
+batch aborted before $i^\ast$ opens, and every attempt after it. The attempts after $i^\ast$ open $\tilde c$ alone, and no game
+uses their accept bits, so their masks are not conditioned at all and
+$\Pr[x_r=x]\le2^{-H_\infty}$; for the rejected ones the bound $2^{-H_\infty}/p_0$ holds as in
+\Cref{thm:qrej}. At most $A_{\mathrm{all}}$ attempts are unprogrammed, so $\varepsilon_{\mathrm{ow}}$ and
+the second term are unchanged. In $G_3$, $i^\ast$ is drawn attempt by attempt as
+$\mathsf{Sim}_{\mathrm{batch}}$ draws it, and the shift lemma gives the same joint distribution of the
+classical data and the programmed point.
+\end{proof}
+
+For ML-DSA-65 with $d=0$ ($H_\infty=1281.8$), $\eps^{\mathrm Q}_{\mathrm{sim}}\le2^{-542}$ at
+$A_{\mathrm{all}},q_H\le2^{64}$ (\lean{qrom\_rej\_mldsa65}), and $2^{-479}$ at $q_H=2^{128}$ (\texttt{new\_results.py}). With one
+row (\Cref{lem:minent}(a), 256.36 bits), the same theorem gives only about $2^{-30}$ ($2^{-29.96}$). The QROM statement
+therefore needs a multi-row bound. Barbosa et al.'s route, with square roots of
+averages by Jensen, gives $2^{-455.8}$ at the best published operating point and
+$2^{-483.7}$ with the trade-off optimized (corank at most 26); the per-key $d$
+gives $2^{-542}$.
+
+\paragraph{What this does and does not give.}
+\begin{itemize}
+\item It makes the rejected-attempt step (\Cref{thm:rej}) QROM-valid, and nothing
+more. That step plugs into ML-DSA's own security proof, at the point where $\bt$
+is public. End-to-end QROM security is therefore
+that of the QROM proof of ML-DSA it is plugged into~\cite{kls18,barbosa23}; Devevey et al.'s QROM theorems~\cite[Thms.~7, 10]{devevey23} assume HVZK for aborted transcripts, which is not known for ML-DSA (\Cref{par:prior}),
+and the reduction boundary at $\bt_0$ is unchanged.
+\item The composition theorem (\Cref{thm:comp}), and so C2, are still classical
+ROM: their other hybrids are not re-checked for the QROM here.
+\item The reduction from the committee MPC's transcript to the leaky signing
+functionality must also hold against quantum adversaries. That follows for statistically secure protocols with straight-line simulators
+(Unruh's lifting theorem~\cite{unruh10}), provided share randomness is not derived from a PRG;
+we have not checked these conditions for the MP-SPDZ build, and it does not hold as stated for
+computational protocols. Nor does the lifting theorem, as stated, cover a protocol that
+evaluates the random oracle (SHAKE256) inside the MPC under a QROM.
+\end{itemize}
+
+\paragraph{Relation to Barbosa et al.\ and Devevey et al.}\label{par:prior}
+Neither paper covers the openings here.
+\begin{itemize}
+\item Barbosa et al.\ never reveal a rejected transcript. Their unprogramming step
+needs the rejected commitments to be independent of the adversary's
+view~\cite[Prop.~1]{barbosa23}. Opening $\tilde c$ and $b$ breaks that
+independence, and conditioning on $b=0$ restores a bound.
+\item Devevey et al.'s proof never unprograms~\cite[Thm.~10]{devevey23}. We
+observe that, unchanged, it would tolerate revealing whole aborted transcripts,
+commitments included; they do not state this. It needs a simulator for aborted commitments, which they give for
+Lyubashevsky's uncompressed protocol~\cite[\S4]{devevey23}. Its conditions fail for
+ML-DSA. Their statistical route needs at least $\log_2q$ bits of entropy in
+$\mathbf y$ per coefficient of $A\mathbf y$: for ML-DSA-65 about 35,300 bits needed for the 1,536
+coefficients, against the 25,600 that $\mathbf y$ has. Their computational route needs a
+knapsack with at least as many unknowns as equations and no rounding (1,280
+unknowns against 1,536 equations). And their simulator draws an aborted commitment uniformly, while
+ML-DSA's low-bits check makes rejection depend on $w$.
+\end{itemize}
+Whether aborted commitments $w_1$ are simulatable for ML-DSA, as masked
+implementations assume~\cite{mgtf19}, is therefore not settled by either paper.
+Threshold signers face the same question. Quorus reveals $w_1$ of every attempt and
+proves this safe in the QROM under MLWE, by adding noise to the commitment,
+$w=A\mathbf y+\mathbf e_w$~\cite{quorus}; that changes the signing distribution,
+though not the verifier. Celi et al.~\cite{celi26} also open every commitment, unrounded,
+but replace ML-DSA's rejection by per-party hyperball rejection, so their signing distribution is
+not FIPS~204's; their proof is in the classical ROM. THED~\cite{thed} opens $w_1$ of every
+parallel attempt but adopts Quorus's noise and its analysis rather than proving the opening safe
+itself. Trilithium~\cite{trilithium} is the closest: it opens $w_1$ and the accept bit of every
+attempt of unmodified ML-DSA signing, but argues this safe under a stated MLWR-type assumption with
+no known reduction to MLWE at ML-DSA's parameters, with a global random oracle, for a template
+scheme without ML-DSA's hint tests, and for two parties with a trusted correlated-randomness
+provider. None of the four enforces a per-signature attempt cap.
+Two later schemes call themselves FIPS-204-exact or -compatible in the sense that key and
+signatures verify unmodified, but both reveal more and change the signing distribution: the nonce
+is a sum of party shares, so its law is Irwin--Hall rather than uniform. In TALUS~\cite{talus} a
+coordinator sees $w_1$ and the response $z$ of every session, rejected ones included; security is
+proved for a bounded number of sessions per key, rejected sessions counted, and a mandatory
+rotation caps each key at about $2^{14}$ signatures. This bounds all attempts per key, as
+$\kappa_{\max}$ does per message representative. The Shamir-nonce scheme of~\cite{kao26shamir} broadcasts $w_1$ and
+$\tilde c$ of every attempt, but its classical-ROM proof answers a rejected query with $\bot$ and
+does not simulate them.
+Relative to the analyses of Fiat--Shamir with aborts above, what is new here is the
+instance for FIPS~204's own signing distribution under its full accept test: the
+openings of $\tilde c$ and $b$ are simulatable statistically, from min-entropy
+alone. Its price
+is the unprogramming term $2q_H\sqrt{A_{\mathrm{all}}\,2^{-H_\infty}/p_0}$. A route through an
+aborted-commitment simulator, if ML-DSA had one, would avoid it and give about
+$2^{-480}$ instead of $2^{-415}$ at $A_{\mathrm{all}}=2^{64}$, $q_H=2^{192}$; at $q_H\le2^{64}$ the
+two routes agree to within two bits (\texttt{new\_results.py}).

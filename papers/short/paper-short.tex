@@ -1,0 +1,577 @@
+\documentclass[runningheads]{llncs}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+\emergencystretch=3em
+
+\input{numbers}
+
+\newcommand{\Zq}{\mathbb Z_q}
+\newcommand{\status}[1]{\textsf{[#1]}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\bt}{\mathbf{t}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\Hleaf}{H_{\mathsf{leaf}}}
+\newcommand{\Hnode}{H_{\mathsf{node}}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Rkey}{R_{\mathrm{key}}}
+\newcommand{\nrec}{n_{\mathrm{rec}}}
+\newcommand{\Wadm}{W_{\mathrm{adm}}}
+\spnewtheorem{hyp}{Hypothesis}{\bfseries}{\itshape}
+\spnewtheorem{prule}{Rule}{\bfseries}{\upshape}
+\crefname{hyp}{Hypothesis}{Hypotheses}
+\crefname{prule}{Rule}{Rules}
+\crefname{conjecture}{Conjecture}{Conjectures}
+
+\begin{document}
+
+\title{Certification Towers: Pruning and Accountable Threshold Certificates for Post-Quantum Proof of Stake}
+\titlerunning{Certification Towers}
+\author{Rick Glenn}
+\institute{Dytallix IP\\\email{rick@dytallix.com}}
+\maketitle
+
+\begin{abstract}
+Proof-of-stake chains that move to ML-DSA lose BLS aggregation and store
+megabytes of commit signatures per block. We let a committee sign one standard
+FIPS~204 signature per checkpoint inside an honest-majority MPC, and commit the
+per-validator votes under a 32-byte root in the signed message. Three results.
+(1)~\emph{Opened rejections}: the challenge seeds of rejected attempts that the
+MPC opens are simulatable from the public key, classically and in the QROM, from
+a per-key min-entropy bound of $1281.8-20d$ bits with $d$ computable from the
+public seed. (2)~\emph{Certified checkpoints}: accountable safety,
+deaggregation, light-client soundness and a storage saving of $\ge10\times$ from
+11 validators, with unforgeability proved in a hybrid model, classical ROM,
+static corruption. (3)~\emph{Cascade domination}: an honest-completeness bound
+for multi-hop lattice multi-signatures that admits depth-2 trees at $10^4$
+signers where the triangle bound admits none. On a live four-validator chain, a
+60-seat committee on two hosts certified 36 of 36 consecutive epochs of
+2--2.8\,h. One-hour epochs and sampled-committee sizes are not shown.
+\keywords{ML-DSA \and threshold signatures \and accountability \and proof of stake \and Lean}
+\end{abstract}
+
+\section{Introduction}
+
+BLS compresses thousands of validator signatures into 96 bytes~\cite{bls};
+ML-DSA~\cite{fips204} does not aggregate. A CometBFT-style chain~\cite{tendermint}
+on ML-DSA-65 stores about $\CommitKBOneEighty$\,KB of commit signatures per block at
+180 validators ($\TByrOneEighty$\,TB a year at 6\,s blocks). A committee that
+computes one FIPS~204 signature per finalized checkpoint inside an MPC,
+rejection sampling included, restores a constant-size record that an unmodified
+verifier accepts. Two problems block this: a threshold signature names no signer,
+so it supports neither slashing nor accountable safety~\cite{micali97}; and what
+the MPC opens about rejected attempts must be shown harmless.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \emph{Opened rejections, per key} (\Cref{sec:rej}). Barbosa et al.'s rank
+bound on commitment min-entropy~\cite{barbosa23}, computed per key, gives
+$1281.8-20d$ bits with no bad-key term; with Devevey et al.'s conditioning
+step~\cite{devevey23} the openings of rejected attempts are simulatable for
+FIPS~204's own signing distribution (\Cref{thm:rej,thm:qrej}).
+\item \emph{The certified checkpoint theorem} (\Cref{thm:main}). A vote root in the
+signed message restores deaggregation and accountable safety; unforgeability is
+stated with every premise in the theorem, and the premises on key setup are
+enforced by consensus rules (\Cref{sec:rules}).
+\item \emph{Cascade domination} (\Cref{sec:cascade}). A finite-depth moment bound
+for randomly weighted lattice aggregation, via a $\chi^2$ multiplicative cascade.
+\item \emph{Towers} (\Cref{sec:towers}). One binding theorem for every hashed
+or certified chain in the record.
+\end{enumerate}
+Claims carry labels: \status{proved}; \status{Lean} (also machine-checked);
+\status{imported}; \status{derived} (a calculation); \status{measured};
+\status{specified} (a rule this paper defines, not yet implemented). Full proofs,
+the measurement logs, the Lean index (360 theorems in \texttt{lean/}, 1130 game
+theorems on VCV-io in \texttt{lean-games/}, standard axioms only), the custody-tree
+extension and the live-path designs are in the full version~\cite{full}. No proof
+here has been externally reviewed.
+
+\paragraph{Scope.} The deployment this paper supports is \emph{Configuration~A}:
+the chain keeps its per-validator commits, and certificates only let nodes prune
+them after a retention window. Certification is then off the consensus critical
+path: if a committee stalls, blocks are still finalized and only pruning waits
+(\Cref{rule:prune}). Aggregating the live votes, custody trees, vote-set sampling
+and witness pruning are left to the full version and listed in \Cref{sec:open}.
+
+\section{Setting}\label{sec:prelim}
+
+$N$ validators $U$ with stake $w$, total $W$, $\wt(A)=\sum_{v\in A}w(v)$, corrupt set
+$C$ with $3\,\wt(C)\le W$. Blocks of 6\,s; checkpoints every $K$ blocks; epochs of
+$E$ blocks; retention $W_{\mathrm{ret}}=302{,}400$ blocks (21 days), at least the
+unbonding period. ML-DSA-65: $q=8{,}380{,}417$, $(k,\ell)=(6,5)$, $\eta=4$, $\tau=49$,
+$\beta=196$, $\gamma_1=2^{19}$, $\gamma_2=(q-1)/32$; public key 1,952\,B,
+signature 3,309\,B. $\bt=A\mathbf s_1+\mathbf s_2$. An attempt is accepted with
+probability about $\PAcc$. $\kappa_{\max}$ caps attempts per message
+representative $\mu$; $Q_S$ counts (committee, $\mu$) pairs charged;
+$A_{\mathrm{all}}\le\kappa_{\max}Q_S$; $q_H$ counts random-oracle queries.
+
+\section{Towers}\label{sec:towers}
+
+A \emph{step} $(f,\lambda,\rho)$ maps a digest $x$ to $f(\lambda\|x\|\rho)$; an
+\emph{opening} is a list of steps; $\mathrm{climb}(x,\sigma)$ is the top digest; the
+\emph{shape} is the list of node functions and left-sibling counts. Merkle trees,
+header chains and the block$\to$checkpoint$\to$epoch certification chain are
+instances.
+
+\begin{theorem}[Tower binding \status{proved, Lean}]\label{thm:tower}
+If $\sigma,\sigma'$ have the same shape, $x\ne x'$ and
+$\mathrm{climb}(x,\sigma)=\mathrm{climb}(x',\sigma')$, some node function of the
+shape has explicit inputs $u\ne v$ with $f(u)=f(v)$.
+\end{theorem}
+\begin{proof}
+Induct on the shape. If the first outputs agree, the child lists differ at
+position $|\lambda|$ and collide; otherwise recurse.
+\end{proof}
+The shape must be fixed by public data, which is why certificates commit to $N$
+and leaves and nodes are domain-separated. Binding errors add over levels, and
+storage divides: a level storing $a_\ell$ bytes per $\prod_{j\le\ell}K_j$ atoms
+costs $\sum_\ell a_\ell/\prod_{j\le\ell}K_j$ bytes per atom \status{proved, Lean}.
+
+\section{Committee Signing and Opened Rejections}\label{sec:committee}
+
+A committee of $n=2t+1$ seats runs ML-DSA-65 signing inside an honest-majority MPC
+with security with abort (ATLAS~\cite{atlas21} in MP-SPDZ~\cite{keller20}). The
+key is generated inside the MPC and $\bt$, including $\bt_0$, is published.
+Phase~\texttt{a} samples $\mathbf y$, computes $w_1=\mathrm{HighBits}(A\mathbf y)$
+and $\tilde c=H(\mu\|\mathrm{w1Encode}(w_1))$ with SHAKE256 in the circuit, and opens
+$\tilde c$. Phase~\texttt{b} computes $z=\mathbf y+c\mathbf s_1$, evaluates the
+FIPS~204 checks, opens the accept bit and, if accepted, $(z,h)$. The untrusted
+coordinator is bound: a one-shot flag stops a second phase~\texttt{b} on one mask;
+members compare their $\mu$ and the coordinator's public inputs inside the MPC and
+abort on any difference; each member keeps its own attempt budget per $\mu$
+\status{tampering tested at $n=3$: 19/19 and 18/18 scenarios abort as expected}.
+
+\subsection{Publishing $\bt_0$}\label{sec:t0}
+
+Publishing $\bt_0$ makes the in-MPC key check sound (a dealer could otherwise
+shift $\mathbf s_2$ and $\bt_0$ together). It departs from FIPS~204's key
+\emph{format}, not from its signatures or verifier. C2 (\Cref{thm:main}) never
+needs EUF-CMA with $\bt_0$ revealed: after signing is replaced by
+$\mathsf{Sim}(A,\bt)$ (\Cref{thm:rej}), the reduction is key-only against
+$(A,\bt)$. Its last term is
+\[
+\Adv_{\text{ML-DSA}}:=\Adv_{\mathrm{MLWE}}+\Adv_{\mathrm{SelfTargetMSIS}},
+\]
+the no-message reduction of Barbosa et al.~\cite[Lemma~1]{barbosa23} followed by
+MLWE and SelfTargetMSIS as in~\cite{kls18}, corrected and machine-checked
+in~\cite[Lemma~7]{barbosa23} \status{imported; the link to SelfTargetMSIS with FIPS~204's
+Power2Round Lean-checked, \lean{Comp.stmsis\_link\_ml\_fips}}. MLWE here is defined on
+exact samples $(A,A\mathbf s_1+\mathbf s_2)$~\cite[\S6.1]{dilithiumspec}, which
+contain $\bt_0$, so publishing $\bt_0$ weakens neither assumption. What we do not
+have is a black-box reduction to standard FIPS~204 EUF-CMA; the stand-alone claim
+that EUF-CMA with $\bt_0$ revealed is as hard as EUF-CMA is argued, not
+proved, and C2 does not use it. Barbosa et al.\ machine-check the Dilithium
+template, not FIPS~204.
+
+\subsection{Rejected attempts}\label{sec:rej}
+
+Each attempt opens $\tilde c$ and the accept bit, accepted or not. Let
+$\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ be signing that leaks these values, and
+let $\mathsf{Sim}(A,\bt)$ sample $\tilde c$ uniformly, an accept bit as
+$\mathbf 1[u\in B']\cdot\mathrm{Acc}(u,c;A,\bt)$ for $u$ uniform in the mask box $B$,
+and on acceptance program $H(\mu\|\mathrm{w1Encode}(\mathrm{HighBits}(Az-c\bt))):=\tilde c$.
+
+\begin{lemma}[Min-entropy of the commitment \status{proved; Lean for the counts and values}]\label{lem:minent}
+Let $I$ be $\ell$ rows of $A$, $d_I=\sum_j\dim\ker\hat A_I[j]$ over the 256 NTT slots,
+and $d=\min_Id_I$. For $\mathbf y$ uniform on $B$ and every $w$,
+$\Pr[\mathrm{HighBits}(A\mathbf y)=w]\le2^{-H_\infty}$ with
+$H_\infty=256\ell\log_2\frac{2\gamma_1}{2\gamma_2+1}-d\log_2(2\gamma_1)$, which is
+$1281.8-20d$ for ML-DSA-65.
+\end{lemma}
+FIPS~204 samples $\hat A$ in the NTT domain from the public seed, so $d$ is
+computable from the public key; it was $0$ for all 200 keys sampled, and members
+restart key setup if $d>0$ (probability $\le2^{-37.99}$).
+
+\begin{theorem}[Rejected attempts are simulatable \status{proved, classical ROM; Lean on VCV-io for an abstract attempt}]\label{thm:rej}
+If $\|c\mathbf s_i\|_\infty\le\beta$, the bound of \Cref{lem:minent} holds and
+$p_0=1-((2(\gamma_1-\beta)-1)/2\gamma_1)^{n_z}>1/3$ ($0.381$ for ML-DSA-65), the views of
+$\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ with batches of $S$ attempts and of
+$\mathsf{Sim}(A,\bt)$ differ with probability at most
+$\eps_{\mathrm{sim}}\le6A_{\mathrm{all}}(q_H+A_{\mathrm{all}})2^{-H_\infty}$.
+\end{theorem}
+\begin{proof}(Sketch.)
+Accepted attempts: by a shift lemma, $z=\mathbf y+c\mathbf s_1$ conditioned on
+acceptance is uniform on $B'$ and determines $\mathrm{HighBits}(A\mathbf y)$ from
+public data, so programming $H$ there is undetectable unless the point was queried,
+probability $\le(q_H+A_{\mathrm{all}})2^{-H_\infty}$ per attempt. Rejected attempts:
+following Barbosa et al., their $\tilde c$ is \emph{unprogrammed}; it is the oracle
+value at a point of min-entropy $H_\infty$, uniform unless queried; Devevey et
+al.'s conditioning on rejection costs a factor $1/p_0<3$. Full proof
+in~\cite{full}.
+\end{proof}
+
+\begin{theorem}[QROM \status{proved; Lean in a finite-dimensional query model with attempts at fixed positions}]\label{thm:qrej}
+With $H$ quantum-accessible, the two views differ by at most
+$A_{\mathrm{all}}\bigl(\sqrt{(q_H+A_{\mathrm{all}})2^{-H_\infty}}+\tfrac12(q_H+A_{\mathrm{all}})2^{-H_\infty}\bigr)+2q_H\sqrt{A_{\mathrm{all}}2^{-H_\infty}/p_0}$,
+by adaptive reprogramming~\cite{ghhm21} and one-way-to-hiding~\cite{jst21}.
+\end{theorem}
+At $d=0$ these are below $2^{-1150}$ (classical) and $2^{-542}$ (QROM) for
+$A_{\mathrm{all}},q_H\le2^{64}$. Trilithium~\cite{trilithium} opens the commitment as
+well, for two parties, under an MLWR-type assumption and without ML-DSA's hint
+checks; Devevey et al.\ simulate rejected commitments only for uncompressed
+Lyubashevsky signatures.
+
+\section{Committed Votes and Key Setup}\label{sec:votes}
+
+\paragraph{Certificate.} The committee signs
+$\textsf{dom}_2\|\textit{chain}\|\textit{epoch}\|\textit{height}\|\textit{block}\|\textit{vset}\|\textit{keyid}\|R$,
+where $R$ is the root of a fixed-shape Merkle tree over the epoch's $N$ validator
+positions, leaf $i$ being $\Hleaf(i,\textit{vote}_i)$ or an \textsf{absent} marker.
+It is 3,475 bytes with a 16-byte chain identifier \status{measured}.
+
+\paragraph{Which votes.} The vote set $V_h$ is fixed by consensus, so members need
+no agreement protocol: it is the recorded commit for checkpoint $h$ (the
+precommits of the deciding round, carried in block $h+1$). A CometBFT commit is one
+round, so accountability with recorded commits covers forks decided in one round;
+forks across rounds need the amnesia forensics of~\cite{forensics}, or dedicated
+checkpoint votes (one ML-DSA vote per validator per checkpoint, no-double-vote
+rule as in Casper FFG~\cite{casperffg}), which cover every fork.
+
+\begin{prule}[Bounded vote cut-off \status{specified}]\label{rule:cutoff}
+With dedicated votes, $V_h$ is the set of checkpoint votes for $h$ included in
+blocks $h+1,\dots,h+D$. If their weight exceeds $2W/3$ the checkpoint is certified;
+otherwise it is skipped and the next checkpoint covers it through the header
+chain. Proposers must include every valid pending checkpoint vote.
+\end{prule}
+If every $D-\Delta_g$ consecutive heights have an honest proposer, with $\Delta_g$
+the gossip bound in blocks, all honest votes are included by $h+D$; withholding
+proposers can delay the cut-off by at most $D$ blocks and cannot postpone it,
+since $D$ is fixed by the rule \status{derived}. Under CometBFT's weighted
+round-robin, the longest run of corrupt proposers is computable from the stake
+table, so $D$ is set per validator set.
+
+\paragraph{Member check.} Before entering $\mu$, each member verifies from its own
+node that every vote in $V_h$ is valid, that the voters hold more than $2W/3$, and
+that $R$ is the canonical root. The MPC compares all members' $\mu$ and aborts on
+any difference.
+
+\paragraph{Key setup.} Each epoch's committee generates its key dealerlessly in
+the MPC and signs a rotation to the next epoch's key. A run outputs $(\rho,\bt)$
+with exactly FIPS~204 KeyGen's distribution, conditioned on not aborting
+($2^{-104.98}$) \status{proved, classical ROM; Lean on VCV-io}. With security with
+abort, a corrupt member sees $(\rho,\bt)$ before the run completes and can abort
+runs selectively; the reduction then guesses which run is installed.
+
+\subsection{Consensus rules for the key-setup premises}\label{sec:rules}
+
+The selective-abort bound needs three premises: which committees run key setup
+for an epoch index $e$, how many recovery committees exist, and among how many
+indices a rotation may select. We enforce them by rule rather than assume them.
+
+\begin{prule}[Key-setup admission \status{built member-side, $\nrec=0$; unit- and live-tested on a development chain}]\label{rule:admit}
+A member joins a key-setup run for index $e$ only if (i)~it holds a seat in $e$'s
+committee or in a recovery committee for $e$ registered on chain, (ii)~it has
+joined fewer than $\Rkey$ runs for $e$, and (iii)~$e$ is the index the chain
+schedules next. The chain registers at most $\nrec$ recovery committees per index.
+\end{prule}
+\begin{prule}[One index per rotation \status{built member-side on both handover paths; unit- and live-tested; the run identifier is checked by members, and carried on the wire only by the chain-neutral format}]\label{rule:rot}
+A rotation message names $e+1$ and the key's run identifier, and honest members of
+$e$'s committee sign it only for a key adopted by $e+1$'s committee in a run for
+index $e+1$ (so $\Wadm=1$).
+\end{prule}
+\begin{prule}[Re-key by commit \status{specified; built and unit-tested end to end, not run on a live chain: the SDK verifier (\texttt{verify\_rekey}) checks one re-anchor message per block, cross-block uniqueness, that $e'$ is the first unclosed index after the lost key's, and provenance from more than $t$ seats naming one run; the members sign authorisations (\texttt{authorise-rekey}); a producer assembles the block only when the verifier would accept it; the verifier's ledger is stored never pruned and fails closed; Python and Rust share byte vectors}]\label{rule:rekey}
+If epoch $e$'s key is lost before its rotation, the committee of the first index
+$e'>e$ the chain has not closed sets up a key under \Cref{rule:admit}, so its runs
+count against $e'$'s $\Rkey$ and no recovery committee is needed. A block carrying
+the re-anchor message (chain, $e'$, the lost key's identifier, the new key) is a
+\emph{re-key block}. Its recorded commit, more than $2W/3$ of the validators' own
+ML-DSA signatures, anchors the new key in place of a rotation. A block is valid only
+if it carries at most one re-anchor message, no earlier block re-anchored from the
+same key, and the block also carries authorisations of the new key from more than
+$t$ of the $2t+1$ seats of $e'$'s committee, each naming $e'$ and the key's run
+identifier (the incoming quorum of \Cref{rule:rot}). Honest members authorise only
+the key their own committee adopted for $e'$.
+\end{prule}
+\begin{prule}[Prune only certified history \status{specified}]\label{rule:prune}
+A node drops the commits of block $b$ only once $b$ is older than $W_{\mathrm{ret}}$
+and covered by a verified certificate. Commits of re-key blocks are never dropped.
+\end{prule}
+
+\begin{proposition}[Selective abort \status{proved, hybrid model; Lean for the guessing step}]\label{prop:keybias}
+Under \Cref{rule:admit,rule:rot}, with every committee for $e$ holding an honest
+member and every run needing all $n$ members, at most $(1+\nrec)\Rkey$ runs complete
+per index and the installed keys lie in a set of $Q_K$ indices fixed in advance.
+Hence a forger against the installed keys gives an attacker against one FIPS~204
+key with loss factor $Q_K(1+\nrec)\Rkey$, plus the realization loss
+$\eps^{\mathrm{Key}}_{\mathrm{MPC}}$ under static corruption.
+\end{proposition}
+\begin{proof}(Sketch.)
+Plant the challenge $(\rho,\bt)$ in a uniformly guessed run among at most
+$Q_K(1+\nrec)\Rkey$; the challenge includes $\rho$ and ExpandA is not programmed.
+Runs with $d>0$ are discarded identically in both worlds. \Cref{rule:admit} bounds
+the runs per index, \Cref{rule:rot} fixes the index set.
+\end{proof}
+With the rules, the premises are protocol properties rather than assumptions.
+\Cref{rule:rekey} keeps $\nrec=0$: a lost key is replaced at a fresh index, inside
+that index's budget, so \Cref{prop:keybias}'s loss stays $Q_K\Rkey$. Member-side
+enforcement of $\kappa_{\max}$, $\Rkey$ (a per-index ledger across MPC epochs),
+\Cref{rule:rot} and the $d>0$ restart is \status{built}; it is unit-tested, and the
+live MP-SPDZ runs on a development chain exercise the ledger and \Cref{rule:rot}
+but never hit $\kappa_{\max}$ or $d>0$.
+
+\begin{lemma}[One re-key per lost key \status{proved on paper}]\label{lem:rekey}
+Under H-vote (\Cref{hyp:vote}), $3\wt(C)\le W$ and \Cref{lem:seats}, at most one
+re-key block naming a given lost key is committed on any chain whose commits verify,
+and the key it anchors is the key adopted for $e'$ by $e'$'s committee.
+\end{lemma}
+\begin{proof}
+Two committed blocks, $b$ and $b'$, each have a commit of more than $2W/3$, so
+the two vote sets share more than $W/3$, which includes honest stake. If $b$ and $b'$
+lie at one height, an honest validator voted twice there, contradicting H-vote
+(this is C4). Otherwise one of them, say $b'$, lies above the other on the chain
+its signers accepted. That chain then contains the earlier re-key block, so $b'$
+is invalid under \Cref{rule:rekey}, and honest validators do not vote for invalid
+blocks. A fork that hides $b$ needs a conflicting commit at $b$'s height, which is
+again C4. For the key: the commit includes honest stake, and honest validators vote
+only for valid blocks, so the block carries authorisations from more than $t$ seats
+of $e'$. By \Cref{lem:seats} at most $t$ of them are corrupt, so one is honest, and
+an honest member authorises only its own committee's adopted key for $e'$.
+\end{proof}
+The SDK verifier checks all three clauses, but the cross-block clause only against
+the history it is given: a light client must keep every re-key block it accepts
+(\Cref{rule:prune}), or trust the chain's validity rules for older ones.
+
+\section{The Certified Checkpoint Theorem}\label{sec:main}
+
+\begin{hyp}[H-agree]\label{hyp:agree}
+The MPC releases a signature on $\mu$ only if every member entered $\mu$ (security
+with abort of the committee MPC, which enters as $\eps_{\mathrm{MPC}}$).
+\end{hyp}
+\begin{hyp}[H-vote]\label{hyp:vote}
+A valid vote attributed to an honest validator was signed by it (ML-DSA EUF-CMA,
+union bound over keys).
+\end{hyp}
+\begin{hyp}[H-erase]\label{hyp:erase}
+Honest members erase their epoch-$e$ shares once the rotation out of $e$ is final.
+\end{hyp}
+\noindent Built mechanism \status{built, unit-tested}: shares are kept at rest
+under an epoch data key that a key-management service wraps. They are in plaintext
+only during a run, and each run's input and memory dumps are overwritten and
+deleted. Scrubbing destroys the wrapped key. This makes erasure a single key
+deletion, but it does not prove erasure (swap and other OS copies are out of scope).
+
+\begin{theorem}[Certified checkpoints]\label{thm:main}
+Assume \Cref{sec:prelim}, the certificate and member check of \Cref{sec:votes},
+\Cref{rule:admit,rule:rot,rule:rekey,rule:prune}, committees whose seats are apportioned to
+stake so that each has at most $t$ of $2t+1$ seats corrupt (\Cref{lem:seats}), and
+an attempt cap $\kappa_{\max}$ enforced by the members.
+\begin{enumerate}
+\item[C1] \textbf{Verification.} A certificate verifies under an unmodified FIPS~204
+verifier in time independent of $N$. \status{correctness tested; audit runs byte-identical}
+\item[C2] \textbf{Unforgeability} \status{proved in the hybrid model of
+$\mathcal F_{\mathrm{Key}},\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$; classical ROM; static
+corruption; Lean on VCV-io with a shared key state}. The probability that an
+adversary outputs a valid certificate on a message no committee released is at most
+\[
+\eps_{\mathrm{MPC}}+\eps_{\mathrm{sim}}+Q_K(1+\nrec)\Rkey\,\Adv_{\text{ML-DSA}}+M^22^{-256},
+\]
+with $M=Q_K(1+\nrec)\Rkey$ (the last term: two keys sharing $\mathit{tr}$).
+$\eps_{\mathrm{MPC}}=\eps^{\mathrm{Key}}_{\mathrm{MPC}}+\eps^{\mathrm{Sign}}_{\mathrm{MPC}}+\eps_{\mathrm{share}}$
+is the loss of realizing the two functionalities.
+\item[C3] \textbf{Certification soundness.} Under H-agree, every released checkpoint
+satisfies each honest member's check. \status{proved, Lean}
+\item[C4] \textbf{Accountable safety.} Under H-agree and H-vote, if certificates for
+different blocks at one height are released (for recorded commits: from one round),
+every validator in the intersection of the two vote sets signed both, and the
+corrupt set holds more than $W/3$. \status{proved, Lean}
+\item[C5] \textbf{Deaggregation.} Any canonical-shape opening of position $i$
+under a released certificate returns what the honest member committed there, or a
+collision of $\Hleaf$ or $\Hnode$; it costs $(k-1)\lceil\log_kN\rceil$ digests.
+\status{proved, Lean}
+\item[C6] \textbf{Light client.} Under C2 and H-erase for every epoch it passes
+through, a client that starts from a trusted key and follows rotations holds the
+honest key of each epoch and accepts only released certificates. \status{proved,
+Lean} At a re-key block (\Cref{rule:rekey}) the client verifies its commit against
+the validator set named by the last certificate; under H-vote and $3\wt(C)\le W$ the
+signers include more than $W/3$ honest stake, and by \Cref{lem:rekey} only one
+re-key block names the lost key and it anchors $e'$'s adopted key, so the key is the canonical one
+\status{proved on paper}. Without H-erase for old epochs, the trusted key must be no older than the
+unbonding period (weak subjectivity), within which two signed rotations for one
+epoch are slashable evidence.
+\item[C7] \textbf{Storage.} Permanent consensus-signature bytes per block are
+$3{,}475/K+5{,}358/E$, against $sN(3{,}349)$ for commits ($s$ the signing fraction).
+For every $E\ge600$ and $K\ge1$ the ratio is at least $10$ once $N\ge11$
+($s=1$) or $N\ge16$ ($s=2/3$). \status{proved; Lean at $E=600$, monotone in $E$}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+C1: the MPC computes FIPS~204 signing exactly in distribution. C2: replace the
+protocol by its functionalities ($\eps_{\mathrm{MPC}}$) and each session's
+openings by $\mathsf{Sim}$ (\Cref{thm:rej}); what remains needs only $(A,\bt)$, so
+plant an $(A,\bt)$ challenge as in \Cref{prop:keybias} and apply \Cref{sec:t0}.
+Shamir privacy at $\le t$ seats is perfect, so the coalition's shares are
+independent of the key. C3: H-agree makes every input equal to the released $\mu$,
+which the honest member checked. C4: two checked vote sets have weight
+$>4W/3$ inside $U$, so their intersection has weight $>W/3$; an honest validator
+in it would have voted twice at one height, contradicting H-vote. C5:
+\Cref{thm:tower} applied to the honest member's opening and the presented one.
+C6: induct on rotations; by C2 an accepted rotation was released by $e$'s
+committee, which by \Cref{rule:rot} signs only $e+1$'s adopted key; domain
+separation prevents a checkpoint parsing as a rotation. C7: one certificate per
+$K$ blocks and one rotation per $E$; the bound decreases in $E$.
+\end{proof}
+
+\paragraph{Seats from stake.} \begin{lemma}[Seat apportionment \status{proved, Lean}]\label{lem:seats}
+If each validator receives at most $w(v)S/W$ of $S>3N$ seats and $3\wt(C)\le W$,
+corrupt seats are a strict minority of those assigned.
+\end{lemma}
+Within the 255 seats measured on one host, this covers $N\le84$; beyond that, a
+minimum-stake rule $w(v)\ge w_{\min}$ gives $|C|\le W/(3w_{\min})$ and the largest-remainder
+variant applies. Sampled committees at $f=1/3$ need 1,447 seats for $2^{-128}$
+(\lean{committee1447\_bits}), far beyond what has been measured over a network; we
+make no claim there. Theorem~\ref{thm:main} is therefore stated for apportioned
+committees (depth~0 in the full version's custody terms).
+
+\paragraph{What a certificate hides.} The certificate is one signature under the
+epoch key. A verifier holding only the certificate learns nothing about which
+honest validators voted beyond EUF-CMA advantages and a $(q_H+4N)^22^{-256}$ term
+(ROM; Lean on VCV-io~\cite{full}). This is a property of the record after
+$W_{\mathrm{ret}}$, not during it: the retained commits that give C4 and C5 name
+the signers. We do not claim signer privacy against anyone holding the votes.
+
+\paragraph{Not covered.} Adaptive corruption, QROM security of the composition
+beyond \Cref{thm:qrej}, the realization proofs of the functionalities (the
+committee MPC's security with abort is proved per phase, and composed across
+phases through a persisted-state invariant, in an unreviewed note), and identifiable abort: a corrupt seat
+can abort every attempt. By \Cref{rule:prune} this delays pruning, never
+finality.
+
+\section{Cascade Domination for Multi-Hop Aggregation}\label{sec:cascade}
+
+Synchronized lattice multi-signatures (Chipmunk~\cite{chipmunk},
+Lemur~\cite{lemur}, Lemur+~\cite{lemurplus}) aggregate with random short weights.
+On a tree, node $u$ at height $\ell$ computes $Y_u=\sum_cw_cY_c$ with
+$w_c\leftarrow T_\alpha$ (uniform $\{0,\pm1\}$ polynomials of weight $\alpha$) and
+leaves $\|x_i\|_\infty\le\beta$. Let $\sigma_\ell^2=\alpha^\ell n_\ell\beta^2$ and let
+$Z_1=1$, $Z_\ell=\frac1{M_\ell}\sum_{c\le M_\ell}Z^{(c)}_{\ell-1}g_c^2$ (independent
+copies, standard Gaussians $g_c$): a Mandelbrot cascade.
+
+\begin{theorem}[Cascade domination \status{proved; Lean for the tree bound given the moment recursion, and for the recursion as the moments of the constructed cascade, with no hypothesis left (the pieces are checked separately)}]\label{thm:cascade}
+If the weights are independent of the leaves, then for every node at height
+$\ell$, coefficient $j$ and $p\ge0$,
+$\mathbb E[Y_u[j]^{2p}]\le(2p-1)!!\,\sigma_\ell^{2p}\,\mathbb E[Z_\ell^p]$.
+With homogeneous fan-in $M$, $\sup_\ell\mathbb EZ_\ell^p<\infty$ iff
+$(2p-1)!!<M^{p-1}$~\cite{kahanepeyriere}.
+\end{theorem}
+Norms grow by $\sqrt{\alpha M}$ per hop, not $\alpha M$. In Lemur+'s published
+parameter procedure ($q=2^{32}-99$, $\alpha=23$, $\tau=12$) at $N=10^4$ and its
+completeness target $2^{-15}$, replacing its triangle bound by
+\Cref{thm:cascade} admits a $100\times100$ tree, secure under Lemur+'s MSIS
+estimator also at $2^{-64}$, where the triangle bound admits no depth $\ge2$; the
+largest aggregator inbox falls from 1,005\,MB to 25\,MB \status{derived}. We claim
+depth~2 only: at depth~3 the commitment ratio $\beta_{\mathrm{HVC}}/q$ reaches $0.89$
+and LaBRADOR has not been re-estimated at these norms.
+
+\begin{proposition}[Byzantine inputs \status{proved, ROM}]\label{prop:byz}
+Suppose each node's weights are $H(\mathit{ctx}\|\text{children's outputs}\|\mathit{ctr})$
+with $H$ a random oracle, and every aggregator rejects children that fail
+verification (so every leaf satisfies $\|x_i\|_\infty\le\beta$). Then an adversary
+controlling any signers, with honest aggregators, making $q_H$ queries, finds an instance
+whose root violates the bound of \Cref{thm:cascade}'s tail at level $\eps$ with
+probability at most $q_H\eps$.
+\end{proposition}
+\begin{proof}
+For fixed children, the weights are fresh uniform and independent of them, which
+is \Cref{thm:cascade}'s model; each query is one trial; union bound.
+\end{proof}
+This bounds grinding by signers. A Byzantine aggregator can forward any child
+aggregate that passes verification, up to the level's norm bound, or drop its
+subtree; neither is covered, and hashing children's outputs into the weights changes Lemur+'s weight
+derivation, whose effect on Lemur+'s unforgeability proof we have not checked.
+
+\section{Measurements}\label{sec:measure}
+
+\paragraph{One host.} On a 64-thread host (loopback), a malicious-with-abort
+attempt takes 2,822 rounds at $n=63$ and 3,780 at $n=255$, 72--81\,MB per party;
+growth is in phase~\texttt{a} (5 rounds per member). All 34 audit runs are
+byte-identical to two reference signers. At $n=255$ semi-honest, 7 of 8 tries
+failed (suspected thread starvation, about 260,000 threads on 64 hardware
+threads).
+
+\paragraph{Two hosts, live chain.} Members on two hosts 49.7\,ms apart, dealerless
+key, malicious-with-abort, $S=4$ attempts per batch:
+\begin{center}\small
+\begin{tabular}{lrrlrrr}\toprule
+Run & Seats & Members & Vote set & Certified & p50 (s) & p95 (s)\\\midrule
+gate24 & 15 & 4 & supplied & 24/24 & 289 & 947\\
+gate63 & 63 & 16 & supplied & 24/24 & 772 & 3{,}022\\
+gate48 & 60 & 4 & own node & 15/15 & 1{,}622 & 5{,}317\\
+gate4 & 60 & 4 & own node & 21/21 & 1{,}591 & 4{,}263\\\bottomrule
+\end{tabular}
+\end{center}
+On a live four-validator chain each member read $V_h$ from its own validator's
+node; the committee certified every one of 36 consecutive epochs of 2.0 and
+2.8\,h (95\% upper bound on the miss rate: 9.6\%), under one key. On-chain latency
+is set by 875\,s scheduling windows: in gate4, 15 of 22 boundaries lost their first
+window to an absent member. Throughout, $\kappa_{\max}$ was enforced by the
+coordinator (default 40), not by members.
+
+\paragraph{Cadence.} We claim the measured cadence: one checkpoint per epoch of
+$\ge2$\,h, at 60 seats, four members. A one-hour epoch is not shown: its p95 exceeds
+an hour on chain, and it also needs a rotation and key setup. Under
+\Cref{rule:prune} a missed epoch delays pruning, and C7's ratios are lower bounds
+for $E>600$.
+
+\paragraph{Storage.} At $K=100$ permanent bytes are $\PermBytesK$ per block;
+the ratio against commits is $\RatioHundred$ at 100 validators,
+$\RatioOneEighty$ at 180 and $\RatioTenK$ at $10^4$ (an unaggregated baseline);
+retention costs $\WGBOneEighty$\,GB at 180 validators \status{derived, Lean}.
+
+\section{Related Work}
+
+Threshold ML-DSA in MPC opens less than Trilithium~\cite{trilithium}; Barbosa et
+al.~\cite{barbosa23} and Devevey et al.~\cite{devevey23} supply the two halves of
+\Cref{thm:rej}. TAPS~\cite{bonehkomlo22} hides the quorum behind a zero-knowledge
+proof; Hanzlik et al.\ show a succinct count of distinct signers is impossible
+under standard assumptions~\cite{hlr26}, which is why our quorum is attested by an
+honest-majority committee. Accountable safety follows Casper FFG~\cite{casperffg};
+cascade moments follow Kahane--Peyri\`ere and Barral~\cite{kahanepeyriere,barral10};
+history expiry follows~\cite{eip4444}.
+
+\section{Open Problems}\label{sec:open}
+
+Each item is outside the claims above.
+\begin{itemize}
+\item \emph{Realizations.} Protocol proofs for $\mathcal F_{\mathrm{Key}}$ and
+$\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ beyond the internal notes (security
+with abort, composed across phases), and external review of them; adaptive
+security; QROM for the composition beyond $\eps_{\mathrm{sim}}$; identifiable abort.
+\item \emph{Implementation.} The re-key producer, the members' signing of re-key
+authorisations (so the honest-authoriser premise of \Cref{rule:rekey} has no code yet),
+and the never-prune storage of re-key commits
+(\Cref{rule:rekey,rule:prune}); \Cref{rule:cutoff}; a live run that
+reaches $\kappa_{\max}$ and $d>0$.
+\item \emph{Scale.} Networked committees beyond 63 seats; sampled committees
+(1,447 seats); custody trees for $N$ beyond one MPC, including a reshare whose key
+check hides validator placement.
+\item \emph{Live path.} With aggregated live votes, accountability needs dedicated
+checkpoint votes (33\,MB per checkpoint at $N=10^4$, spread over the $D$ blocks of
+\Cref{rule:cutoff}); recursive proof towers need bounded-depth knowledge
+soundness and prover benchmarks; vote-set sampling needs encoding correctness.
+\item \emph{Hints.} A depth-uniform bound for flooded partial signatures holds
+for additive trees given a general-linear Hint-MLWE reduction~\cite{full}; threshold
+trees are open.
+\item \emph{Lean.} Negacyclic wrap-around composed with
+the tree bound, the key identity $A\mathbf z-c\bt_12^d=\mathbf w-c\mathbf s_2+c\bt_0$,
+the NTT slot order, and adaptively launched attempts in the QROM games.
+\item \emph{Witness pruning} replaces re-execution of old blocks by trust in
+certificates; it is a different trust model and not proposed here.
+\end{itemize}
+
+\paragraph{Acknowledgements.} Drafted with AI assistance (Anthropic Claude); the
+author is responsible for all claims.
+
+\bibliographystyle{splncs04}
+\bibliography{refs,refs-short}
+\end{document}

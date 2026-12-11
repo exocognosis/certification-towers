@@ -1,0 +1,1551 @@
+\documentclass[runningheads]{llncs}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[most]{tcolorbox}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=3em
+\Urlmuskip=0mu plus 1mu
+\usepackage{cleveref}
+
+\input{numbers}
+
+\newcommand{\Zq}{\mathbb Z_q}
+\newcommand{\status}[1]{\textsf{[#1]}}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\bt}{\mathbf{t}}
+\newcommand{\ctilde}{\tilde c}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\Hleaf}{H_{\mathsf{leaf}}}
+\newcommand{\Hnode}{H_{\mathsf{node}}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Rkey}{R_{\mathrm{key}}}
+\spnewtheorem{hyp}{Hypothesis}{\bfseries}{\itshape}
+\crefname{hyp}{Hypothesis}{Hypotheses}
+\crefname{conjecture}{Conjecture}{Conjectures}
+
+\begin{document}
+
+\title{Certification Towers: Self-Similar Aggregation, Deaggregation and Pruning of Post-Quantum Lattice Signatures in Proof of Stake}
+\titlerunning{Certification Towers}
+\author{Rick Glenn}
+\institute{Dytallix IP\\\email{rick@dytallix.com}}
+\maketitle
+
+\begin{abstract}
+Proof-of-stake chains that move to lattice signatures lose BLS's free
+aggregation, on the live vote path and in the stored record. We treat both with
+one interface. A \emph{tower} lifts values level by level through a node
+function; Merkle trees, header chains, key rotations, custody trees and
+multi-hop aggregation trees are all towers. Two results are new, and a third carries a known proof to committee signing.
+\begin{itemize}
+\item \emph{Cascade domination} \status{proved}. Multi-hop aggregation of
+lattice multi-signatures with random short weights is dominated, in even
+moments, by a Gaussian whose variance is a Mandelbrot multiplicative cascade.
+Norms grow by $\sqrt{\alpha M}$ per hop, not $\alpha M$. Above the
+Kahane--Peyri\`ere fan-in threshold the moment inflation is depth-independent.
+Plugged into Lemur+'s published one-hop parameter procedure in place of its
+triangle-inequality hop bound, it admits depth-2 and depth-3 trees at $10^4$
+signers, where that bound admits none, at Lemur+'s completeness target of
+$2^{-15}$ per aggregation (depth~3 also at $2^{-40}$, depth~2 also at $2^{-64}$),
+with aggregator inboxes falling from
+1\,GB to 11--25\,MB. This is a completeness bound.
+\item \emph{Renormalized hints} \status{proved; additive trees}. For flooded
+partial signatures aggregated along an additive tree, the hint operator is at
+most $B/(1-\Lambda^2/\rho^2)$, uniformly in depth. Fresh flooding at $\rho=\sqrt k$ costs only
+$\tfrac12\log_2(L+1)$ bits. Translating this to Hint-MLWE hardness assumes a
+general-linear form of that reduction.
+\item \emph{Opened rejections, per key} \status{proved}. A signing committee opens
+the challenge seed of every rejected attempt. With Barbosa et al.'s
+unprogramming step~\cite{barbosa23} and Devevey et al.'s conditioning on
+rejection~\cite{devevey23}, we show these openings are simulatable for FIPS~204's
+own signing distribution and full accept test, classically and in the QROM
+(\Cref{thm:qrej}), from min-entropy alone. Neither paper covers this: the first
+never reveals rejected attempts, and the second simulates them only for
+uncompressed Lyubashevsky signatures. Trilithium~\cite{trilithium} opens more, the
+commitment as well, for unmodified ML-DSA, but argues its safety under an MLWR-type assumption,
+for two parties and without ML-DSA's hint tests (\Cref{par:prior}). The step
+needs the multi-row min-entropy of $\mathrm{HighBits}(A\mathbf y)$, which Barbosa et
+al.\ bound through the rank of $A$ over the NTT slots, up to a bad-key
+probability~\cite[App.~A]{barbosa23}. FIPS~204 samples $\hat A$ from the public seed
+in the NTT domain, so the rank defect $d$ is computable from the public key; it is
+0 for all 200 keys we sampled. A coset count then gives $1281.8-20d$ bits with no
+bad-key term. For $d=0$ the step costs below $2^{-1150}$ classically and $2^{-542}$
+in the QROM; at the same budgets Barbosa et al.'s analysis, with its trade-off
+between average entropy and bad keys optimized, gives $2^{-971}$ and $2^{-483}$.
+\end{itemize}
+None of these proofs, nor the theorem below, has been externally reviewed. On these we state a certified checkpoint theorem for standard FIPS~204
+threshold certificates with a committed vote root. It covers accountable
+safety, deaggregation and light-client soundness. Its unforgeability is proved
+in a hybrid model whose functionalities are not yet realized, in the classical ROM, for committee signing with key custody
+trees, with a loss factor equal to the number of keys times the number of
+key-setup runs among which a rotation can select,
+and its storage saving is at least $10\times$ from 11 validators and about $7.7\times10^5\times$ at $10^4$ (\Cref{tab:storage}) on consensus
+signatures at the cost of a retention window. With one certificate per epoch,
+erasure-coded vote sets that non-validators sample instead of downloading, and
+proof aggregation as a design for the live path, the committee signs once per epoch instead of once per checkpoint; the remaining cost is named, not removed, and no cadence faster than one certificate per epoch is claimed. On chain, the 95th-percentile latency exceeded an hour, set by window scheduling; a scheduling model that accounts for the measured median and 95th percentile derives a 95th percentile under an hour for one checkpoint if no signing window is lost to an absent member, but not at the lower end of the measured per-window success rate, so a one-hour checkpoint cadence is plausible, not established; a one-hour epoch, which also needs its rotation, is not shown. The combinatorial and arithmetic cores, 360 theorems, and the classical random-oracle games of the rejected-attempt simulation, the hidden quorum, committee signing and the composition theorem, and the games of the quantum bound with adaptive reprogramming and one-way-to-hiding, in a finite-dimensional quantum query model with attempts at fixed positions in the query sequence, 1130 more on VCV-io, all with standard axioms only, are machine-checked in Lean~4, including cascade domination for the whole tree, with the cascade's moments entering through their recursion (reading them as moments of $Z_\ell$ is checked modulo the Gaussian even moments, finite moments and independent copies, taken as hypotheses). Committee
+signing at sampled-committee sizes is measured on one host only; over a network, times beyond 63 seats are a projection from a two-point calibration, given as a bootstrap band of run-to-run noise on the expected time, widened by the 5\% error of the one check outside its calibration layout, at 60 seats; model-form error is not estimated. The vote-root certificate
+has been run at up to 63 seats by committees of four or sixteen member processes on two member
+hosts 49.7\,ms apart one way, and at 60 seats on a live four-validator chain, with each member reading the
+vote set from its own node, it certified 15 and 21 consecutive epochs of 2 to 2.8\,h with no skipped boundary, all under one key.
+\keywords{Post-quantum signatures \and ML-DSA \and threshold signatures \and accountability \and secret sharing \and proof of stake \and Lean}
+\end{abstract}
+
+\begin{tcolorbox}[breakable,colback=white,colframe=black!60,title=What is and is not established,fonttitle=\bfseries\small,fontupper=\small,boxsep=1pt,left=4pt,right=4pt]
+\textbf{Proved here} (not externally reviewed): cascade domination (\Cref{thm:cascade}); renormalized hint operator (\Cref{thm:hints}, additive trees); per-key commitment min-entropy (\Cref{lem:minent}(b), the rank bound of Barbosa et al.\ computed per key); simulation of opened rejected attempts under a per-message attempt cap (\Cref{thm:rej}, on Barbosa et al.'s hybrid structure with Devevey et al.'s conditioning step), also in the QROM (\Cref{thm:qrej}; not end-to-end QROM security); the custody-tree components and the composition theorem in a hybrid model (\Cref{thm:comp}); tower binding; sampled accountability over an erasure-coded vote set (\Cref{thm:das}, given encoding correctness); a corrupt seat minority cannot sign (\Cref{thm:minority}; the key at rest exactly, signing by reduction); a certificate attests a quorum of distinct validators and, in the ROM, hides which ones from a verifier holding only the certificate, a TAPS-style notion~\cite{bonehkomlo22} (\Cref{thm:hidden}; the quorum is attested by the committee, not proved to the verifier); the certified checkpoint theorem's claims C2--C7, \emph{modulo} the realization of the functionalities, MPC agreement soundness and vote/epoch unforgeability; and for key setup (\Cref{sec:keysetup}), that, at a fixed mode, signing costs do not depend on how the key was set up, that each dealerless key-setup run outputs a key with FIPS~204's distribution (when no member aborts selectively, the adopted key is that conditioned on $d(\rho)=0$, at statistical distance at most $2^{-37.99}$; otherwise the installed (rotated-in) key is one of at most $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ such keys, with $W_{\mathrm{adm}}$ the rotation admission window and $n_{\mathrm{rec}}$ the assumed cap on recovery committees per epoch index, \Cref{prop:keybias,def:corr}), and the factor $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ that selective aborts in key setup cost, with $n_{\mathrm{rec}}$ and the set of committees that run key setup for an epoch index assumed, and $W_{\mathrm{adm}}=1$ not built.
+\textbf{Lean-checked} (360 theorems in \texttt{lean/} and 1130 game theorems on VCV-io in \texttt{lean-games/}, every one audited, standard axioms only, \Cref{app:lean}): \Cref{thm:cascade} for the whole tree (\lean{tree\_bound}), with $\mathbb E Z_\ell^p$ as its moment recursion (one level of it read as moments, modulo the Gaussian even moments, finite moments and independent copies), and steps~2--6 in a signed-sum model and the algebra of step~7 (\Cref{app:cascade} numbering), with step~1 (negacyclic coefficients as signed sums) proved separately and not composed with the tree bound, and its tail bound (\Cref{cor:tail}); the binding, quorum, agreement, light-client and storage cores, with C4 in full and C5 under release; the two scalar steps, the path-weight induction and the whole-tree bound of the hint operator; the cascade's depth-uniform second moment and the Kahane--Peyri\`ere fan-in thresholds; the counts behind the min-entropy lemma, composed over $\Zq$, the NTT block structure and the box embedding, and its values for ML-DSA-65; the classical games of \Cref{thm:rej,cor:batch} on VCV-io, for an abstract attempt, and of \Cref{thm:hidden}(b), EUF-CMA reductions included; \Cref{cor:depth0} and \Cref{thm:minority}(c) on VCV-io, each in one theorem that derives both the selective-abort step and $\eps_{\mathrm{MPC}}$, the latter by sequential composition with a shared key state from cited hybrid-model realization hypotheses, static corruption only, and the ROM key distribution of \Cref{lem:keydist}, with the abort bound and the half-byte decomposition as named inputs; the composition bound with epochs and recovery committees, with $H_6$ reduced to MLWE and the textbook SelfTargetMSIS ($\bt_1$ by FIPS~204's Power2Round and the challenge norm tested, \lean{Comp.stmsis\_link\_ml\_fips}; SampleInBall and w1Encode abstract, the theorem quantified over them); the games of \Cref{thm:qrej,cor:qbatch} in a finite-dimensional quantum query model, with GHHM21's adaptive reprogramming theorem and the fixed-permutation one-way-to-hiding theorem, for attempts at fixed positions in the query sequence and an abstract attempt; the counts and the identity of \Cref{lem:shift} and FIPS~204's HighBits and UseHint correctness; the hybrid sums of \Cref{thm:rej,cor:batch} given their per-pair costs, $p_0>1/3$, and the arithmetic of the classical and QROM bounds; the conditioning factors of \Cref{rem:badseeds}, the guessing step of \Cref{prop:keybias} and the sampler's abort probability (\Cref{lem:keydist}); the signing-deadline iteration counts, $j=43$ included, and the $\kappa_{\max}=512$, cap-miss and retention figures; minimal coalitions of custody trees, the threshold-renormalization identity and the privacy of \Cref{lem:priv}, static and adaptive; the key check (\Cref{prop:keycheck}), leaf replacement with $g$ fresh uniform, and the gadget count and uniform-$\sigma$ step of \Cref{prop:leak}; Shamir privacy of any $s\le t$ shares, also for the key vector, and reconstruction from $t+1$; the quorum of distinct validators behind a verifying certificate, and its size; committee failure at 63, 255 and 1,447 seats, to the printed decimal; reconstruction and the erasure bound of \Cref{thm:das}, and its sample counts; the storage table, the epoch-cadence ratio and the sampling bytes, from byte models read from the text.
+\textbf{Imported}: ML-DSA's security proof from the point where it simulates signing with $\bt$ public (machine-checked by Barbosa et al.\ for the Dilithium template in the ROM, not for FIPS~204); security with abort of the malicious-with-abort committee MPC, which enters as $\eps_{\mathrm{MPC}}$ (an internal, unreviewed note: proved per phase, and composed across phases through a persisted-state invariant; at depth~0 the composition is Lean-checked given hybrid-model realizations, premise~(a) of \Cref{sec:comp}, which the note does not state); Kahane--Peyri\`ere; Lemur+'s parameter procedure and estimator.
+\textbf{Conditional}: Hint-MLWE for general linear hints.
+\textbf{Measured}: committee signing with the coordinator binding on one 64-thread host, loopback only, at $n=63$--$255$, with key shares from a trusted dealer (\Cref{lem:keypath}), three runs per size (1 of 8 tries at $n=255$ semi-honest succeeded), and one delay per round in a loopback probe at $n\le15$; Lemur+ merge costs on one laptop; 1{,}024-signer Lemur+ trees of depth 2--4 on one laptop, completeness only; simulated tightness of the cascade bound (near-tight at depth~2 for structured inputs); custody-tree leaf replacement on one host with simulated dealers, at 10,125 validators and, with handover to a three-party committee, at 135 (\Cref{par:custodyruns}); the vote-root certificate from four separate member processes with a dealerless key, malicious-with-abort, at 5 seats and, in three runs, at 63 seats on one host; dealerless key setup and signing, three runs per protocol at each of $n=3$, 15 and 31 on an 8-CPU laptop and at $n=63$ on the 64-thread host, with its cost at $n=63$ (\Cref{tab:keysetup}), and the key-path check of \Cref{lem:keypath} at $n=63$ in both protocols; 24 deviation scenarios at $n=3$ malicious-with-abort, 20 ending in the expected abort before a protected value is opened and 4 in a refusal by the in-MPC key check, with no party identified; certificates for the finalized blocks of a four-validator CometBFT localnet over two epochs; over a network (\Cref{sec:unproven}), the vote-root certificate on two member hosts 49.7\,ms apart one way, malicious-with-abort with a dealerless key, at 15 and 63 seats over supplied vote sets (24 of 24 each), and at 60 seats on a live four-validator Dytallix devnet with each member reading $V_h$ from its own validator's node (15 and 21 consecutive epochs, no skipped boundary).
+\textbf{Derived}: the sampling cost (\Cref{sec:das}), the online floor with precomputed masks, the signing deadline and the attempt cap it needs (\Cref{prop:deadline}), and the work profile of proof aggregation (\Cref{tab:prover}), with no prover times.
+\textbf{Built} (the Core~V1 member daemons, unit-tested and exercised in live MP-SPDZ runs on a development chain that never reached the caps): member-side enforcement of the attempt cap, of the per-index cap on key-setup runs (a ledger across MPC epochs that fails closed if lost), and of one index per rotation; the bad-seed restart (unit-tested, never triggered live).
+\textbf{Not built or not run}: the dealer's resampling of $\rho$ until $d=0$ (not built) and the members' matching check on a dealt key (built and called on every dealt path, unit-tested with a stubbed defect, not run live), dealerless key setup above $n=63$, and its cost above $n=63$ (\Cref{tab:keysetup}), the vote-root certificate above 63 seats, on more than two member hosts or on a chain of more than four validators, vote-set sampling, proof aggregation, witness pruning, custody trees held by separate validators, the reshare of a dealerless key into a custody tree and with it the per-epoch custody lifecycle, multi-hop trees at $10^4$ signers, networked committee runs at sampled-committee sizes (255 or 1{,}447 seats).
+\end{tcolorbox}
+
+\section{Introduction}
+
+Proof of stake leans on cheap signature aggregation. BLS compresses thousands
+of validator signatures into 96 bytes~\cite{bls}; ML-DSA~\cite{fips204} does not
+aggregate. A CometBFT-style chain~\cite{tendermint} that moves to ML-DSA-65
+stores about $\CommitKBOneEighty$\,KB of commit signatures per block at 180
+validators, $\TByrOneEighty$\,TB a year at six-second blocks; at $10^4$
+validators it is 33.5\,MB per block (\Cref{sec:storage}).
+
+Threshold signing can restore a constant-size record. A committee computes one
+standard FIPS~204 signature per finalized checkpoint inside an MPC, rejection
+sampling included, so an unmodified verifier accepts it. At consensus scale the
+key must outlive any one committee, so it is held in a self-similar \emph{custody
+tree} of majority Shamir gadgets over the validators and dealt each epoch to that
+epoch's committee. Three problems remain:
+\begin{itemize}
+\item a threshold certificate identifies no signer, so it supports neither
+slashing nor accountable safety;
+\item what the committee opens about rejected attempts must be shown harmless,
+uniformly over all signatures;
+\item on the live vote path, lattice aggregation trees need norm bounds that hold
+uniformly in depth.
+\end{itemize}
+This paper treats all three with one interface.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \emph{Towers} (\Cref{sec:towers}). One interface covers commitment,
+certification, custody and aggregation, with one binding theorem
+(\Cref{thm:tower}) and three scaling laws: binding errors add, threshold and
+moment errors renormalize, and storage divides.
+\item \emph{Cascade domination} (\Cref{sec:cascade}). A self-similar random
+object, the $\chi^2$ multiplicative cascade, gives the exact moment profile
+of the bound for multi-hop lattice aggregation, and its depth uniformity follows
+Kahane--Peyri\`ere. With Lemur+'s published one-hop procedure and modulus
+$q=2^{32}-99$, its per-hop triangle bound admits no multi-hop tree at $10^4$
+signers; this bound admits depth 2--3 at Lemur+'s completeness target, and
+depth~2 at $2^{-64}$. The cascade's Gaussian-mixture limit and the moment steps are
+known~\cite{barral10,aerie}; the finite-depth inequality on aggregation trees, and
+its use in place of the triangle bound, are ours.
+\item \emph{Renormalized hints} (\Cref{sec:hints}). A depth-uniform hint bound
+for additive aggregation of flooded partial signatures: the additive case of
+\Cref{conj:hint}.
+\item \emph{Opened rejections, per key} (\Cref{sec:rej}). Barbosa et al.'s
+rank bound on commitment min-entropy~\cite[App.~A]{barbosa23}, computed per key
+from the public seed: $1281.8-20d$ bits with $d$ known, which removes their
+additive bad-key term. With it, the openings of rejected attempts are simulatable
+for ML-DSA, classically and in the QROM (\Cref{thm:rej,thm:qrej}). The proof
+combines Barbosa et al.'s unprogramming of rejected attempts with Devevey et al.'s
+conditioning on rejection~\cite{devevey23}. Unlike Devevey et al.'s route, it
+needs no simulator for the commitments of rejected attempts, which is not known for
+ML-DSA without a non-standard assumption (\Cref{par:prior}).
+\item \emph{The certified checkpoint theorem} (\Cref{thm:main}). A 32-byte vote
+root restores what threshold signing removes: deaggregation of any validator's
+vote, and accountable safety (with recorded CometBFT commits, only between commits of one round). Micali named this gap for threshold
+certificates~\cite{micali97}; our root and theorem close it for FIPS~204. The certificate alone attests that a quorum of
+distinct validators signed, attested by the committee rather than proved, and in
+the ROM it hides which validators from a verifier that holds nothing else
+(\Cref{thm:hidden}).
+\item \emph{Threshold certification} (\Cref{sec:aggregation,sec:lifecycle,sec:speed}).
+A composition theorem for committee signing with custody trees in a hybrid model
+(\Cref{thm:comp}), with a loss factor equal to the number of keys times the number of
+key-setup runs a rotation can select among, $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$, with $W_{\mathrm{adm}}$ the rotation admission window and $n_{\mathrm{rec}}$ the assumed cap on recovery committees per epoch index (\Cref{prop:keybias,def:corr}); committee signing is its depth-0 case with stake-apportioned
+seats (\Cref{cor:depth0}); an exact threshold, $t$ of $2t+1$ seats learn
+nothing about the key and, modulo the MPC, cannot sign, while $t+1$ can (\Cref{thm:minority}); a design, rotation with per-epoch custody, that would remove the stall of a
+crashed committee \status{derived; reshare not built}; and a cost model from measured rounds.
+\item \emph{Two speeds} (\Cref{sec:twospeed}). Certificates once per epoch;
+sampled accountability over an erasure-coded vote set (\Cref{thm:das}); a precomputed
+mask phase with its online floor; and proof aggregation of standard ML-DSA votes,
+with a derived work profile.
+\item \emph{Lean~4} (\Cref{app:lean}): 360 theorems, plus 1130 game theorems on VCV-io (random-oracle games, MPC composition, and the QROM games of \Cref{thm:qrej} with adaptive reprogramming and one-way-to-hiding), every one audited by
+\texttt{AxiomAudit.lean} or \texttt{lean-games/Audit.lean}, standard axioms only; no \texttt{sorry}, no
+\texttt{native\_decide}.
+\end{enumerate}
+
+\paragraph{Labels.} \status{proved}: a proof is given; \status{Lean}: also
+machine-checked; \status{imported}: proved or argued in a cited work, with its
+status there; \status{derived}: a calculation under stated models;
+\status{measured}: from a cited measurement; \status{projected}: an
+extrapolation; \status{built, unit-tested only}: code with passing unit tests, not
+merged and not used in any run reported here; \status{not built}: specified only.
+
+\section{Setting and Notation}\label{sec:prelim}
+
+\paragraph{Consensus.} A validator set $U$ of $N$ validators with stake
+$w:U\to\mathbb N$, total $W=\wt(U)$, where $\wt(A)=\sum_{v\in A}w(v)$. The
+corrupt set is $C$, with $3\,\wt(C)\le W$ for safety statements and
+$3\,\wt(C)<W$ for liveness. Time runs in blocks (6\,s), checkpoints every $K$
+blocks, and epochs of $E$ blocks. Retained data is kept for $W_{\mathrm{ret}}$
+blocks, at least the unbonding period; we use 21~days, $302{,}400$ blocks.
+
+\paragraph{ML-DSA-65.} $q=8{,}380{,}417$, $(k,\ell)=(6,5)$, $\eta=4$, $\tau=49$,
+$\beta=196$, $\gamma_1=2^{19}$, $\gamma_2=(q-1)/32$. Public key 1,952\,B, signature
+3,309\,B~\cite{fips204}. An attempt passes the $z$-check with probability exactly
+$\PzExact$ (\Cref{sec:rej}). The low-bits check passes with
+heuristic probability $\PLow$, so an attempt succeeds with probability about
+$\PAcc$; we observed $\AccMeas$ over \AccAttempts{} attempts of our committee implementation
+(\Cref{prop:deadline}).
+
+\paragraph{Notation.} $\bt=A\mathbf s_1+\mathbf s_2$ is the public vector, $\theta$ a
+gadget threshold, $c$ a committee's seat count, $S$ the number of parallel
+attempts, $\kappa_{\max}$ the cap on attempts per message representative, $Q_S$ the number of distinct
+(committee, $\mu$) pairs on which any attempt was charged, signed or not (one attempt budget per
+committee and $\mu$, fresh after recovery and after a custody handover; \Cref{sec:committee,thm:comp}), $\kappa$ an attempt counter, $K$ the checkpoint interval, $L_T$ the
+number of tree lifetimes, and $\eps_{\mathrm{sim}}$ the rejected-attempt term, the bound of
+\Cref{cor:batch}, which covers $S\ge1$ parallel attempts ($\eps^{\mathrm{seq}}_{\mathrm{sim}}$ is the
+sequential bound of \Cref{thm:rej}), and $\eps_{\mathrm{MPC}}$ the loss of realizing the
+functionalities, split in \Cref{sec:comp}. A few letters carry a second, local
+meaning: $c$ is also the challenge (\Cref{sec:rej}); $h$ is a height in
+\Cref{sec:deagg,sec:main,sec:hidden}, the tail map $h(p)$ in \Cref{prop:laws} and
+\Cref{sec:custody}, and the hint elsewhere; $k$ is a gadget arity in custody
+trees, the row count $6$ of $A$ in \Cref{sec:rej} and a code dimension in \Cref{thm:das}; $n$ is a
+committee's seat count, and the number of reduced-tree leaves in \Cref{def:leak}; $S$ and $S_0$ are also leaf sets in \Cref{sec:custody}, and $S$ is a total seat count in \Cref{lem:seats};
+$\beta=196$ is FIPS~204's bound except in \Cref{prop:deadline}, \Cref{def:fit} and \Cref{sec:speed}, where
+$\beta$ bounds the rejection probability of an attempt, and in \Cref{thm:hidden}, where it is the
+challenge bit (\Cref{sec:cascade} uses $\beta$ for its leaves' input bound); $B$ is the mask box in
+\Cref{sec:rej}, a block in \Cref{sec:main,sec:hidden} and a vote set in the proof of C4;
+$W$ is total stake, while $W_{\mathrm{ret}}$ is the retention period and $W_{\mathrm{adm}}$ the
+rotation admission window (\Cref{prop:keybias}); $m$ counts
+adaptive corruptions (\Cref{def:leak,def:corr}) and HighBits coefficients in the proof of
+\Cref{lem:minent}; and $K$ is
+also FIPS~204's signing seed (\Cref{sec:keysetup}).
+
+\section{Certification Towers}\label{sec:towers}
+
+\begin{definition}[Level, tower, shape]\label{def:tower}
+A \emph{level} is a node function $f:\mathcal R^*\to\mathcal R$ on lists of
+digests. A \emph{step} at a level is a triple $(f,\lambda,\rho)$ of the node
+function, the siblings to the left and the siblings to the right; it maps a
+digest $x$ to $f(\lambda\,\|\,x\,\|\,\rho)$. A \emph{tower opening} is a list of
+steps, applied bottom first; $\mathrm{climb}(x,\sigma)$ is the resulting top
+digest. The \emph{shape} of an opening is the list of its node functions and of
+its left-sibling counts $|\lambda|$. An opening of a value $b$ under top digest
+$r$ is an opening $\sigma$ with $\mathrm{climb}(\Hleaf(b),\sigma)=r$.
+\end{definition}
+
+The verifier fixes the shape from public data: the index of the opened item,
+the committed size $N$, and the protocol's node functions. Instances:
+\begin{itemize}
+\item \emph{Vote and witness trees} (space). A $k$-ary Merkle tree~\cite{merkle87}
+with $\Hnode=H(\texttt{0x01}\,\|\,\cdot)$ and
+$\Hleaf(i,b)=H(\texttt{0x00}\,\|\,i\,\|\,b)$, depth $\lceil\log_kN\rceil$ fixed by
+$N$, and arities mixed per level.
+\item \emph{Header chains} (time). Each header hashes its predecessor's digest
+together with its own fields, so it is a step with one left sibling slot.
+\item \emph{Certification chains} (keys). Block $\to$ checkpoint $\to$ epoch: a
+checkpoint signature certifies a block hash, and a rotation certifies the next
+epoch key.
+\item \emph{Custody trees} (secrets). The node function is a linear
+reconstruction (\Cref{sec:custody}). Opening and binding are replaced by
+reconstruction and privacy, but the recursion is the same.
+\end{itemize}
+
+\begin{theorem}[Tower binding \status{proved, Lean}]\label{thm:tower}
+Let $\sigma,\sigma'$ be openings with the same shape and $x\ne x'$. If
+$\mathrm{climb}(x,\sigma)=\mathrm{climb}(x',\sigma')$, then some node function
+$f$ of the shape has explicit inputs $u\ne v$ with $f(u)=f(v)$. Hence two
+openings of $b\ne b'$ at the same position under the same top digest yield a
+collision of $\Hleaf$ or of a node function. (\lean{climb\_binding},
+\lean{open\_binding}.)
+\end{theorem}
+\begin{proof}
+Induct on the shape. With no levels, the tops are $x\ne x'$. Otherwise let
+$y=f(\lambda\|x\|\rho)$ and $y'=f(\lambda'\|x'\|\rho')$. If $y=y'$, the two
+children lists differ, since equal prefix lengths and $x\ne x'$ make them differ
+in position $|\lambda|$. They are therefore a collision of $f$. If $y\ne y'$,
+recurse on the remaining levels.
+\end{proof}
+
+The shape must be fixed. Without domain separation or a fixed depth, an internal
+digest can be presented as a leaf; \Cref{app:lean} records a two-line instance.
+This is why the certificate commits to $N$, through the validator-set hash, and
+why leaves and nodes are domain-separated.
+
+\begin{proposition}[Three scaling laws]\label{prop:laws}
+Consider a tower of $L$ levels with fan-ins $K_1,\dots,K_L$.
+\begin{enumerate}
+\item \textbf{Binding adds} \status{proved; Lean for the extraction (\lean{open\_binding}) and for the union bound given it as a hypothesis (\lean{binding\_adds}), not composed}. If level $\ell$'s node function
+admits collisions with probability at most $\eps_\ell$ for the adversary's
+algorithm, a successful equivocation of the tower happens with probability at
+most $\eps_{\mathrm{leaf}}+\sum_\ell\eps_\ell$. This is \Cref{thm:tower} with a
+union bound over the extracted level.
+\item \textbf{Thresholds renormalize} \status{proved; minimal coalitions Lean (\Cref{prop:worst}); $h^{\circ L}(f)$ Lean as a finite-sum identity over all corruption patterns (\lean{rootProb\_uniform}, mixed arities \lean{rootProb\_list}), with $F_L$ re-encoded on dependent addresses (its equivalence to \Cref{prop:worst}'s encoding not proved); uniqueness of $p^*$ imported~\cite{mooreshannon56}; the small-$p$ approximation on paper}. For a tree of
+$\theta$-of-$k$ gadgets with i.i.d.\ corruption $f$, the root is compromised with
+probability $h^{\circ L}(f)$, where $h(p)=\Pr[\mathrm{Bin}(k,p)\ge\theta]$. For
+$2\le\theta\le k-1$ the
+interior fixed point $p^*$ is unique, and below it $h(p)<p$. Just below $p^*$ the descent is
+first geometric; once $\binom k\theta p^{\theta-1}\ll1$, $h(p)\approx\binom k\theta p^\theta$, so the
+error is then raised to the power $\theta$ per level, up to the factor $\binom k\theta$. Minimal forging coalitions have $\theta^L=N^{\log_k\theta}$
+members (\Cref{prop:worst}). For aggregation trees with random weights, the
+analogue is a renormalization of moments: each hop maps the moment sequence
+through the cascade step of \Cref{def:cascade} (\Cref{thm:cascade}).
+\item \textbf{Storage divides} \status{proved, Lean (\lean{storage\_divides}, \lean{opening\_siblings})}. If level $\ell$ stores an
+attestation of $a_\ell$ bytes per $\prod_{j\le\ell}K_j$ atoms, the permanent
+bytes per atom are $\sum_\ell a_\ell/\prod_{j\le\ell}K_j$. Openings cost
+$\sum_\ell(K_\ell-1)$ digests.
+\end{enumerate}
+\end{proposition}
+
+These laws are the sense in which the framework is self-similar. The same three
+statements govern each scale (vote, block, checkpoint, epoch), and the system's
+guarantees are their composition. The tower idea itself, Merkle hashing and
+hash chains, is classical; what is new is using one interface for the
+threshold, commitment and certification layers of a post-quantum consensus
+record, and stating the main theorem in it.
+
+\input{sec-cascade}
+\input{sec-hints}
+
+\section{Threshold Certification: Committee Signing and Custody}\label{sec:aggregation}
+
+\subsection{Committee signing}\label{sec:committee}
+
+A committee of $c$ seats computes ML-DSA-65's whole signing loop, rejection
+sampling included, inside an honest-majority MPC over $\Zq$ with security with
+abort. We implement it with ATLAS~\cite{atlas21} in MP-SPDZ~\cite{keller20}. The
+key is set up inside the MPC (\Cref{sec:keysetup}), and the whole of
+$\bt=A\mathbf s_1+\mathbf s_2$, including $\bt_0$, is published. Each attempt has two
+phases.
+\begin{itemize}
+\item \emph{Phase \texttt{a}} samples the mask $\mathbf y$, computes
+$w_1=\mathrm{HighBits}(A\mathbf y)$ and $\tilde c=H(\mu\,\|\,\mathrm{w1Encode}(w_1))$
+inside the MPC, with SHAKE256 in the circuit, and opens $\tilde c$.
+\item \emph{Phase \texttt{b}} computes $z=\mathbf y+c\mathbf s_1$ as a public linear map of
+the shares, evaluates the four FIPS~204 checks, opens the accept bit, and opens
+$(z,h)$ if the attempt is accepted.
+\end{itemize}
+Besides these values the program opens only the public $\mu$, validity bits of
+fresh random candidates, and one-time-padded values (\Cref{lem:otheropen}).
+
+\paragraph{Coordinator binding \status{tampering tested at $n=3$, $S=1$ and $S=4$; on, with no switch to turn it off, in every run of \Cref{sec:speed,sec:unproven}}.} The coordinator that schedules the phases is not
+trusted for three points. Phase \texttt{a} stores a one-shot flag with the mask, and
+phase \texttt{b} runs only if the flag is set and clears it before using $\mathbf y$;
+a second phase \texttt{b} on one mask with another challenge would otherwise open
+$(c-c')\mathbf s_1$. Every member outputs the opened values, and the coordinator uses
+a value only if all members report the same one. Phase \texttt{b} checks its public
+inputs inside the MPC, by opening differences that are zero for an honest
+coordinator: the stored $\tilde c$, $\mathrm{NTT}(\mathrm{SampleInBall}(\tilde c))$,
+$\bt_0$ and $c\bt_0$. Members also compare their inputs $\mu$ exactly and abort on
+any difference. Finally, the attempt cap $\kappa_{\max}$ of \Cref{sec:rej} must not
+depend on the coordinator: each member keeps one attempt budget per message
+representative $\mu$ it has approved, shared by every session on that $\mu$, charges each
+batch of $S$ attempts to it before launching, and launches a batch only if at least $S$ attempts
+remain, refusing when the attempts used plus $S$ exceed $\kappa_{\max}$; so
+$A_{\mathrm{all}}\le\kappa_{\max}Q_S$ for every $S$. This bounds all of $A_{\mathrm{all}}$ because
+$\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ opens every attempt; a proof that instead takes the
+accepted signature from a base signer must also count that signer's hidden attempts. The budget lives in the member's per-epoch state,
+keyed by (MPC-epoch state, $\mu$) and charged for every $\mu$ attempted, which suffices without
+custody because the checkpoint message names its epoch. Under custody, a committee that
+receives the key by a handover starts fresh budgets, as a recovery committee does, so $Q_S$
+counts (committee, $\mu$) pairs (\Cref{thm:comp}); keying the budget by (key, $\mu$) would remove
+that \status{not built}. In every run reported here the cap was enforced only by the
+coordinator (\texttt{run\_committee\_signing.py}, 40 by default); member-side counting is
+\status{built} (512 per $\mu$ by default) and ran in the Core~V1 live tests, which never reached it. That default is
+also too low for liveness: a signature exhausts it with probability $2^{\CapMissDefault}$
+at the measured acceptance rate \status{Lean, exact arithmetic (\lean{capmiss\_default})}. The cap should be set from a deadline target
+(\Cref{prop:deadline}): at least \DeadlineCap{} attempts for seven signatures per epoch at
+$2^{-20}$. Each of five tampered coordinator inputs (the stored $\tilde c$, the challenge,
+$\bt_0$, $c\bt_0$, and $\tilde c$ in the binary SHAKE256 variant) makes phase~\texttt{b} abort
+before the accept bit is opened, at $n=3$, both at $S=1$ and at $S=4$; at $S=4$ the
+per-attempt values were tampered in the first and in the last of the four attempts, and $\bt_0$,
+which the batch shares, once. A second phase~\texttt{b} on one stored mask aborts at $S=1$ and
+at $S=4$, after the first ran normally, and members given different $\mu$ abort at both. These
+cases ran on MP-SPDZ with ATLAS in two catalogue runs, 19 of 19 and 18 of 18 scenarios as
+expected (\texttt{scripts/adversarial-S4-2026-11-21}). The batched program's checks have also run
+with two attempts in audit mode, without tampering. The coordinator remains trusted
+to run the honest members' code, to compile the public matrix from the opened $\rho$
+and, in the runs of \Cref{tab:night}, to derive every member's $\mu$.
+
+\paragraph{Base assumption.} Because $\bt_0$ is public, unforgeability rests on
+EUF-CMA of ML-DSA-65 with $\bt_0$ given to the adversary,
+$\mathsf{EUF\text{-}CMA}^{+t_0}$, or, on a reading that is argued rather than proved, on the step of ML-DSA's own
+proof that already treats $\bt$ as public~\cite{kls18,barbosa23}; Devevey et al.'s generic proof has the same step~\cite[Thm.~10]{devevey23} but assumes HVZK for aborted transcripts, which is not known for ML-DSA.
+$\mathsf{EUF\text{-}CMA}^{+t_0}$ implies standard EUF-CMA; the converse reduction is not known.
+Barbosa et al.\ make that step explicit: they reduce Dilithium to a variant whose
+public key is $(A,\bt)$ and machine-check the reduction in EasyCrypt, in the
+ROM~\cite[Lemma~6]{barbosa23}; their model is the Dilithium template, not FIPS~204. The Core~V1 route note carries their result to hedged FIPS~204 ML-DSA-65 on paper, by instantiating their generic Fiat--Shamir-with-aborts theorem, under a hint-weight premise that stays assumed.
+This is the assumption of the analysis ML-DSA derives from: the Dilithium specification
+states that security does not rely on $\bt_0$ being secret, and analyses the
+scheme with $\bt$ as the public key~\cite[App.~B]{dilithiumspec}. It defines MLWE
+on exact samples $(A,A\mathbf s_1+\mathbf s_2)$~\cite[\S{}6.1]{dilithiumspec}, not rounded
+ones, so on that reading publishing $\bt_0$ weakens no assumption that analysis uses; the security margin that the secrecy of $\bt_0$ might add is not quantified. The statement is not black-box FIPS~204
+EUF-CMA only because FIPS~204's public key omits $\bt_0$. Publishing $\bt_0$ does
+depart from FIPS~204's key format, which keeps $\bt_0$ in the private key. A
+FIPS~140-3 validation of a single signing module would not cover this deployment
+in any case, since the signer is a threshold MPC; signatures and their
+verification are unchanged. Once $\bt$ is public, the hint is a deterministic
+function of the rest of the signature,
+$h=\mathrm{MakeHint}(-c\bt_0,Az-c\bt+c\bt_0)$ (\Cref{sec:rej}). It therefore
+carries nothing beyond $(z,c)$, which \Cref{thm:rej} simulates from $(A,\bt)$, as
+the specification's own zero-knowledge argument does~\cite[App.~B]{dilithiumspec}. Implementation
+attacks such as fault injection are out of scope. \Cref{sec:rej} shows that what each attempt
+opens is simulatable from $(A,\bt)$, and \Cref{sec:comp} bounds forgery.
+
+\input{sec-minent}
+
+\input{sec-custody}
+
+\input{sec-keysetup}
+
+\subsection{Committees drawn from stake}\label{sec:stake}
+
+Honest-majority MPC needs a corrupt
+\emph{seat} minority; consensus bounds corrupt \emph{stake}. The two coincide
+only if seats follow stake.
+
+\begin{lemma}[Seat apportionment \status{proved, Lean}]\label{lem:seats}
+Let $f=\wt(C)/W$.
+\begin{enumerate}
+\item \emph{Largest remainder.} Each validator receives $s_v$ seats with
+$Ws_v\le w(v)S+W$, and $S$ seats are assigned in total. If
+$2S\,\wt(C)+2W|C|<WS$, that is $S>|C|/(\tfrac12-f)$, corrupt seats are fewer
+than $S/2$ (\lean{corrupt\_seats\_lt\_half}). For example, $f\le3/10$ and
+$|C|\le33$ give an honest seat majority at $S=166$: at most $82=\lfloor(S-1)/2\rfloor$ corrupt
+seats. $S=166$ is even, while \Cref{thm:minority} is stated for $n=2t+1$; the same hypothesis holds
+at $S=167$, with $t=83$. This variant needs a bound on
+the \emph{number} of corrupt validators, which stake alone does not give. A
+minimum-stake rule $w(v)\ge w_{\min}$ gives $|C|\le W/(3w_{\min})$.
+\item \emph{Floor.} Each validator receives $s_v\le w(v)S/W$ seats, so at least
+$T\ge S-N$ seats are assigned. If $3\,\wt(C)\le W$ and $S>3N$, corrupt seats are
+fewer than $T/2$, however the corrupt stake is split
+(\lean{corrupt\_seats\_floor}). Within the measured 255 seats this covers
+$N\le84$ validators.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[Sampled committees \status{Lean for 63, 255, 1{,}447, each to $\pm0.05$ bits; exact arithmetic otherwise}]\label{lem:sampled}
+A committee of $c$ seats sampled uniformly at corrupt fraction $1/3$ loses its
+honest majority with probability $2^{-\CommBitsA}$ at $c=63$, $2^{-\CommBitsC}$ at
+$c=255$, $2^{-\CommBitsD}$ at $c=511$ and $2^{-\CommBitsF}$ at $c=1{,}447$
+(binomial; \lean{committee63\_bits}, \lean{committee255\_bits}, \lean{committee1447\_bits}; one-bit brackets in \lean{committee63}, \lean{committee255}, \lean{committee1447}). Sampling without replacement
+from $N=10{,}125$ with $3{,}374=\lceil N/3\rceil-1$ corrupt gives $2^{-\HyperBitsTwoFiftyFive}$ at 255.
+\end{lemma}
+
+So the measured committee sizes are not secure as \emph{sampled} committees at
+$f=1/3$. They are secure as the \emph{whole} validator set with
+stake-apportioned seats, for up to 84 validators in general, or for more under a
+minimum-stake rule. A chain with a few hundred validators needs either such a
+rule or seat counts beyond what has been measured. Seat rules limit who
+\emph{signs}, not who votes: every validator still votes, and its vote is
+committed under $R$ and accountable (C4, C5). A minimum-stake rule does
+concentrate signing among large stakers, which is a centralization cost. At $10^4$
+validators we do not use this route; the design for that scale is the sampled
+committee of \Cref{lem:sampled} with custody trees (\Cref{sec:custody}).
+
+\paragraph{Dishonest-majority committees \status{derived}.} A committee that needs
+only one honest seat is far smaller: 81 sampled seats reach $2^{-128}$ at $f=1/3$,
+against 1,447 for an honest majority. It is not a configuration switch. The
+reduction from the MPC transcript to leaky signing is immediate only for
+information-theoretic honest-majority MPC; the SPDZ family is computational and
+needs its own quantum-secure simulation argument, with post-quantum preprocessing
+and base OTs. Any one member can abort, so liveness needs identifiable abort with
+eject-and-resample, which is open. Only $p_{\mathrm{comm}}$ improves: the custody
+tree keeps its leakage term. Sizing for $f<1/3$ assumes more than consensus does.
+
+\begin{corollary}[Committee signing is depth-0 custody \status{proved; Lean on VCV-io (\lean{Red.cor\_depth0}, \lean{Red.cor\_depth0\_shamir}): the composition model at depth $0$, with $p_{\mathrm{comm}}=0$ proved from the corruption bound; $\eps_{\mathrm{MPC}}$ and the selective-abort-to-slot step (\texttt{hsel}, \Cref{prop:keybias}) named there; in one theorem, \texttt{hsel} and $\eps_{\mathrm{MPC}}=\eps^{\mathrm{Key}}_{\mathrm{MPC}}+\eps^{\mathrm{Sign}}_{\mathrm{MPC}}+\eps_{\mathrm{share}}$ both derived, the forgery event being the system's own check (\lean{Hsel.cor\_depth0\_full'}): $\eps_{\mathrm{MPC}}$ by sequential composition with one shared key state (\lean{MPC.compose\_shared}) from premise~(a) of \Cref{sec:comp} (the hybrid-model realizations of $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ and the sharing, with simulators that keep the adversary's query budgets) and the realization of $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$, the joint ideal world shown to be the selective-abort hybrid (\lean{Hsel.ideal\_eq\_gameH}), and \texttt{hsel} by \lean{Hsel.hsel\_le}, with the differences of \Cref{prop:keybias}'s label; that ATLAS realizes its functionalities cited, the plugged environments assumed admissible, corruption static only}]\label{cor:depth0}
+Take the architecture of \Cref{thm:comp} with tree depth $0$: no tree, a
+dealerless key per epoch and no handover. Let every committee for each epoch index $e$, recovery
+committees included, be the whole validator set with seats apportioned as in \Cref{lem:seats}, under
+the hypothesis of either of its variants; no committee is then sampled, which is why
+$\eps^{\mathrm{Beacon}}_{\mathrm{MPC}}$ and $p_{\mathrm{comm}}$ drop out below. Then the
+tree and MSIS terms of \eqref{eq:comp} vanish, and the committee term vanishes
+deterministically. The bound becomes
+$\eps_{\mathrm{MPC}}+\eps_{\mathrm{sim}}+Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey\cdot\Adv_{\mathsf{EUF\text{-}CMA}^{+t_0}}$,
+where $Q_K$ is the number of epoch keys, $\Rkey$ is the cap on the key-setup runs each member
+joins per epoch index (per index at most $(1+n_{\mathrm{rec}})\Rkey$ runs can complete), and
+$W_{\mathrm{adm}}$ and $n_{\mathrm{rec}}$ are as in \Cref{prop:keybias} ($n_{\mathrm{rec}}$ an assumption,
+and $W_{\mathrm{adm}}=1$ \status{not built}), under its premises: every run needs all $n$ members;
+only epoch $e$'s committee and at most $n_{\mathrm{rec}}$ recovery committees for $e$ run key setup
+for $e$ \status{not built}; the installed keys' epoch indices lie in a set, fixed in advance, of at most $Q_KW_{\mathrm{adm}}$; and
+every committee for $e$ has an honest member, which \Cref{lem:seats} gives for every committee
+apportioned as above. Here $\eps_{\mathrm{MPC}}=\eps^{\mathrm{Key}}_{\mathrm{MPC}}+\eps^{\mathrm{Sign}}_{\mathrm{MPC}}+\eps_{\mathrm{share}}$
+is the loss of realizing $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ and $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$
+by the committee MPC under premise~(a) of \Cref{sec:comp}: $\pi_{\mathrm{Sign}}$ and $\pi_{\mathrm{share}}$
+realize $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ and the sharing in the
+$\mathcal F^{(\Rkey)}_{\mathrm{Key}}$-hybrid model, reading the key $\mathcal F_{\mathrm{Key}}$ stored,
+with simulators that keep the adversary's query budgets (with no tree, no handover and committees that are not
+sampled, the terms $\eps_{\mathrm{check}}$, $\eps^{\mathrm{Beacon}}_{\mathrm{MPC}}$,
+$\eps^{\mathrm{Redeal}}_{\mathrm{MPC}}$ and $\eps^{\mathrm{Reshare}}_{\mathrm{MPC}}$ of \Cref{sec:comp} do not
+arise). For an ideal
+$\mathcal F_{\mathrm{Key}}$ that never aborts and is run once per epoch index, by that epoch's committee
+only (members do not check this \status{not built}), $(1+n_{\mathrm{rec}})\Rkey$ is replaced
+by the factor $(1-2^{-37.99})^{-1}$ of \Cref{rem:badseeds}, and $W_{\mathrm{adm}}$ remains (last claim of
+\Cref{prop:keybias}). With
+$\eps_{\mathrm{MPC}}$ this is a bound under static corruption only, since the realization of
+\Cref{prop:keybias} is claimed for static corruption; under adaptive corruption it holds in the
+hybrid model only.
+\end{corollary}
+\begin{proof}
+With no tree there is no custody share, so the hybrid $H_1$ of
+\Cref{thm:comp} is empty and $L_T P_{\mathrm{leak}}=0$. With no handover the key check
+of $H_4$ is never run, so no MSIS term arises. Take $C$ to be the final corrupt set, within the stake bound: seats are
+deterministic and \Cref{lem:seats} gives it a corrupt seat minority, so the abort
+event of $H_2$ is empty. Choosing $C$ adaptively gains nothing, because Shamir privacy is
+perfect: the view's probability equals that of the final set's shares, as in $H_3$ of
+\Cref{thm:comp}. $H_3$, $H_5$ and $H_6$ remain. With a fresh key per
+epoch, they apply per key. The guessing step of \Cref{prop:keybias}, over an epoch index and a
+run, costs the factor $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ on the
+remaining $\Adv$ term, under the premises of \Cref{prop:keybias} stated above, and no other term: the challenge's $\rho$ is used for the guessed run and
+ExpandA is not programmed ($\mathsf{Sim}_{\mathrm{batch}}$ programs only $H$). An ideal
+$\mathcal F_{\mathrm{Key}}$ that never aborts and delivers one key per epoch index always delivers a key with $d=0$, while the
+challenge of $\mathsf{EUF\text{-}CMA}^{+t_0}$ is an unconditioned FIPS~204 key, so the
+conditioning costs $(1-2^{-37.99})^{-1}$ in place of the run guess (\Cref{rem:badseeds}); the guess
+of the epoch index, a factor $Q_KW_{\mathrm{adm}}$, remains.
+\end{proof}
+
+Conversely, custody trees of depth $\ge1$ are the generalization that takes
+over once $N$ exceeds what one MPC can host; a replaced validator then changes
+only the $k$ shares of its bottom gadget (\Cref{prop:churn}).
+
+\paragraph{A corrupt seat minority cannot sign.} \Cref{cor:depth0} bounds forgery
+once corrupt seats are a minority. The next theorem states that threshold exactly
+for each committee size, and separates the part that is machine-checked (the key
+at rest) from the part that rests on the MPC (signing).
+
+\begin{theorem}[Minority coalitions cannot sign \status{(a) proved, Lean for every $s\le t$ per coefficient, and for the key vector with independent per-coefficient sharings (\lean{shamir\_privacy\_key}, \lean{key\_view\_indep}; also \lean{Red.perfPriv\_shamirV} on VCV-io), independence from $\bt$ following for fixed $A$; that the MPC's sharing has this distribution ($\eps_{\mathrm{share}}$) on paper; (b) proved, Lean; (c) by reduction, modulo the MPC, Lean on VCV-io (\lean{Red.minority\_c}, \lean{Red.hagree\_unlaunched}) with $\eps_{\mathrm{MPC}}$ and the selective-abort step (\texttt{hsel}) as named hypotheses; in one theorem, \texttt{hsel} and $\eps_{\mathrm{MPC}}$ both derived, as in \Cref{cor:depth0}'s label (\lean{Hsel.minority\_c\_full'}: shared-key composition from premise~(a) of \Cref{sec:comp}, \lean{Hsel.ideal\_eq\_gameH}, \lean{Hsel.hsel\_le}), the event being the system's own check (installed run, message never launched, signature verifies), the paper's ``no honest member entered it'' following from H-agree outside that theorem (\lean{Red.hagree\_unlaunched}); ATLAS's realization cited, static corruption only; the factor $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ as the number of key slots, Adv being the simulated-signing EUF game's advantage; its final arithmetic Lean (\lean{minority\_adv})}]\label{thm:minority}
+Let a committee have $n=2t+1$ seats at distinct nonzero points of $\Zq$
+(so $n<q$). Let every coefficient of the epoch key $(\mathbf s_1,\mathbf s_2)$ be held
+as a degree-$t$ Shamir sharing with its own uniform randomness; in the realization,
+that the MPC's key sharing has this distribution, as seen by the coalition, is
+$\eps_{\mathrm{share}}$, part of $\eps_{\mathrm{MPC}}$ (\Cref{sec:comp}). Let a coalition hold at most $t$ seats.
+\begin{enumerate}
+\item[(a)] \emph{Key at rest.} For a coalition of $s\le t$ seats and each coefficient of the
+key, every value of that coefficient and every vector of the coalition's $s$ shares of it are
+produced by exactly $|\Zq|^{t-s}$ choices of that coefficient's sharing randomness (exactly one at $s=t$; Lean for one coefficient:
+\lean{shamir\_privacy\_minority}, \lean{shamir\_secret\_independent\_minority}, with
+\lean{shamir\_privacy} the case $s=t$). The coalition's
+shares are therefore uniform and independent of $(\mathbf s_1,\mathbf s_2)$, and
+also of the public $\bt$.
+\item[(b)] \emph{Tightness.} Any $t+1$ seats determine the key
+(\lean{share\_unique}). A coalition of $t+1$ seats can sign any message, so $t$
+is exact.
+\item[(c)] \emph{Signing.} Assume the malicious-with-abort protocol (the semi-honest one
+only for a coalition that follows it), an attempt cap $\kappa_{\max}$ per $\mu$ enforced by
+the members, and at most $q_H$ random-oracle queries. Under H-agree, the MPC releases a signature on $\mu$
+only if every member entered $\mu$, and honest members enter only a $\mu$ that
+passed their check. So the coalition cannot make the protocol sign a message no
+honest member entered. A valid signature the coalition outputs on such a message is
+a forgery: its view of every session, its shares included, is simulated from
+$(A,\bt)$ and the released signatures. A coalition that forges with probability
+$\varepsilon$ gives an $\mathsf{EUF\text{-}CMA}^{+t_0}$ adversary with advantage at
+least $(\varepsilon-\eps_{\mathrm{MPC}}-\eps_{\mathrm{sim}})/(W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey)$, where $\Rkey$
+is the cap on the key-setup runs each member joins per epoch index (per index at most
+$(1+n_{\mathrm{rec}})\Rkey$ runs can complete), and $W_{\mathrm{adm}}$ and $n_{\mathrm{rec}}$ are as in
+\Cref{prop:keybias} ($n_{\mathrm{rec}}$ an assumption, $W_{\mathrm{adm}}=1$ \status{not built}), under its
+premises, for each epoch index $e$ among whose keys this key is selected: every run needs all $n$
+members; every committee for $e$ has an honest member (for this committee, by the seat bound); only
+$e$'s committee and at most $n_{\mathrm{rec}}$ recovery committees for $e$ run key setup for $e$
+\status{not built}; and these indices lie in a set, fixed in advance, of at most $W_{\mathrm{adm}}$. For a dealt key, dealt once per epoch index (members do not check this \status{not built}), whose dealer applies the rule of
+\Cref{rem:badseeds}, $(1+n_{\mathrm{rec}})\Rkey$ is replaced by the factor $(1-2^{-37.99})^{-1}$ of that
+remark, and $W_{\mathrm{adm}}$ remains, under the same premise that these indices lie in a set, fixed in
+advance, of at most $W_{\mathrm{adm}}$.
+\end{enumerate}
+For the measured committees, $t=31,47,63,95,127$ at $n=63,95,127,191,255$, and
+$t=723$ at the 1,447 seats of \Cref{lem:sampled} (\lean{minority\_thresholds}).
+\end{theorem}
+
+\begin{proof}
+(a) Fix a coefficient of the key with value $a$ and the coalition's $s\le t$ seats, at
+distinct nonzero points $x_1,\dots,x_s$. First let $s=t$. Adding the point $0$ gives $t+1$ distinct
+points. Two degree-$t$ polynomials with constant term $a$ that agree on the $x_i$
+agree there too, so they are equal. The map from the $t$ random coefficients to
+the $t$ shares is therefore injective, and so bijective on the finite set
+$\Zq^t$. For $s<t$, add $t-s$ further distinct nonzero points, which exist because $n<q$.
+The map to the $s$ shares is the bijection for these $t$ points followed by a projection, so
+it is surjective and each of its fibers has $|\Zq|^{t-s}$ elements. So each share vector has
+exactly $|\Zq|^{t-s}$ preimages, whatever $a$ is. The
+coefficients use independent randomness, so the joint share vector is uniform for
+every key. $A$ is public randomness independent of the sharing, so the shares are
+also independent of $(\mathbf s_1,\mathbf s_2,A)$, and hence of $\bt=A\mathbf s_1+\mathbf s_2$.
+(b) Two degree-$t$ polynomials that agree at $t+1$ distinct points are equal.
+(c) The first claim is H-agree. For the second, replace the protocol by its
+simulator ($\eps_{\mathrm{MPC}}$) and each session's openings by
+\Cref{cor:batch} and \Cref{lem:otheropen} ($\eps_{\mathrm{sim}}$). What remains needs
+only $(A,\bt)$ and the random oracle: after $H_5$, $\mathsf{Sim}$ produces the released
+signatures by programming $H$, so the reduction makes no signing queries. This
+is the step $H_3$, $H_5$, $H_6$ of \Cref{thm:comp} with $H_1$ and $H_2$ empty, as in
+\Cref{cor:depth0}. If the coalition could abort key setup, the reduction plants its
+challenge in one of the at most $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ runs among which the rotation
+to this key selects, guessed uniformly, and loses that factor (\Cref{prop:keybias}, under the
+premises stated in (c)); the challenge
+includes $\rho$ and ExpandA is not programmed, so no other term arises. A dealt key is conditioned on $d=0$ by its dealer, and
+the challenge is not, which costs $(1-2^{-37.99})^{-1}$ in place of $(1+n_{\mathrm{rec}})\Rkey$
+(\Cref{rem:badseeds}); the guess of the epoch index, a factor $W_{\mathrm{adm}}$, remains.
+\end{proof}
+
+The theorem's scope:
+\begin{itemize}
+\item Seats, not validators, are counted. \Cref{lem:seats} and \Cref{lem:sampled}
+give when corrupt stake leaves a corrupt seat minority.
+\item The semi-honest protocol covers only a coalition that follows it.
+Against an active coalition, (c) needs the malicious-with-abort variant. Its
+security with abort is proved per phase in an internal, unreviewed note, for
+single-threaded schedules and the preprocessing the signing program uses, and
+composed across phases through a persisted-state invariant in the same note.
+\item A minority can abort every attempt. That denies a certificate but does not
+forge one.
+\end{itemize}
+
+
+\section{Deaggregation: Committed Votes}\label{sec:deagg}
+
+A threshold ML-DSA signature identifies no signer. Committee signing is designed
+so that the verifier cannot tell it came from a threshold execution. Replacing
+per-validator commits with it therefore deletes the evidence that slashing,
+rewards and forensics read. We restore it with one field.
+
+\paragraph{Which votes.} A chain that already records each committed block's
+commit, the precommits of the deciding round carried in the next block as
+CometBFT's \emph{last commit} is, certifies that commit: for a checkpoint block
+$h$, $V_h$ is the commit for $h$ recorded in block $h+1$. A chain whose live votes
+are aggregated, so that no per-validator vote reaches the chain, needs dedicated
+\emph{checkpoint votes}: at each checkpoint height every validator signs, with its
+own ML-DSA key, a vote on (chain, epoch, height, block hash). Their slashing rule
+is the analogue of Casper FFG's no-double-vote condition~\cite{casperffg}: an
+honest validator never signs two checkpoint votes for different blocks at one
+height. The Lean statements quantify the rule per height.
+
+\begin{remark}[Rounds]\label{rem:rounds}
+CometBFT precommits satisfy that rule only within one round: honest validators
+may precommit different blocks in different rounds of one height. A commit is the
+precommits of a single round, so our accountability statements apply to two
+commits from the same round. A CometBFT precommit signs its round, so a validator's two
+opened votes show whether they share one; the certificate alone does not carry the round
+and cannot tell the cases apart. The Lean statements quantify per height; reading a slot as a
+(height, round) pair for recorded commits is on paper. A recorded commit holds only the precommits of the
+round that decided the block, so votes from other rounds never fall under $R$.
+Two conflicting votes from one validator in one round are caught by CometBFT's
+duplicate-vote evidence, gossiped and submitted on chain independently of the
+certificate. Conflicting precommits from different rounds are not covered by
+that evidence: they need the forensic analysis of Sheng et
+al.~\cite{forensics} (amnesia), which reads prevotes that a recorded commit does not
+retain. Conflicting commits can decide in different rounds, and then an honest validator may be in
+both commits. With recorded commits, C4 therefore yields slashable evidence only for
+same-round forks; dedicated checkpoint votes carry no round, and with them it covers
+every fork.
+\end{remark}
+
+\paragraph{Certificate v2 \status{measured; one host, and two member hosts in \Cref{sec:unproven}}.} The committee signs
+\[
+\textsf{dom}_2\,\|\,|\textit{chain}|\,\|\,\textit{chain}\,\|\,\textit{epoch}\,\|\,\textit{height}\,\|\,\textit{block}\,\|\,\textit{vset}\,\|\,\textit{keyid}\,\|\,R,
+\]
+where $R$ is the root of a fixed-shape Merkle tree over the $N$ positions of the
+epoch's validator set, in canonical order. Leaf $i$ is
+$\Hleaf(i,\textit{vote}_i)$, where $\textit{vote}_i$ is validator $i$'s signed vote, or a fixed \textsf{absent} marker.
+Leaves are unsalted, as implemented (a binary tree, padded to a power of two);
+\Cref{thm:hidden}(b) needs no salt, since a vote leaf's preimage contains a valid vote. The certificate
+is 3,475 bytes with a 16-byte chain identifier ($3{,}459+|\textit{chain}|$ in
+general), 32 more than the same certificate without $R$; the measured runs used a 17-byte
+identifier and produced 3,476 bytes. It is implemented. Committees of four separate member processes on one host, with a
+dealerless key and malicious-with-abort security, have produced and verified it end to
+end at five seats and, in three runs, at 63 (seats 21/14/14/14) \status{measured, one host;
+commit \texttt{60f293c}}. Each run at 63 seats signed two checkpoints and a rotation and
+refused a checkpoint whose votes carried 6 of 9 units of voting power. Peer TLS
+certificates were relayed between the member processes, not pinned.
+
+\paragraph{The vote set is fixed by consensus.} Members must enter the same $\mu$,
+so they must hold the same vote set, although each sees votes arrive in its own
+order. We therefore do not let members choose it.
+\begin{itemize}
+\item \emph{Recorded commit.} The commit for $h$ in block $h+1$ is decided by
+consensus, and it holds more than $2W/3$ by construction, since block $h$ is final
+only with such a commit. Every member reads the same $V_h$ once block $h+1$ is
+final. The chain already stores this commit, so $V_h$ adds no bytes.
+\item \emph{Dedicated votes.} Proposers include checkpoint votes for $h$ in
+blocks, and $V_h$ is the set of those included up to the first height $H\ge h$ at
+which their weight exceeds $2W/3$. $H$ is a function of the finalized chain, so
+every member computes the same $H$ and the same $V_h$ once block $H$ is final;
+waiting for $H$ is waiting for consensus, not a race between members. These votes
+add $N$ signatures per checkpoint, $1/K$ of one per-block commit. On a chain that
+already stores per-validator commits that is about 1\% of the retained bytes C7
+counts at $K=100$; on a chain whose live votes are aggregated it is a real
+addition, about 33\,MB per checkpoint at $N=10^4$.
+\end{itemize}
+In both cases agreement on $\mu$ is inherited from consensus safety and needs no
+separate agreement protocol. Certificates do not reduce the bandwidth or the
+verification of the live vote path; that is the role of aggregation
+(\Cref{sec:cascade}). They reduce what the chain keeps after the retention window.
+
+\paragraph{Honest member check.} Before entering $\mu$ into the MPC, a member
+verifies the vote set $V_h$ it read from the finalized chain:
+\begin{itemize}
+\item every vote is valid;
+\item the voters hold more than $2W/3$;
+\item $R$ is the canonical root of that set.
+\end{itemize}
+The MPC then compares all members' $\mu$ exactly and aborts on any
+difference (\Cref{sec:committee}).
+
+\section{The Certified Checkpoint Theorem}\label{sec:main}
+
+\begin{hyp}[Agreement, H-agree]\label{hyp:agree}
+For each certifying committee, the MPC releases a signature on $\mu$ only if
+every member entered $\mu$. With $V_h$ read from the finalized chain, honest
+members enter the same $\mu$, so the equality check aborts only if a member
+deviates. This holds modulo the MPC's security with abort, and
+only once members run on separate machines and each derives its own input. In
+the configuration of \Cref{sec:speed} one host writes every member's
+input. In the certificate runs of \Cref{sec:deagg} each of four member processes derives
+its own input, still on one host, and a member that derives a different $\mu$ makes every
+try abort. In the on-chain runs of \Cref{sec:unproven} each of four members derives its input
+from its own validator's node, two members on each of two hosts; one member per machine has not
+been run.
+\end{hyp}
+\begin{hyp}[Vote unforgeability, H-vote]\label{hyp:vote}
+A valid checkpoint vote attributed to an honest validator was signed by it. This
+is ML-DSA EUF-CMA for each honest validator key, with a union bound over keys.
+\end{hyp}
+\begin{hyp}[Epoch unforgeability, H-epoch]\label{hyp:epoch}
+A signature that verifies under epoch $e$'s key is on a message that epoch $e$'s
+honest committee released. This is C2, per epoch. For past epochs it requires honest members
+to erase their epoch-$e$ shares, and any custody tree holding them, once the rotation out of $e$
+is final; corruption after the erasure gains nothing.
+\end{hyp}
+
+\begin{theorem}[Certified checkpoint with accountable pruning]\label{thm:main}
+Assume the setting of \Cref{sec:prelim}, certificate v2, a vote set $V_h$ fixed as in
+\Cref{sec:deagg} (a recorded commit or dedicated checkpoint votes), and
+retention of the vote set for $W_{\mathrm{ret}}$ blocks.
+\begin{enumerate}
+\item[C1] \textbf{Verification.} A released certificate verifies under an
+unmodified FIPS~204 verifier, in time and space independent of $N$.
+\status{follows from FIPS~204 correctness and the signing circuit's correctness,
+which is tested, not proved; audit runs are byte-identical.}
+\item[C2] \textbf{Unforgeability.} An adversary outputs a valid certificate for
+a message that no committee was asked to sign (entered by every member, H-agree) with probability at most \eqref{eq:comp} in
+the hybrid model of \Cref{thm:comp} (a realization adds $\eps_{\mathrm{MPC}}$), or the
+depth-0 bound of \Cref{cor:depth0}. Both assume an attempt cap $\kappa_{\max}$ enforced by
+the members and at most $q_H$ random-oracle queries. \eqref{eq:comp} is evaluated at the counts
+of \Cref{def:corr}: at most $F$ and $m$ corrupt \emph{validators} out of $N$ per tree lifetime, a
+hypothesis separate from the stake bound of \Cref{sec:prelim}; $L_C\le(1+n_{\mathrm{rec}})L_E$, with
+$n_{\mathrm{rec}}$ an assumption that nothing enforces \status{not built}; and $\eps_{\mathrm{sim}}$ at
+$A_{\mathrm{all}}\le\kappa_{\max}Q_S$, with $Q_S$ the attempted (committee, $\mu$) pairs. At depth $\ge1$ this needs the corruption
+model of \Cref{def:corr}: corruptions take effect after a latency longer than a
+committee's service, which is two epochs with pipelining. At depth~0 the seat argument
+needs no latency: seats follow stake deterministically (\Cref{lem:seats}), so any
+adaptive corruption within the stake bound leaves a corrupt seat minority under
+\Cref{lem:seats}(2), or under (1) with a minimum-stake rule bounding $|C|$. This
+holds in the hybrid model; a realization must then also be secure against
+adaptive corruption, which we do not claim for the ATLAS-based MPC. When the committee
+sets up the key with security with abort, realizing $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$ of
+\Cref{prop:keybias}, under its premises (an honest member in every committee for an epoch index
+$e$, every run needing all $n$ members, only $e$'s committee and at most $n_{\mathrm{rec}}$ recovery
+committees for $e$ running key setup for $e$, the installed keys' indices in a set, fixed in
+advance, of at most $Q_KW_{\mathrm{adm}}$), the factor $Q_K$ of the MSIS and ML-DSA terms of
+\eqref{eq:comp} becomes $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$, as the bound of
+\Cref{cor:depth0} already carries the factor; with an ideal $\mathcal F_{\mathrm{Key}}$ run once per epoch index, by that epoch's committee only
+(members do not check this \status{not built}), it becomes
+$Q_KW_{\mathrm{adm}}$ (last claim of \Cref{prop:keybias}). $W_{\mathrm{adm}}=1$, a rule enforcing $n_{\mathrm{rec}}$
+and a check that only $e$'s committees run key setup for $e$ are
+\status{not built}. \status{proved in a
+hybrid model (\Cref{thm:comp}, \Cref{prop:keybias}), classical ROM, base
+$\mathsf{EUF\text{-}CMA}^{+t_0}$; the realizations of the functionalities are
+open.}
+\item[C3] \textbf{Certification soundness.} Under H-agree, which the malicious-with-abort MPC
+gives, modulo $\eps_{\mathrm{MPC}}$, a committee
+with at most $t$ of $2t+1$ seats corrupt (and so with an honest member; the protocol's security with
+abort is proved per phase and composed across phases, in an internal, unreviewed note), every released
+checkpoint satisfies each honest member's check. \status{proved, Lean \lean{certified\_implies\_checked}}
+\item[C4] \textbf{Accountable safety.} Under H-agree and H-vote, suppose two
+committees for the same validator set, each with at most $t$ of $2t+1$ seats corrupt, release
+certificates for different blocks at one height. Then every validator in the
+intersection of the two vote sets signed both, and the corrupt set holds more
+than $W/3$. With recorded commits as vote sets this holds only when the two commits
+come from one round, which the opened votes show; across rounds it gives nothing, so
+accountable safety for every fork needs dedicated checkpoint votes (\Cref{rem:rounds}). \status{proved, Lean, both conclusions \lean{released\_accountable\_safety\_full}, per height; for recorded commits, the slot as a (height, round) pair is on paper} The
+evidence is the pair of signed votes, available while retained. Corollary: if
+$3\,\wt(C)\le W$, no such pair exists (\lean{no\_conflicting\_certificates}).
+\item[C5] \textbf{Deaggregation.} Under a released checkpoint, any opening of any
+position $i$ of the validator set with the canonical shape returns what the honest
+member committed there (validator $i$'s vote or the \textsf{absent} marker), or
+it exhibits a collision of $\Hleaf$ or $\Hnode$. An opening costs
+$\lceil\log_k N\rceil$ node evaluations and $(k-1)\lceil\log_k N\rceil$ digests.
+\status{proved, Lean \lean{certificate\_deaggregation}, and under release through C3 \lean{released\_deaggregation}; the opening cost is derived, with only the per-level sibling count Lean (\lean{opening\_siblings})}
+\item[C6] \textbf{Light client.} Under H-epoch for every epoch it passes through,
+plus domain separation between rotation and checkpoint messages and H-rot (each honest
+member of epoch $e$'s committee enters a rotation only to the key that $e+1$'s committee
+adopted from key setup, delivered to it authenticated, e.g.\ as $\mathcal F_{\mathrm{Key}}$'s output
+or attested by more than $t$ of $e+1$'s seats; that key is the honest key of $e+1$, and how
+members obtain it is not specified here), a light client
+that starts at the genesis key and follows rotations always holds the honest key
+of its epoch. Every certificate it accepts was released by that epoch's
+committee. \status{proved, Lean \lean{genesis\_tracks},
+\lean{accepted\_checkpoint\_released}, \lean{hrot\_of\_domain\_sep}; the Lean statements assume
+H-epoch for all epochs, not only those passed through, and H-rot as the hypothesis \texttt{hrel}, with the honest keys an arbitrary function}
+\item[C7] \textbf{Storage.} Permanent consensus-signature bytes per block are
+$3{,}475/K+5{,}358/E$, against $sN(3{,}309+40)$ for commits, where $s\in(0,1]$ is the
+fraction of validators whose signatures a commit carries. For $E=600$, the
+ratio is at least $10$ for every $K\ge1$ once $N\ge11$ with all validators
+signing, or $N\ge16$ with two thirds signing. Retention adds $sN(3{,}349)$ bytes
+per block for $W_{\mathrm{ret}}$ blocks. \status{proved, Lean
+\lean{tenfold\_all\_signing}, \lean{tenfold\_two\_thirds}}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+C1: the committee computes FIPS~204 signing exactly in distribution, so a
+released signature is a FIPS~204 signature on $\mu$. Verification is
+\textsf{ML-DSA.Verify}, whose cost does not depend on $N$.
+
+C2 is \Cref{thm:comp} with \Cref{prop:keybias}, specialized by \Cref{cor:depth0} when depth is $0$. The certificate message is just another
+signed message.
+
+C3: let $j$ be the honest member. H-agree makes every member's input equal to
+the released $\mu$, so $\mu$ equals $j$'s input, which $j$ checked.
+
+C4: by C3, each released checkpoint has a vote set of weight more than $2W/3$
+inside $U$, with valid votes on (height, block). Two such sets have weight
+$\wt(A)+\wt(B)>4W/3$, while $\wt(A\cup B)\le W$. So
+$\wt(A\cap B)=\wt(A)+\wt(B)-\wt(A\cup B)>W/3$. A validator outside $C$ in
+$A\cap B$ would, by H-vote, have signed votes for two blocks at one height,
+which honest validators do not do. So $A\cap B\subseteq C$.
+
+C5: the honest member's check gives, for every position of $U$, an opening of its
+committed content with the canonical shape under $R$. \Cref{thm:tower} applied to that opening and the
+presented one gives the claim. The cost is the shape's length and its sibling
+counts.
+
+C6: induct on the update sequence. A rotation accepted in a tracked state
+verifies under the honest key of epoch $e$. By H-epoch it was released by that
+committee. By H-agree and H-rot, that committee releases only the rotation to the honest key of $e+1$, and domain
+separation makes a checkpoint signature not parse as a rotation. So the new key
+is the honest key of $e+1$.
+
+C7: permanent bytes are one certificate per $K$ blocks and one rotation per $E$
+blocks. Commit bytes are the stated product. The inequalities are linear in $N$
+and $1/K$, and the Lean proofs discharge them.
+\end{proof}
+
+\paragraph{Which vote layer.} \Cref{thm:main} assumes per-validator ML-DSA votes,
+a recorded commit or dedicated checkpoint votes, committed under $R$. If live
+votes are instead carried by multi-hop Lemur+ aggregates (\Cref{sec:cascade}),
+dedicated checkpoint votes keep per-validator accountability at $N$ signatures
+per checkpoint. Using the aggregate's signer bitmap instead would rest
+accountability on the multi-signature's rogue-key unforgeability, not on Merkle
+openings; C4 and C5 would then need restating, and we do not state that variant.
+
+\paragraph{Not covered.}
+\begin{itemize}
+\item \emph{Liveness.} Corrupt dealers can make handovers fail, and attributing a
+failed key check to its dealers is open; a committee crash stalls a rotation-only
+chain (\Cref{sec:lifecycle}).
+\item \emph{Custody handover leak.} \Cref{thm:comp} assumes an idealized
+$\mathcal F_{\mathrm{Reshare}}$ whose key check reveals nothing about the placement. A tree reshare
+that reconstructs through path Lagrange coefficients and opens $r$ in full reveals a corrupt
+leaf's path coefficient at depth $\ge2$, at the cost of an aborted handover per probe. The tree
+handover of \Cref{par:custodyruns} has this leak, and more: its dealers learn their path
+coefficients and the dealer set is revealed. The flat handover does not. A tree realization that
+leaks no more than the gadget partition is open.
+\item \emph{Long-range forks.} A light client starting at genesis is safe only if old
+epoch keys were erased (H-epoch); otherwise it needs a recent trusted checkpoint. Two signed
+rotations for one epoch are evidence, but a client shown only one cannot detect the fork.
+\item \emph{Committees outside their trust model.} When the event bounded by
+$p_{\mathrm{comm}}$ occurs, C3--C5 can fail: such a committee can sign any $R$,
+and $\sigma$ names no one. Its probability is inside C2's bound.
+\item \emph{Data availability.} C4 and C5 identify culprits only while the vote
+set is retained and served. Because $V_h$ is carried in blocks, it is as
+available as the chain's own blocks during $W_{\mathrm{ret}}$; a certificate whose
+$R$ is not the root of an included set can be released only by a committee
+outside its trust model, an event inside C2's bound. After $W_{\mathrm{ret}}$, safety still implies that
+more than $W/3$ equivocated, but they can no longer be named.
+\item \emph{Across validator sets.} C4 holds within one $U$. Across epochs it
+needs the rotation chain (C6) and $W_{\mathrm{ret}}$ at least the unbonding
+period.
+\item \emph{Quantum adversaries.} C2 is classical ROM only; \Cref{thm:qrej} makes its rejected-attempt step QROM-valid, not the rest of the composition. C3--C7 are
+deterministic or rest on H-vote and H-epoch, whose QROM status is that of
+ML-DSA itself.
+\item \emph{Classical finality.} Over a chain whose votes are classical, such as
+a CometBFT chain that keeps ed25519 votes and adds ML-DSA checkpoint
+certificates, H-vote holds only against classical adversaries at signing time.
+\end{itemize}
+
+\paragraph{Kill criteria.} The theorem fails as a deployment claim in any of
+these cases:
+\begin{itemize}
+\item for an epoch of $E$ blocks, the malicious committee MPC over a network fails, in more than
+5\% of epochs, to complete within the epoch the epoch's checkpoint certificate, its rotation and,
+at depth~0, its key setup, at the needed seat count (\Cref{sec:speed}). Measured: checkpoints only,
+under one key, at 60 seats on two member hosts with epochs of 2 and 2.8\,h, 0 of 36 epochs missed (95\% upper bound 9.6\%, so 36 epochs cannot confirm the 5\% threshold)
+(\Cref{sec:unproven}); not met on chain at $E=600$ (one hour), where one signature's on-chain p95 exceeds the
+hour because of window scheduling, although back-to-back signing at 63 seats had a p95 of
+3{,}022\,s, and a scheduling model derives a p95 of 3{,}337\,s for one checkpoint if no window is lost to
+an absent member (5{,}087\,s at the lower end of its interval; \Cref{par:cadence}); rotation and per-epoch key setup over a network, and 255 and 1{,}447 seats, untested;
+\item retained vote sets are unavailable to a sampler of \Cref{sec:das} with probability above
+$2^{-40}$ at any time within $W_{\mathrm{ret}}$;
+\item for $N$ beyond one MPC, no realization of the re-deal that $\mathcal F_{\mathrm{Redeal}}$
+models, which must deliver shares to secret positions, completes within one epoch at a traffic
+per validator fixed before the test.
+\end{itemize}
+
+\subsection{What a certificate attests, and what it hides}\label{sec:hidden}
+
+A certificate is $(\mu,\sigma)$, with $\sigma$ a single signature under the epoch
+key, so it names no validator. Hiding the quorum from the public while keeping it
+traceable is the idea of Boneh and Komlo's TAPS~\cite{bonehkomlo22}. TAPS proves
+the quorum with a zero-knowledge argument, and only a tracing-key holder can trace.
+Here a standard FIPS~204 signature attests the quorum, and anyone holding the votes
+can trace. Attestation is not a shortcut we could avoid. Hanzlik, Loss and Renawi
+prove that a multi-signature certifying only how many distinct signers took part,
+in $\mathrm{poly}(\lambda)+\log N$ bits, is impossible under standard
+assumptions~\cite[Thm.~3]{hlr26}. Their construction needs signers held to one
+signature per epoch by trusted hardware or one-shot signatures. Our certificate is
+constant-size only because the committee, with an honest seat majority, vouches for the
+quorum, while the per-validator votes stay off the certificate under $R$. A committee
+with a corrupt seat majority could attest any quorum, an event inside C2's bound. We now state what a verifier holding only the
+certificate learns about who voted. The quorum is \emph{attested} by the
+committee, not proved to the verifier: the verifier checks $\sigma$ and nothing
+else, and the guarantee holds inside C2's bound, that is, when the releasing
+committee keeps an honest seat majority.
+
+\begin{theorem}[Hidden distinct quorum \status{(a) proved, Lean from verification, with H-epoch, H-agree and an honest member premised for every epoch; (b) proved, ROM; Lean with the games, on VCV-io (\lean{HChain.thm\_hidden\_b}; with independent per-validator keys, \lean{HChain.thm\_hidden\_b\_prod}): the chain $G_0\to G_1\to G_2$, $G_2$ independent of $\beta$, and the EUF-CMA reductions $\mathcal B_v$, with $Q_0,Q_1$ fixed in advance, one certificate, and the tree hash domain-separated}]\label{thm:hidden}
+Assume H-agree and H-epoch, and let $(\mu,\sigma)$ verify under epoch $e$'s key,
+with $\mu$ naming height $h$, block $B$ and root $R$. For (a), let epoch $e$'s committee have at
+most $t$ of its $2t+1$ seats corrupt, so that it has an honest member.
+\begin{enumerate}
+\item[(a)] \emph{A distinct quorum signed.} There is a set $Q\subseteq U$ of
+distinct validators with $\wt(Q)>2W/3$, each with a valid vote on $(h,B)$. If
+every weight is at most $w_{\max}$, then $|Q|>2W/(3w_{\max})$; with unit weights,
+$|Q|>2N/3$ (\lean{verified\_quorum}, \lean{verified\_quorum\_unit}; from a released checkpoint, \lean{released\_quorum}, \lean{quorum\_card}). A validator that
+appears more than once counts once (\lean{wt\_toFinset\_le}).
+\item[(b)] \emph{Which validators is hidden.} Model $H$ as a random oracle with
+256-bit outputs. A verifier picks two quorums $Q_0,Q_1$ of honest validators for $(h,B)$, may obtain
+signatures from every validator on any message that is not a vote on $(h,B)$,
+receives the certificate for $Q_\beta$, outputs a guess $\beta'$, and makes $q_H$ oracle queries;
+$q_H$ also counts the $H$ evaluations of the signing oracles it uses, unless the tree's hash
+is domain-separated from ML-DSA's. It holds
+no vote on $(h,B)$, receives no opening under $R$ and samples no share of the
+vote set. Its advantage $|\Pr[\beta'=\beta]-\tfrac12|$ is at most
+\[
+\sum_{v\in Q_0\cup Q_1}\Adv^{\mathsf{EUF\text{-}CMA}}_{v}+(q_H+4N)^2\,2^{-256}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By H-epoch, $\mu$ was released by epoch $e$'s committee, and that committee
+has an honest member. By C3, $\mu$ satisfies that member's check, which gives
+$Q$. $Q$ is a set, so its weight counts each validator once, and
+$\wt(Q)\le|Q|\,w_{\max}$ gives the count.
+
+(b) Let $G_0$ be the game above. Let $G_1$ be $G_0$ except that the digest of each vote leaf
+$i$ is sampled uniformly and independently instead of computed as $\Hleaf(i,\textit{vote}_i)$, and
+$\Hleaf$ is programmed to that digest at a query $(i,x)$ only when $x$ is a valid vote on $(h,B)$
+by leaf $i$'s validator; the challenger recognizes such a query by verifying $x$, so $G_1$ needs no
+vote. Let $G_2$ be $G_1$ with $R$ replaced by a uniform string and with no programming: $\Hleaf$
+is answered lazily everywhere. Let $\mathsf{bad}$ be the event that
+some oracle query contains a valid vote on $(h,B)$ by some $v\in Q_0\cup Q_1$; it is a function of
+the query log, so it is defined the same way in $G_0$, $G_1$ and $G_2$. A vote leaf's preimage
+contains such a vote, so until $\mathsf{bad}$ its digest in $G_0$ is an unqueried oracle value,
+uniform and independent of the view, and $G_0$ and $G_1$ are identical until $\mathsf{bad}$. In
+$G_2$, $\mu$ is the same for $\beta=0,1$ apart from $R$, which
+is independent of $\beta$, $\sigma$ depends only on $\mu$ and the committee key, and the oracle
+is a plain random oracle. So the advantage in $G_2$ is $0$. In $G_1$, absent leaves are public, so subtrees holding only
+absent leaves are computable by anyone. Every other node lies above at least one
+vote leaf, whose digest is uniform. A node's digest is uniform to the verifier unless
+it queried that node's preimage. Going up the tree, the verifier can query the
+preimage of $R$ only if one of the following holds:
+\begin{itemize}
+\item it queried a vote leaf's preimage, which contains a valid vote on $(h,B)$ by some
+$v\in Q_0\cup Q_1$, that is, $\mathsf{bad}$;
+\item it guessed a digest it had not queried;
+\item it found a collision.
+\end{itemize}
+Until one of these happens, $G_1$ and $G_2$ are identical. The last two have
+probability at most $(q_H+4N)^2\,2^{-256}$, over the $q_H$ queries and the at most $4N$ digests of
+the padded tree the challenger computes. The three events are defined the same way in $G_0$,
+$G_1$ and $G_2$, and $G_0$ and $G_2$ are identical until one of them occurs, so the advantage in
+$G_0$ is at most their probability, and since $G_0$ and $G_1$ are identical until $\mathsf{bad}$
+it suffices to bound them in $G_1$. For $\mathsf{bad}$, a reduction $\mathcal B_v$ for each
+$v\in Q_0\cup Q_1$ runs $G_1$, which needs no vote at all. It answers the
+verifier's signature requests with its own signing oracle and the other keys,
+and scans the query log for a valid vote of $v$ on $(h,B)$. That vote is a
+forgery, because $\mathcal B_v$ never asked $v$'s signing oracle for any vote on $(h,B)$.
+\end{proof}
+
+When (b)'s hypotheses fail, the voters can be learned:
+\begin{itemize}
+\item \emph{Recorded commits.} Under configuration~A the commit, with its
+per-validator flags, is in block $h+1$, so anyone who reads the chain during
+$W_{\mathrm{ret}}$ learns the signers.
+\item \emph{Gossip.} Validators and gossip peers hold the votes.
+\item \emph{Sampling.} A sampler of \Cref{sec:das} reads systematic shares, which are
+raw vote bytes or the \textsf{absent} marker. Each sample shows whether the
+sampled positions voted.
+\item \emph{Evidence.} An opening for C4 or C5 reveals the opened position.
+\end{itemize}
+So hiding holds for a verifier that has the certificate and nothing else, which in
+practice is a light client after the retention window, and not against anyone who
+kept the votes. Hiding and accountability pull in opposite directions: the
+retained, sampleable vote set that gives C4, C5 and \Cref{thm:das} is exactly what
+reveals the signers. A zero-knowledge proof over the vote set
+(\Cref{sec:proofagg}) would make (a) proof-carrying while keeping (b). We do not
+analyse it.
+
+\section{Key Lifecycle: Rotation with Per-Epoch Custody}\label{sec:lifecycle}
+
+A threshold key can live in two ways.
+\begin{itemize}
+\item \emph{Rotation.} Each epoch's committee generates a fresh key dealerlessly
+and signs the next epoch's key into a rotation. A light client follows the
+rotations (C6), and a compromised key is bounded to its epoch. But a committee
+that crashes before rotating loses the key, and the chain stalls.
+\item \emph{Custody.} One long-term key is held in a custody tree and dealt to
+each epoch's committee (\Cref{sec:custody}). A light client needs only the genesis
+key, and a crashed committee is replaced from the tree. But a compromise is
+permanent, and the placement must stay hidden for the whole tree lifetime.
+\end{itemize}
+
+\paragraph{Rotation with per-epoch custody \status{derived}.} We use both. Each
+epoch's committee generates its key dealerlessly. It signs the rotation, and
+before erasing its shares it deals them into a custody tree whose lifetime is that
+epoch alone. If the committee crashes before rotating, a recovery committee
+re-adopts the epoch key from the tree through the checked handover of
+\Cref{prop:keycheck}, and signing resumes. A crash no longer stalls the chain, a
+compromise stays bounded to its epoch, and each tree is exposed for one key's
+lifetime, so $L_T=Q_K=L_E$ in \eqref{eq:comp}, and $L_C$ counts each epoch's committee
+and its recovery committees. A recovery committee's members start fresh attempt budgets,
+so $Q_S$ counts (committee, $\mu$) pairs (\Cref{thm:comp}), and fresh key-setup ledgers, which is
+where the factor $1+n_{\mathrm{rec}}$ of \Cref{prop:keybias} comes from. The cost is one re-deal per epoch, which
+we do not estimate here. A compromised epoch key can still sign a conflicting
+rotation. Two signed rotations for one epoch are, however, self-certifying
+evidence that the committee left its trust model.
+
+\section{Speed: Checkpoints, Not Blocks}\label{sec:speed}
+
+With the coordinator binding on, the committee needs $2{,}822$ rounds per malicious-with-abort attempt at $n=63$ and
+$3{,}780$ at $n=255$, at 72--81\,MB per party per attempt (\Cref{tab:night})
+\status{measured, one host}.
+
+\paragraph{Desktop measurements \status{measured, one host}.} \Cref{tab:night}
+comes from one night on one host: a 64-thread Threadripper
+PRO 5975WX with 169\,GB of RAM under WSL2, all parties on loopback TCP, MP-SPDZ
+\texttt{6a2256e} with a one-line GCC fix. Each size and protocol ran three times
+in audit mode, which fixes the masks so that the signature can be compared with
+FIPS~204. Audit mode lies outside the configuration the security argument
+covers, so these are cost measurements; the real configuration, random mode, ran
+only at $n=63$. The results:
+\begin{itemize}
+\item \emph{Correctness.} All 34 runs verify under RustCrypto and a Python
+reference, every audit run is byte-identical to two reference signers, and a
+signature with one bit flipped is rejected.
+\item \emph{The binding costs a constant.} Against the same implementation
+without the coordinator binding, rounds rise by 10 (semi-honest) and 20 (malicious-with-abort) at every $n$, and
+traffic by 0.04--0.16\,MB. Phase~b, which holds the binding, takes 178 and 270
+rounds at every $n$.
+\item \emph{Growth sits in phase~a.} Phase~a grows by 3.0 rounds per member
+(semi-honest) and 5.0 (malicious-with-abort), linearly to within one round over
+$n=63$--255, while phase~b is constant. This is a property of this
+implementation, not a protocol bound. Traffic per party grows by 3\% and 12\% over the same range.
+\item \emph{Repeats.} Rounds and traffic were identical across repeats, except
+the first semi-honest run at $n=191$, whose phase~b took 185 rounds and 1.8\,MB
+more; we cannot explain it. Wall time per attempt stayed within 5\% of the
+median, except 11\% at $n=63$ semi-honest.
+\item \emph{Random mode matches audit mode.} At $n=63$, an attempt with real
+rejection costs 0.95--1.02 times an audit attempt, so time per signature is
+attempts times time per attempt. A rejected attempt saves 4 or 8 rounds of
+phase~b. Six signatures took 16 attempts. At the pooled rate $p=\AccMeas$ of
+\Cref{prop:deadline}, six or more accepts in 16 attempts has probability 0.040;
+these 16 attempts are part of that pool.
+\item \emph{Failures at $n=255$ semi-honest.} One of 8 tries succeeded; malicious-with-abort ran 3 of 3 at the same size. The seven failures are not crashes of the protocol logic and none produced a wrong signature. What the logs show:
+\begin{itemize}
+\item every failure is in phase~a of the first attempt, in two groups: five at 2:48--2:57 into phase~a and two at 9:47--10:21, the latter near the end of phase~a (573\,s in the successful try);
+\item every party reports a broken connection (\texttt{stream truncated} on the TLS stream, or \texttt{Broken pipe}) naming one of several peers, and then exits with code~1; no party was killed by a signal or by the out-of-memory killer, apart from 80 that the runner stopped in one try;
+\item resources had headroom: about 49\,GB of memory in use out of 169\,GB, and threads and file descriptors far below their limits.
+\end{itemize}
+A truncated TLS stream is what a party sees when a peer's process exits without closing the session. So the logs record a cascade: one party leaves, its peers fail on reading from it, and so on until every party has failed. The root event was in the stderr of the first party to fail, which the runner did not keep. What separates the failing configuration from the passing one is pace, not size. Both use the same all-to-all set of TLS connections at $n=255$, but semi-honest moves $23$\,MB/s across the host at $3.9$ rounds/s, while malicious-with-abort, slowed by its checks, moves $3.8$\,MB/s at $0.7$ rounds/s. Our leading hypothesis is therefore a socket-level failure under load, such as kernel TCP memory pressure or a send timeout in a thread starved of CPU, with 255 processes and about 260{,}000 threads on 64 hardware threads. This is \emph{not established}. A rerun that keeps every party's stderr, the kernel log and the socket statistics, and varies the TCP buffer limits and MP-SPDZ's batch size, would settle it. Until then the semi-honest $n=255$ row rests on one run.
+\item \emph{One round costs about one delay.} A probe added one-way delay with
+\texttt{netem} on loopback, at $n=3$ and $15$, on a toy multiplication chain. At
+50\,ms a round cost $\RoundCostLo$--$\RoundCostHi\,\delta$ in all four
+configurations. At 10 and 25\,ms it cost 1.01--1.38$\,\delta$, except one noisy
+configuration (malicious-with-abort at $n=15$: $1.91\,\delta$ and $0.68\,\delta$).
+The full signing protocol costs more per round: $\RehRoundCostLo$--$\RehRoundCostHi\,\delta$ end to end
+(\Cref{sec:rehearsal}).
+\end{itemize}
+
+\begin{table}[t]\centering\small
+\caption{Committee signing per attempt, coordinator binding on, one 64-thread host (commit \texttt{9807a26}), loopback, audit mode; median of three runs (one at $n=255$ semi-honest). SH: semi-honest; MA: malicious-with-abort. Phase~a carries the growth in $n$. Key shares came from a trusted dealer; by \Cref{lem:keypath} the signing costs also hold after a handover. The dealerless path cannot run audit mode; its random-mode costs are those of dealt random-mode runs, measured only at $n=63$ \status{measured, one host}.}\label{tab:night}
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$n$ & SH rounds & MA rounds & MA phase a & MA phase b & MA MB/party\\\midrule
+63 & 2{,}518 & 2{,}822 & 2{,}552 & 270 & 72.35\\
+95 & 2{,}614 & 2{,}982 & 2{,}712 & 270 & 73.64\\
+127 & 2{,}710 & 3{,}142 & 2{,}872 & 270 & 74.93\\
+191 & 2{,}902 & 3{,}462 & 3{,}192 & 270 & 77.90\\
+255 & 3{,}092 & 3{,}780 & 3{,}510 & 270 & 81.17\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Time per signature.} We charge one delay $\delta$ per round. That is a
+lower bound on any network whose one-way delay is at least $\delta$. The end-to-end
+rehearsal of \Cref{sec:rehearsal} measured $\RehRoundCostLo$--$\RehRoundCostHi\,\delta$ per round, so
+expected times are about $1.4\times$ those of \Cref{tab:speed}. With $S$ parallel attempts and measured acceptance
+$p=\AccMeas$ (\Cref{prop:deadline}), the expected number of iterations is $1/(1-(1-p)^S)$. This gives the
+estimates of \Cref{tab:speed}. For any fixed message, in the ROM, the number of
+attempts exceeds $i$ with probability at most $\beta^i+2^{-H_\infty}/(1-\beta)^3$
+over the oracle, for $\beta$ an upper bound on the rejection
+probability~\cite[Thm.~4]{devevey23}. For ML-DSA $\beta$ is heuristic, and against
+adversarially chosen messages the cap $\kappa_{\max}$ of \Cref{sec:rej} bounds the
+worst case outright. The $S=1$ rows are \status{derived from measured
+rounds}. The $S=8$ rows are \status{projected}: they assume eight batched attempts
+cost the rounds of one. Batched signing has run at $S=4$ with the coordinator binding in the
+networked runs of \Cref{sec:unproven}, at $S=4$ and $n=3$ outside audit mode in the binding's
+tampering tests, and at $S=2$ in audit mode; it has not run at $S=8$. At $n=255$, $S=8$ and $\delta=50$\,ms, a signature takes at least
+$\SpeedSecFifty$\,s (about $\SpeedSecFiftyReh$\,s at the rehearsal's $\RehRoundCostHi\,\delta$ per round), or at least $\SpeedSecTen$\,s at $\delta=10$\,ms. It also costs about
+$\SpeedMB$\,MB per party, or $\SpeedMbit$\,Mbit/s averaged over ten minutes (byte arithmetic, not a cadence claim).
+
+Per-block signing at six seconds is out of reach: even the fastest configuration of
+\Cref{tab:speed} ($n=63$, $S=8$, $\delta=10$\,ms), whose $S=8$ rounds are projected
+optimistically, is about $\SpeedBestFactor\times$ too
+slow before any computation time, and $\SpeedFiftyFactors\times$ at
+$\delta=50$\,ms. That negative result needs no network run: on any network whose one-way delay is at least $\delta$, rounds times $\delta$ is a lower bound. The converse does not hold. Whether checkpoints every five to ten minutes, or once per epoch, are feasible is \emph{not established}: the estimates above omit computation, which grows with $n$ on one host, and the single-host runs used loopback. Networked runs (\Cref{sec:unproven}) signed back to back at 15 and 63 seats with a p95 of 947 and 3{,}022\,s per certificate, and on chain at 60 seats with a p95 above one hour, set by window scheduling; no cadence faster than one certificate per epoch is claimed.
+
+\paragraph{End-to-end rehearsal \status{measured}.}\label{sec:rehearsal} The estimates above
+combine parts that were measured separately. To check how they combine, we ran the whole
+member-served protocol on one machine, a 16\,GB Mac. The run used dealerless key generation,
+certificate v2 messages and malicious-with-abort, with $n=15$ parties held by four members
+(5, 4, 3 and 3 seats), and each member checked finality itself. Each run requested 24
+consecutive checkpoint certificates.
+\begin{itemize}
+\item \emph{No added delay.} All 24 certificates were signed and verified in order, at 49.8\,s per attempt with $S=1$.
+\item \emph{50\,ms one-way delay on every loopback link.} All 24 were again signed and verified in order. The median was $\RehPFifty$\,s per certificate and the 95th percentile $\RehPNinetyFive$\,s.
+\item \emph{Cost per round.} The delay added $\RehExtraSec$\,s per attempt over $\RehRounds$ rounds, counted from the runs' own logs. That is $\RehRoundCostLo$--$\RehRoundCostHi\,\delta$ per round, against the $1\,\delta$ charged in \Cref{tab:speed}. The excess includes any per-attempt setup whose cost grows with delay.
+\item \emph{Acceptance.} $\RehAccCount$ attempts were accepted ($\RehAcc$), which is consistent with $\AccMeas$. We keep $\AccMeas$, the larger sample and the more conservative value.
+\item \emph{Four parallel attempts.} A run with $S=4$ at 50\,ms halved the median to $\RehSFourPFifty$\,s (95th percentile $\RehSFourPNinetyFive$\,s). It cost $\RehSFourBatchSec$\,s per batch, about $2\,\delta$ per round. The machine was swapping (compiling the $S=4$ program peaks at about 35\,GB), so we do not use that run for the round cost.
+\end{itemize}
+These runs show the protocol completing consecutive certificates under delay. They used one host, emulated delay, and no jitter or loss, so they set no cadence.
+
+\paragraph{Networked runs \status{measured, two member hosts}.} Committees have since run over a real
+network, on two member hosts 49.7\,ms apart one way, at 15 and 63 seats over supplied vote sets and at
+60 seats on a live four-validator chain. \Cref{sec:unproven} gives the runs (\Cref{tab:networked}) and
+what they leave open; on chain the 95th-percentile latency exceeded one hour, so they set no hourly cadence either.
+
+\paragraph{Precomputing masks \status{derived}.} Phase~a's mask work does not
+depend on the message. Sampling $\mathbf y$, computing $w=A\mathbf y$ and
+$w_1=\mathrm{HighBits}(w)$, and converting $w_1$ to binary shares can run before the
+message is known, in batches during idle time, provided each precomputed mask is
+used once, as the one-shot flag of \Cref{sec:committee} already enforces. Only the
+hash of $\mu\,\|\,\mathrm{w1Encode}(w_1)$ and phase~b remain online. The sponge needs
+$\PreSponge$ rounds of AND-depth, seven permutations of 24 rounds absorbed in
+sequence, and phase~b 270 measured rounds. So an attempt needs at least
+$\PreRounds$ online rounds: $\PreAttSec$\,s at $\delta=50$\,ms, or about
+$\PreSigSec$\,s per signature with $S=8$ ($\PreSigSecTen$\,s at 10\,ms). This is a
+lower bound from round counts; how phase~a's rounds split between mask work and
+hashing has not been measured. Rejection stays inside the MPC. Moving it offline, as
+TALUS does with boundary-clearing nonces~\cite{talus}, removes the
+$\mathbf s_2$-dependent check. Niot's attacks on an earlier version recover the key,
+in part because that removal leaks a noisy linear equation in $\mathbf s_2$ per
+signature~\cite{niot26}. The revised TALUS makes preprocessing single-use and
+quorum-bound, caps the signatures per key with mandatory rotation, and proves that
+any FIPS~204-exact threshold scheme revealing a summed nonce allows key recovery
+after about $2^{30}$ signatures (\Cref{sec:open}). Our committee samples $\mathbf y$
+uniformly inside the MPC and never opens it. Aborts consume precomputed masks, and a
+corrupt member can force aborts; but security with abort already lets it stop every
+attempt, so precomputation adds no denial of service the protocol did not have.
+Liveness under aborts needs identifiable abort, which is open.
+
+\paragraph{At 1,447 seats \status{projected}.} The sampled-committee route of
+\Cref{lem:sampled} needs 1,447 seats for $2^{-128}$ per committee, a term that
+\eqref{eq:comp} multiplies by the number of committees sampled, $L_C$; that is 5.7 times the largest
+measured committee.
+Extending the linear fit gives about $\ProjRounds$ rounds per attempt. With $S=8$
+a signature would then take about $\ProjSecFifty$\,s at $\delta=50$\,ms
+($\ProjSecFiftyHi$\,s at $\RoundCostHi\,\delta$ per round, $\ProjSecFiftyReh$\,s at the rehearsal's $\RehRoundCostHi\,\delta$) and $\ProjSecTen$\,s at
+10\,ms, with $\ProjMB$\,MB per party, or $\ProjMbit$\,Mbit/s at $K=100$. So ten-minute checkpoints are infeasible at 50\,ms, by the lower bound alone. These figures are communication alone, computation at this size is unmeasured, and networked runs reached only 63 seats, so we claim no cadence at 1,447 seats or at any other size; it must be set from networked measurements. A missed checkpoint is not lost: the
+next certificate covers a later block, and the chain keeps the uncertified
+commits until one does. Slow or aborted signing therefore lengthens checkpoint
+latency and the retention of uncertified commits, not safety. Permanent storage
+does not grow: the certificate term of C7's permanent bytes falls as $1/K$, so a
+longer cadence only shrinks it \status{derived}. The stake-apportioned route
+of \Cref{lem:seats} stays within the measured seat counts.
+
+\begin{table}[t]\centering\small
+\caption{Estimates of time per signature (rounds $\times$ one-way delay $\delta$, a lower bound; the end-to-end rehearsal measured $\RehRoundCostLo$--$\RehRoundCostHi\,\delta$ per round, \Cref{sec:rehearsal}) and traffic per party, malicious-with-abort, from the measured rounds and MB per attempt of \Cref{tab:night}. $S=8$ rows assume batching adds no rounds \status{projected}. $^\ast$Extrapolated linearly from $n\le255$ \status{projected}.}\label{tab:speed}
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$n$ & $S$ & $\delta=10$\,ms & $\delta=50$\,ms & MB/party/sig & Mbit/s at $K=100$\\\midrule
+\SpeedRows\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Storage}\label{sec:storage}
+
+\Cref{tab:storage} applies C7. Consensus-signature storage drops from terabytes
+to hundreds of megabytes a year:
+\begin{itemize}
+\item permanent bytes per block are $\PermBytesK$ at $K=100$;
+\item the ratio is about $\RatioOneEighty$ at 180 validators and
+$\RatioTenK$ at $10^4$;
+\item the price is a rolling retention of $\WGBOneEighty$\,GB at 180 validators
+over 21 days \status{derived; Lean, exact arithmetic from the byte model read from the text (\lean{retention\_180}, \lean{retention\_round})}.
+\end{itemize}
+A simulated chain of 1{,}200 blocks at $N=180$, certified every $K=100$ blocks, with
+certificates and rotations signed by a single test signer rather than a committee, measured
+a ratio of 13{,}834 against the calculated $\RatioOneEighty$ \status{measured, one host}.
+Its rotations take 5{,}323 bytes and its commits 43.62 bytes of framing per signature,
+against the 5{,}358 and 40 used here, so the stated ratios are conservative.
+The $10^4$-validator row is an unaggregated baseline: it measures what
+post-retention certificates compress, not a configuration we recommend. Such a
+chain would move about 0.48\,TB of commit signatures a day at six-second blocks,
+which is why chains at that scale aggregate their live votes
+(\Cref{sec:cascade}), and why the record they keep must be compacted after the
+retention window.
+Headers, transactions and state are unchanged. Whole-chain savings therefore
+depend on the share of commits in block bytes, which on post-quantum chains with
+few transactions per block is large. Rewards and downtime tracking read who
+signed; a signer bitmap of $N/8$ bytes per block (23\,B at $N=180$) can be kept
+permanently if needed.
+
+\begin{table}[t]\centering\small
+\caption{ML-DSA-65 commit bytes against certificate bytes (all validators signing, 40\,B framing, hourly epochs) \status{derived; every figure Lean to within half a unit of its exact value, from the byte model of C7 taken as a Lean definition (\lean{perm\_rows}, \lean{row\_100}, \lean{row\_180}, \lean{row\_1000}, \lean{row\_10000})}.}\label{tab:storage}
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$N$ & commit/block & TB/yr & $K$ & permanent MB/yr & ratio\\\midrule
+100 & $\CommitKBHundred$\,KB & $\TByrHundred$ & 100 & 230 & $\RatioHundred$\\
+180 & $\CommitKBOneEighty$\,KB & $\TByrOneEighty$ & 100 & 230 & $\RatioOneEighty$\\
+180 & $\CommitKBOneEighty$\,KB & $\TByrOneEighty$ & 600 & 77 & $\RatioEpochOneEighty$\\
+1{,}000 & 3.35\,MB & 17.6 & 100 & 230 & 76{,}671\\
+10{,}000 & 33.5\,MB & 176 & 100 & 230 & $\RatioTenK$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Witness pruning \status{derived; not built}.} The same tower handles
+transaction signatures, the other source of post-quantum bloat:
+\begin{itemize}
+\item each header commits to a witness root over the block's signatures and
+keys, as in segregated witness~\cite{bip141};
+\item validators verify the witnesses before voting;
+\item after $W_{\mathrm{ret}}$, nodes may drop them, as in history
+expiry~\cite{eip4444}.
+\end{itemize}
+A node that syncs past pruned history accepts it on the certificate. If honest
+validators vote only for valid blocks, a certified invalid block needs corrupt
+stake above $2W/3$ (\lean{invalid\_needs\_two\_thirds}). This is the
+light-client trust model, not full re-execution, and the change must be stated
+to users.
+
+The saving is $(p+3{,}309)/p$ for a payload of $p$ bytes, or $(p+5{,}261)/p$ with
+the key in the transaction. It is at least $10\times$ exactly when $p\le367$, or
+$p\le584$ with the key (\lean{witness\_tenfold\_iff}): about $23\times$ for
+150-byte transfers and $4.3\times$ for 1\,KB contract calls.
+
+\input{sec-twospeed}
+
+\section{Related Work}
+
+\paragraph{Post-quantum aggregation.} Hash-based multi-signatures with SNARK
+aggregation~\cite{drake25,ethpq} and LaBRADOR aggregation of
+Falcon~\cite{aardal24,labradorfalcon} prove many independent signatures behind a
+proof verifier. Lemur~\cite{lemur} gives synchronized lattice multi-signatures;
+its multi-hop follow-up (ePrint 2026/2054) aggregates along trees for
+proof-of-stake voting. Compact certificates~\cite{compactcerts} sample rather
+than threshold. Chipmunk~\cite{chipmunk} and Lemur bound one-hop norm growth;
+Lemur+~\cite{lemurplus} extends Lemur to multi-hop aggregation with a per-hop
+triangle bound, which \Cref{thm:cascade} replaces. Multiplicative cascades and
+their moment criterion are classical~\cite{kahanepeyriere}, as is the
+Gaussian-mixture limit of signed cascades~\cite{barral10,alsmeyer13}. Aerie's
+norm projection~\cite[App.~A]{aerie}, PikkuFold~\cite{pikkufold} and
+Geng--Plan\c{c}on~\cite{gengplancon26} use the same moment steps on fixed-depth
+chains of random ternary layers. The gap in earlier proofs of Fiat--Shamir with
+aborts was found independently by Barbosa et al.~\cite{barbosa23} and Devevey et
+al.~\cite{devevey23}; masked implementations of lattice signatures assume that
+revealing the commitments of aborted attempts is harmless~\cite{bbe18,mgtf19}.
+Hint-MLWE is
+KLSS23~\cite{klss23}, as used by Threshold Raccoon; QROM reprogramming is
+GHHM21~\cite{ghhm21}; the fixed-permutation O2H theorem is Jaeger, Song and
+Tessaro's~\cite{jst21}, applied adaptively by Jaeger~\cite{jaeger25}. Handel~\cite{handel} aggregates BLS along a tree, and Hofheinz, Reichle and
+Wagner (ePrint 2026/723) give hint-free multi-hop BLS multi-signatures from
+indistinguishability obfuscation.
+
+Threshold ML-DSA with a standard verifier includes Quorus~\cite{quorus}, Celi et
+al.~\cite{celi26}, Trilithium~\cite{trilithium} and THED~\cite{thed}, and, with a summed
+(Irwin--Hall) nonce, TALUS~\cite{talus} and Kao's Shamir-nonce scheme~\cite{kao26shamir}. Of these,
+only Trilithium opens rejected attempts of unmodified ML-DSA signing; \Cref{par:prior} compares how
+they treat them. Lie and Marsh~\cite{liemarsh26} list requirements for post-quantum quorum
+certificates; a vote-root certificate meets their accountable-evidence requirement through local
+openings, but not their requirement of public, non-interactive aggregation, which threshold signing
+does not meet by design.
+Non-standard verifiers include Threshold Raccoon~\cite{traccoon},
+Ringtail~\cite{ringtail} and Hermine~\cite{hermine}.
+
+\paragraph{Accountability.} Accountable safety is Casper FFG's
+notion~\cite{casperffg}. BFT forensics~\cite{forensics} studies which protocols
+support it, and obtains it by using multi-signatures instead of threshold
+signatures.
+
+Each ingredient of the certified checkpoint has precedent.
+\begin{itemize}
+\item \emph{The gap and the witness idea.} Micali's compact certification with
+threshold signatures~\cite{micali97} observes that a threshold signature does not
+keep its signers accountable. It has threshold signers vouch for a stored,
+identified set of individual signers, kept within the certificate, outside it, or
+both. Under a $(t,n)$ threshold, a false certificate needs $t$ of the $n$ to lie.
+\item \emph{Committed signer sets.} Compact certificates~\cite{compactcerts},
+Algorand's Falcon-based state proofs~\cite{algorandsp} and PQ-Vault's ML-DSA
+checkpoints~\cite{pqvault} commit to per-position signatures with a Merkle root
+carried in the certificate. CometBFT's last-commit record and Ethereum's
+participation bitfields keep who signed.
+\item \emph{Light clients.} Mithril~\cite{mithril}, Plumo~\cite{plumo},
+Ethereum's sync committees and the accountable light clients of Ciobotaru et
+al.~\cite{alc22} chain committed validator sets. The latter point out that a
+threshold signature does not reveal its signers. Babylon~\cite{babylon} checkpoints
+epochs with revealed signers and slashable safety.
+\item \emph{Threshold checkpoints.} The Internet Computer~\cite{icgeeks}
+threshold-signs per-epoch checkpoints under a constant key that its committees
+reshare. A standard verifier checks them, and consensus messages are then
+discarded. No certified object there commits to the votes.
+\item \emph{A hidden quorum.} Boneh and Komlo's TAPS~\cite{bonehkomlo22} hides the
+signing quorum, and even the threshold, from the public, while a tracing-key holder
+can identify it. Hanzlik, Loss and Renawi's unique multi-signatures~\cite{hlr26}
+certify a count of distinct signers without naming them, and they prove this
+impossible at constant size under standard assumptions.
+\end{itemize}
+We have not found the combination. That is a Merkle root over a consensus-fixed,
+per-validator vote set, bound into a message signed by an MPC-held threshold key
+whose output is an unmodified FIPS~204 signature. With it come accountable safety,
+deaggregation and light-client soundness, proved from one honest member's check
+through exact agreement inside the MPC, with the cores machine-checked. In Micali's
+$(t,n)$ variant a false certificate needs $t$ certifiers to lie; here, modulo the MPC's security, a false certificate needs $t+1$ of the $2t+1$ seats corrupt (\Cref{thm:minority}(c); $t+1$ suffice by (b)), the same threshold form as Micali's, with seats following stake. \Cref{thm:hidden} gives a
+TAPS-style guarantee from a standard signature. It is weaker than TAPS: anyone
+holding the retained votes can trace, the threshold is public, and the quorum is
+attested by the committee, not proved.
+
+\paragraph{Pruning.} Segregated witness~\cite{bip141} separates witnesses from
+transaction identity, and history expiry~\cite{eip4444} bounds what clients
+keep. Both rely on the chain's finality for old data, as we do.
+
+\section{Limitations and Open Problems}
+
+\begin{itemize}
+\item \emph{Unbuilt.} Certificate v2 is built, and committees have run it at up to 63 seats on two
+member hosts, over supplied vote sets and, with each member reading $V_h$ from its own node under the
+rule of \Cref{sec:deagg}, at 60 seats on a live four-validator chain (\Cref{sec:unproven}). Vote-set sampling, proof
+aggregation and witness pruning are not implemented. Custody trees have run only
+on one host with simulated dealers, and the reshare of a dealerless key into a tree,
+which the per-epoch custody lifecycle needs, is not implemented.
+\item \emph{Key setup.} Dealerless key setup has produced verified signatures only up to
+$n=63$, in three runs per protocol at each of $n=3$, 15, 31 and 63, and its cost on the
+64-thread host is tabulated only at $n=63$ (\Cref{tab:keysetup}). The member-side
+cap $\Rkey$ on key-setup runs and the bad-seed restart are built and unit-tested but not run live, the members' check on a dealt key is called on every dealt path but tested only with a stubbed defect, and a corrupt minority can
+force restarts at the cost of the factor $W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ (\Cref{prop:keybias}); nothing
+enforces $n_{\mathrm{rec}}$ or that only epoch $e$'s committee and its recovery committees run key
+setup for $e$ (enrolment does not check the epoch index), and the rule that would make $W_{\mathrm{adm}}=1$ is not built. The multi-hop prototype runs
+1{,}024 signers on one laptop and checks completeness only. Networked committee runs at sampled-committee sizes have not been done (\Cref{sec:unproven}).
+\item \emph{Hybrid model.} C2 is proved in a hybrid model whose functionalities
+are not yet realized by protocols with proofs. It has no external review, and
+apart from the rejected-attempt step (\Cref{thm:qrej}) it is classical ROM only.
+\item \emph{Cascade domination} is a completeness bound. Lemur+'s soundness and its
+LaBRADOR proof were not re-estimated; its MLWE instance is unchanged.
+\item \emph{Hints.} \Cref{thm:hints} covers additive trees and needs a
+general-linear Hint-MLWE reduction. Threshold trees (\Cref{conj:hint}) remain
+open.
+\item \emph{QROM.} \Cref{thm:qrej} is unreviewed and covers only the rejected-attempt step. The rest of C2's composition is classical ROM. Neither Barbosa et al.~\cite{barbosa23} nor Devevey et al.~\cite{devevey23} covers opened challenge seeds for FIPS~204's signing distribution (\Cref{par:prior}); whether ML-DSA's aborted commitments are simulatable without changing that distribution, which would give a tighter route, is open to our knowledge without a non-standard assumption; Trilithium argues it under an MLWR-type assumption (\Cref{par:prior}).
+\item \emph{Liveness and attribution} of failed handovers remain open. Within a
+bottom gadget the dealings form a Reed--Solomon codeword, which detects deviating
+members and identifies a lone one; general attribution is open, and so is
+completeness of multi-hop aggregation against Byzantine signers and aggregators
+(\Cref{sec:cascade}, Scope).
+\item \emph{Sampling and proofs.} \Cref{thm:das} needs encoding correctness
+(H-enc), which hash commitments give only with fraud proofs or a proof of correct
+encoding, and enough honest samplers. Proof aggregation has no measured prover
+throughput, and its recursion needs a bounded-depth soundness argument.
+\item \emph{Votes on an aggregated live path.} Where live votes are aggregated, so
+that no per-validator commit reaches the chain, accountable certificates need
+dedicated checkpoint votes: about 33\,MB per checkpoint at $N=10^4$
+(\Cref{sec:deagg}). With dedicated votes, Byzantine proposers can delay the
+cut-off height $H$ by withholding votes, which costs liveness.
+\end{itemize}
+
+\input{sec-unproven}
+
+\section{Conclusion}
+
+Self-similarity is useful here in a specific way. In aggregation trees it
+appears as a multiplicative cascade, whose moment theory says how deep a lattice
+aggregation tree can go before norms outgrow the modulus. In flooded threshold
+trees it appears as a geometric series, which says how much noise each level
+must add. In commitment and certification it appears as one binding lemma at
+every scale. The certified checkpoint theorem combines these with standard
+FIPS~204 threshold certificates and keeps who signed. What remains is concrete:
+QROM security of the full composition, the threshold case of the hint bound, and networked
+committee measurements at sampled-committee sizes.
+
+\paragraph{Acknowledgements.} Drafted with AI assistance (Anthropic Claude); the
+author is responsible for all claims.
+
+\input{app-cascade}
+
+\bibliographystyle{splncs04}
+\bibliography{refs}
+
+\appendix
+\section{Lean Results}\label{app:lean}
+
+Library \texttt{CertTowers} (files under \texttt{lean/CertTowers/}), Lean and Mathlib
+v4.34.1. No file uses \texttt{sorry}, \texttt{admit} or \texttt{native\_decide}.
+The library has 360 theorems, every one audited by \texttt{AxiomAudit.lean}, standard axioms only. Seven more, in \texttt{GaussMoments.lean} (the Gaussian even moments, their finiteness, \lean{cascade\_level\_step} with them discharged, and the cascade constructed on product spaces), are checked against the library with standard axioms only but are not yet imported by its root or counted here:
+the audit prints each theorem's axioms and reports none outside \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. Lean checks each formal statement as written;
+that each formal statement matches the paper's result has not been reviewed outside the
+authors.
+Hypotheses named ``H-'' in \Cref{sec:main} appear as explicit premises.
+
+{\scriptsize
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X l@{}}
+\caption{Lean theorems of the \texttt{CertTowers} library, and selected theorems of \texttt{LeanGames}.}\label{tab:lean}\\\toprule
+Theorem & Statement & File\\\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\textit{\Cref{tab:lean}, continued}}\\\toprule
+Theorem & Statement & File\\\midrule
+\endhead
+\midrule\multicolumn{3}{r@{}}{\textit{continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\lean{climb\_binding} & same-shape openings to one top from different bottoms give a node collision & Tower\\\addlinespace[2pt]
+\lean{open\_binding},\newline \lean{open\_unique} & with leaf hash; injective hashes determine the value (\lean{open\_unique} is vacuous for finite digests, which admit no injective hash) & Tower\\\addlinespace[2pt]
+(example) & without a fixed shape, an internal digest opens as a leaf & Tower\\\addlinespace[2pt]
+\lean{quorum\_intersection} & two $>2/3$ sets share $>1/3$ & Quorum\\\addlinespace[2pt]
+\lean{accountable\_safety},\newline \lean{no\_conflicting\_certificates} & conflicting certificates in one slot imply corrupt power $>1/3$ (honest validators sign one message per slot) & Quorum\\\addlinespace[2pt]
+\lean{invalid\_needs\_two\_thirds} & certified invalid message implies corrupt power $>2/3$ & Quorum\\\addlinespace[2pt]
+\lean{corrupt\_seats\_lt\_half} (+ instance $S=166$),\newline \lean{corrupt\_seats\_floor} & stake-apportioned seats give an honest seat majority & Quorum\\\addlinespace[2pt]
+\lean{certified\_implies\_checked} & agreement transfers an honest member's check & Certificate\\\addlinespace[2pt]
+\lean{certificate\_accountable\_safety},\newline \lean{released\_accountable\_safety} & C4 & Certificate\\\addlinespace[2pt]
+\lean{released\_accountable\_safety\_full} & C4, both conclusions, for released checkpoints & Released\\\addlinespace[2pt]
+\lean{released\_deaggregation} & C5 under release, through C3 & Released\\\addlinespace[2pt]
+\lean{certificate\_deaggregation} & C5, every position (vote or absent) & Certificate\\\addlinespace[2pt]
+\lean{released\_quorum},\newline \lean{quorum\_card},\newline \lean{wt\_toFinset\_le} & a released checkpoint has a quorum of distinct validators, with more than $2\wt(U)/(3w_{\max})$ members; repeats count once & Certificate, Quorum\\\addlinespace[2pt]
+\lean{verified\_quorum},\newline \lean{verified\_quorum\_unit} & \Cref{thm:hidden}(a) from verification under the client's epoch key, H-epoch, H-agree and an honest member premised for every epoch; unit weights give $|Q|>2N/3$ & Released\\\addlinespace[2pt]
+\lean{padded\_digests\_lt},\newline \lean{hidden\_pairs} & \Cref{thm:hidden}(b), counting: $2P-1<4N$ digests; $qD+\binom{q+D}2\le(q+4N)^2$ & Params\\\addlinespace[2pt]
+\lean{share\_unique},\newline \lean{shamir\_bijective},\newline \lean{shamir\_privacy},\newline \lean{shamir\_secret\_independent} & \Cref{thm:minority}(a), (b): $t$ shares at distinct nonzero points are uniform for every secret; $t+1$ determine it & Shamir\\\addlinespace[2pt]
+\lean{shamir\_privacy\_minority},\newline \lean{shamir\_secret\_independent\_minority} & \Cref{thm:minority}(a) for $s\le t$ seats, one coefficient: exactly $|\Zq|^{t-s}$ randomness vectors per share vector, for every secret & Custody\\\addlinespace[2pt]
+\lean{minority\_adv},\newline \lean{minority\_thresholds} & \Cref{thm:minority}(c), the final arithmetic; $n=2t+1$ for the listed sizes & Params\\\addlinespace[2pt]
+\lean{run\_tracks\_keys},\newline \lean{genesis\_tracks},\newline \lean{accepted\_checkpoint\_released},\newline \lean{hrot\_of\_domain\_sep} & C6 & LightClient\\\addlinespace[2pt]
+\lean{tenfold\_all\_signing},\newline \lean{tenfold\_two\_thirds},\newline \lean{ratio\_180\_k100},\newline \lean{ratio\_10000\_k100} & C7 & Numbers\\\addlinespace[2pt]
+\lean{witness\_tenfold\_iff},\newline \lean{witness\_tenfold\_pk\_iff} & witness pruning thresholds & Numbers\\\addlinespace[2pt]
+\lean{block\_cauchy\_schwarz},\newline \lean{hint\_operator\_levels},\newline \lean{hint\_operator\_borderline} & \Cref{thm:hints}, scalar steps & Renormalization\\\addlinespace[2pt]
+\lean{cascade\_second\_moment\_le},\newline \lean{cascade\_second\_moment\_nonneg} & \Cref{prop:kp}(1) & Renormalization\\\addlinespace[2pt]
+\lean{khintchine},\newline \lean{choose\_mul\_odf},\newline \lean{choose\_odf\_le},\newline \lean{even\_part} & \Cref{app:cascade} step~3: $\mathbb E(\sum a_i\epsilon_i)^{2p}\le(2p-1)!!(\sum a_i^2)^p$, exact sign averages & Khintchine\\\addlinespace[2pt]
+\lean{rRec\_eq\_zMom},\newline \lean{egf\_pow\_coeff},\newline \lean{convPow\_smul} & step~7: the bound's recursion is the cascade's & CascadeId\\\addlinespace[2pt]
+\lean{level\_step},\newline \lean{convPow\_mono},\newline \lean{zMom\_two\_eq} & step~6 algebra; second moment $=1+e_\ell$ & CascadeId\\\addlinespace[2pt]
+\lean{tree\_bound},\newline \lean{node\_leaf\_model} & \Cref{thm:cascade} for a recursive random tree: every height, every coefficient, leaf inputs bounded by $\beta$ & Tree\\\addlinespace[2pt]
+\lean{negacyclic\_coeff},\newline \lean{modByMonic\_negacyclic} & step~1: coefficients of $wy\bmod(X^d+1)$ as signed sums & Negacyclic\\\addlinespace[2pt]
+\lean{indep\_moment\_le},\newline \lean{support\_moment\_le},\newline \lean{level\_step\_model},\newline \lean{node\_step\_model} & steps~2--6 in an exact finite model: independent children, random supports of size $\alpha$, uniform edge signs & NodeStep\\\addlinespace[2pt]
+\lean{exists\_determining\_coords},\newline \lean{coset\_box\_card} & box count of \Cref{lem:minent} & BoxCount\\\addlinespace[2pt]
+\lean{highbits\_fiber\_card},\newline \lean{highbits\_vec\_fiber\_card},\newline \lean{mldsa65\_bucket} & bucket bound of \Cref{lem:minent}: a HighBits value has at most $2\gamma_2+1$ preimages, FIPS~204 wrap-around included & MinEntropy\\\addlinespace[2pt]
+\lean{minAuth\_isLeast},\newline \lean{minBlock\_isLeast},\newline \lean{minAuth\_uniform},\newline \lean{minBlock\_uniform},\newline \lean{tL\_eq\_rpow} & \Cref{prop:worst}: least authorized and blocking sets, also for mixed arities & AccessTree\\\addlinespace[2pt]
+\lean{committee63},\newline \lean{committee255},\newline \lean{committee1447} & sampled-committee failure: $2^{-9}<\Pr<2^{-8}$ (63); $2^{-26}<\Pr<2^{-25}$ (255); $2^{-129}<\Pr<2^{-128}$ (1,447); kernel evaluation & Numbers\\\addlinespace[2pt]
+\lean{committee63\_bits},\newline \lean{committee255\_bits},\newline \lean{committee1447\_bits} & the printed $8.3$, $25.5$ and $128.0$ bits, each to $\pm0.05$ & Storage\\\addlinespace[2pt]
+\lean{qrom\_rej\_le} & \Cref{thm:qrej}'s bound is below $2^{-542}$ at $A_{\mathrm{all}},q\le2^{64}$, $H_\infty\ge1281.8$, $p_0\ge0.38$ (the arithmetic only) & Numbers\\\addlinespace[2pt]
+\lean{qrom\_rej\_mldsa65} & the same, with $2^{-H_\infty}$ and $p_0$ from the exact ML-DSA-65 parameters at $d=0$ & Params\\\addlinespace[2pt]
+\lean{das\_reconstruct},\newline \lean{undecodable\_erased},\newline \lean{undecodable\_erased\_half},\newline \lean{das\_read\_eq} & \Cref{thm:das}(1)--(2): codewords agreeing on a decodable set are equal; an undecodable set misses $(n-k+1)^2$ cells & DAS\\\addlinespace[2pt]
+\lean{das\_samples\_tenK},\newline \lean{das\_samples\_180},\newline \lean{ratio\_180\_epoch} & 306 and 290 samples reach $2^{-128}$ (and one fewer does not); epoch-cadence ratio above 40{,}000 at 180 validators & Numbers\\\addlinespace[2pt]
+\lean{perm\_rows},\newline \lean{row\_100}, \lean{row\_180},\newline \lean{row\_1000}, \lean{row\_10000},\newline \lean{das\_bytes\_tenK}, \lean{das\_bytes\_180} & \Cref{tab:storage}, \Cref{sec:epoch} and the sampling bytes of \Cref{sec:das}: every printed figure within half a unit of its exact value; the ratio at $10^4$, $K=600$ is $20094000000/8833$; the byte models are Lean definitions read from the text & Storage\\\addlinespace[2pt]
+\lean{shift\_count},\newline \lean{zcheck\_count},\newline \lean{shift\_identity} & \Cref{lem:shift}: exactly $\mathbf 1[z_0\in B'\wedge\mathrm{Acc}]$ masks per $z_0$; the $z$-check passes $(2(\gamma_1-\beta)-1)^{n}$ of $(2\gamma_1)^n$; $Az-c\bt=Ay-c\mathbf s_2$ & Shift\\\addlinespace[2pt]
+\lean{highbits\_box\_card} & \Cref{lem:minent}(b), the count over $\Zq$: at most $(2\gamma_2+1)^m M^{\dim\ker L}$ box points per HighBits pattern & MinEntB\\\addlinespace[2pt]
+\lean{minentBound\_eq},\newline \lean{Hinf\_mldsa65},\newline \lean{Hinf\_mldsa65\_onerow} & the bound equals $2^{-H_\infty}$; $1281.8-20d\le H_\infty<1282-20d$; one row in $[256.36,256.4)$ & Params\\\addlinespace[2pt]
+\lean{pz\_bounds},\newline \lean{p0\_bounds},\newline \lean{rej\_hybrid\_sum},\newline \lean{batch\_hybrid\_sum},\newline \lean{eps\_sim\_lt},\newline \lean{onerow\_eps\_sim\_bracket} & \Cref{thm:rej,cor:batch}: $p_0\ge0.381>1/3$ (ML-DSA-65); the hybrid sums, per-pair costs as hypotheses; $\eps_{\mathrm{sim}}<2^{-1150}$; one row in $(2^{-124.8},2^{-124.7})$ & Params\\\addlinespace[2pt]
+\lean{otp\_count},\newline \lean{reject\_count},\newline \lean{reject\_count\_indep},\newline \lean{halfbyte\_valid} & \Cref{lem:otheropen,lem:keydist}: one-time pad; kept candidates uniform given the validity pattern; 9 of 16 half-bytes valid, $\eta-b$ onto $[-4,4]$ & Conditioning\\\addlinespace[2pt]
+\lean{cond\_le\_factor},\newline \lean{cond\_compl\_gap},\newline \lean{select\_le\_factor},\newline \lean{guess\_sum} & \Cref{rem:badseeds,prop:keybias}: factor $1/(1-\eps)$; statistical distance $\Pr[E^c]$; $R\pi/(1-\eps)$ for any count $R$ of keys, applied with $R=W_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$; $\sum_j\Pr[a=j\wedge F]=\Pr[F]$ & Conditioning\\\addlinespace[2pt]
+\lean{keygen\_abort\_bits} & \Cref{lem:keydist}: $2^{-104.985}\le\Pr[\mathrm{Bin}(5800,9/16)<2816]\le2^{-104.975}$ & KeyGen\\\addlinespace[2pt]
+\lean{deadline\_j14}, \lean{deadline\_j13\_fails},\newline \lean{deadline\_abort\_j20}, \lean{deadline\_abort\_j19\_fails},\newline \lean{deadline\_abort\_j31}, \lean{deadline\_abort\_j30\_fails},\newline \lean{deadline\_union} & \Cref{prop:deadline} at $\beta\le173/200$: $j=14$, 20, 31, each the least at the end values; the union bound & Params\\\addlinespace[2pt]
+\lean{kp\_thresholds} & \Cref{prop:kp}(2): $(2p-1)!!<M^{p-1}$ iff $M\ge4,8,19,27$ & Params\\\addlinespace[2pt]
+\lean{keycheck\_r},\newline \lean{keycheck\_honest},\newline \lean{keycheck\_msis},\newline \lean{keycheck\_iff} & \Cref{prop:keycheck} & Custody\\\addlinespace[2pt]
+\lean{refresh\_secret},\newline \lean{refresh\_degree},\newline \lean{churn\_interpolate},\newline \lean{refresh\_bijective} & \Cref{prop:churn}, the algebraic steps & Custody\\\addlinespace[2pt]
+\lean{compromised\_mono},\newline \lean{compromised\_union\_card} & \Cref{prop:leak}, the counting: at most $X_1+m$ gadgets & Custody\\\addlinespace[2pt]
+\lean{cascade\_tail},\newline \lean{markov\_even} & \Cref{cor:tail} for every $p$, in the model of \lean{tree\_bound} & Tail\\\addlinespace[2pt]
+\lean{shamir\_privacy\_key},\newline \lean{key\_view\_indep} & \Cref{thm:minority}(a) for the key vector with independent per-coefficient degree-$t$ sharings: at most $t$ seats see a view independent of the key, and of $\bt$ for fixed $A$ & MinorityKey\\\addlinespace[2pt]
+\lean{rootProb\_uniform},\newline \lean{rootProb\_list} & \Cref{prop:laws}(2): root compromise probability $h^{\circ L}(f)$ as a finite sum over all corruption patterns, also for mixed arities; $F_L$ re-encoded on dependent addresses & ThresholdTree\\\addlinespace[2pt]
+\lean{tree\_privacy},\newline \lean{tree\_privacy\_adaptive} & \Cref{lem:priv}, mixed arities and nonzero points; static, and adaptive per coin value with the final set unauthorized on every dealing & TreePrivacy\\\addlinespace[2pt]
+\lean{churn\_masks},\newline \lean{churn\_single},\newline \lean{churn\_stages\_indep} & \Cref{prop:churn}, the view and independence claims, $g$ fresh uniform & ChurnView\\\addlinespace[2pt]
+\lean{leak\_positions},\newline \lean{leak\_uniform\_sigma} & \Cref{prop:leak}, the uniform-$\sigma$ step: adaptively compromised gadget positions form a uniform $M$-set, so the win probability is at most $P'_{\mathrm{tree}}(M)$, for any upward-closed family & LeakSigma\\\addlinespace[2pt]
+\lean{highBits\_shift},\newline \lean{useHint\_makeHint},\newline \lean{verify\_recovers} & \Cref{lem:shift}: FIPS~204 Decompose, HighBits, MakeHint and UseHint correctness, wrap-around included & AlgHighBits\\\addlinespace[2pt]
+\lean{finrank\_ker\_eq\_sum\_slots},\newline \lean{ntt\_kernel\_dim},\newline \lean{int\_box\_card} & \Cref{lem:minent}: the kernel dimension as a sum over NTT slots; the box embedded in $\Zq$ & AlgNTT\\\addlinespace[2pt]
+\lean{WTree.pathW\_sq\_le},\newline \lean{WTree.hint\_form\_le},\newline \lean{WTree.hint\_form\_le\_geom} & \Cref{thm:hints}: the path-weight induction and the whole-tree bound on the form, also geometric & AlgHints\\\addlinespace[2pt]
+\lean{cascade\_level\_step},\newline \lean{cascade\_level\_step\_rRec} & one cascade level has the moments of the recursion, given independent pairs, $\mathbb E g^{2k}=(2k-1)!!$ and finite moments as hypotheses & AlgCascade\\\addlinespace[2pt]
+\lean{bot\_measured\_512}, \lean{bot\_heuristic\_512},\newline \lean{budget\_512},\newline \lean{capmiss\_default},\newline \lean{capmiss\_default\_low\_wilson}, \lean{wilson\_lower\_acc} & $\bot$ at $\kappa_{\max}=512$: $2^{-136.9}$ measured, $2^{-161.2}$ at the heuristic $\PAcc$, each to $\pm0.05$; $512\cdot2^{55}=2^{64}$; the cap of 40 misses with $2^{-10.7}$, and $2^{-8.4}$ at the Wilson lower bound; exact arithmetic & AlgFigures\\\addlinespace[2pt]
+\lean{deadline\_abort\_j43},\newline \lean{deadline\_abort\_wilson},\newline \lean{wilson\_upper\_abort} & \Cref{prop:deadline} with aborts at $a\le0.5484$, above the Wilson upper bound on $21/51$: $j=43$, $\kappa_{\max}\ge344$; $j=43$ the least at that bound & AlgFigures\\\addlinespace[2pt]
+\lean{retention\_100}, \lean{retention\_180},\newline \lean{retention\_tenK}, \lean{retention\_round} & retention over 21 days: 101, 182 and 10{,}127\,GB at 100, 180 and $10^4$ validators, from the byte model & AlgFigures\\\addlinespace[2pt]
+\lean{binding\_adds},\newline \lean{storage\_divides},\newline \lean{opening\_siblings} & \Cref{prop:laws}(1) given the extraction; (3) & Laws\\\midrule
+\multicolumn{3}{@{}l}{\texttt{LeanGames} (\texttt{lean-games/LeanGames/}, on VCV-io), selected}\\\addlinespace[2pt]
+\lean{Comp.comp\_bound\_full},\newline \lean{Comp.comp\_bound\_full\_epochs} & \Cref{thm:comp}, also with epochs, $H_6$ reduced to MLWE and SelfTargetMSIS in verification form, the $d=0$ factor on both advantages; $W$, UseHint and the encodings abstract & H6Main\\\addlinespace[2pt]
+\lean{Comp.simEuf\_reads\_pk},\newline \lean{Comp.hop\_mlwe} & $H_6$: the simulated-signing game reads only $(A,\bt)$; the MLWE step & H6Verify\\\addlinespace[2pt]
+\lean{Comp.hop\_stmsis} & $H_6$: the SelfTargetMSIS step in verification form & H6Stmsis\\\addlinespace[2pt]
+\lean{Comp.stmsis\_link\_ml},\newline \lean{Comp.stVf\_le\_textbook} & $H_6$: verification form to the textbook SelfTargetMSIS on $[A\,|\,\bt_12^d\,|\,I]$, no loss, FIPS~204's $d$ general; SampleInBall, $\bt_1$, w1Encode abstract; $\|c\|_\infty$ not tested; $\bt_0$ public & H6Link\\\addlinespace[2pt]
+\lean{Comp.comp\_bound\_full\_tb},\newline \lean{Comp.comp\_bound\_full\_epochs\_tb} & \Cref{thm:comp}, also with epochs, with the textbook SelfTargetMSIS advantage & H6Link\\\addlinespace[2pt]
+\lean{Alg.useHint\_close} & the hint bound: $\|r-2\gamma_2\,\mathrm{UseHint}(h,r)\|_\infty\le2\gamma_2+1$ (mod$^\pm q$) & H6Alg\\\addlinespace[2pt]
+\lean{Comp.cond\_le\_factor},\newline \lean{Comp.msis\_cond} & the $d=0$ conditioning factor (\Cref{rem:badseeds}) in the games & H6Cond\\\addlinespace[2pt]
+\lean{Hsel.hsel\_le} & \texttt{hsel}: a forgery under an installed run of the selective-abort hybrid is one of the composition model with a slot per run; any completed run installable & HselGame\\\addlinespace[2pt]
+\lean{Hsel.cor\_depth0\_nohsel},\newline \lean{Hsel.minority\_c\_nohsel} & \Cref{cor:depth0}, \Cref{thm:minority}(c) with \texttt{hsel} derived, $\eps_{\mathrm{MPC}}$ named & HselMain\\\addlinespace[2pt]
+\lean{MPC.compose\_shared},\newline \lean{MPC.compose\_shared\_prEvent} & sequential modular composition in the hybrid model with one shared key state: the losses of $\pi_{\mathrm{Key}}$ and of hybrid-model realizations of signing and sharing add & MPCShared\\\addlinespace[2pt]
+\lean{Hsel.ideal\_eq\_gameH},\newline \lean{Hsel.cor\_depth0\_full'},\newline \lean{Hsel.minority\_c\_full'} & the joint ideal world is the selective-abort hybrid; \Cref{cor:depth0}, \Cref{thm:minority}(c) with \texttt{hsel} and $\eps_{\mathrm{MPC}}$ derived from premise~(a) of \Cref{sec:comp}, the event the system's own check, static corruption & HselShared\\\addlinespace[2pt]
+\lean{Hsel.keybias\_gameH} & \Cref{prop:keybias}'s guessing step applied to the selective-abort hybrid (not an equality with the game of \lean{KeyBias.keybias\_msis}) & HselMPC\\\addlinespace[2pt]
+\lean{MPC.Realizes},\newline \lean{MPC.StaticRealizes},\newline \lean{MPC.compose},\newline \lean{MPC.compose\_many},\newline \lean{MPC.compose\_rep} & simulation-based realization, static corruption (definitions); sequential composition of worlds with independent states: the losses of realized functionalities add & MPC\\\addlinespace[2pt]
+\lean{MPC.cor\_depth0\_real},\newline \lean{MPC.minority\_c\_real},\newline \lean{MPC.comp\_bound\_epochs\_real} & \Cref{cor:depth0}, \Cref{thm:minority}(c), \Cref{thm:comp} with epochs in the real-protocol world: $\eps_{\mathrm{MPC}}$ the sum of losses from realization hypotheses, slots with independent states (no shared key), \texttt{hsel} named, static corruption & MPCReal\\\addlinespace[2pt]
+\lean{QROM.o2h\_fixedPerm},\newline \lean{QROM.o2h\_jst},\newline \lean{QROM.o2h\_xor},\newline \lean{QROM.hybrid\_xor} & O2H on a finite-dimensional quantum query model (pure states, finite registers, binary final measurement): fixed permutations (the step of \Cref{thm:qrej}), JST21 Thm.~1, XOR oracles & QO2H\\\addlinespace[2pt]
+\lean{QROM.ReproAlg.ghhm\_adaptive},\newline \lean{QROM.ReproAlg.ghhm\_uniform},\newline \lean{QROM.ReproAlg.accProb\_purify} & GHHM21 Thm.~1 on a superposition oracle: $\sum_r(\sqrt{\hat q_rp^{(r)}_{\max}}+\hat q_rp^{(r)}_{\max}/2)$, adaptive distributions with side information; pure states, finite registers, a fixed step schedule; purification & QRepro, QPurify\\\addlinespace[2pt]
+\lean{QROM.QRej.g1\_g2\_le},\newline \lean{QROM.QRej.guess\_le\_p0},\newline \lean{QROM.QRej.g2\_eq\_g3} & \Cref{thm:qrej}: $G_1\to G_2$ by O2H measured in the $P_0$ world; $\varepsilon_{\mathrm{ow}}\le A_{\mathrm{all}}2^{-H_\infty}/p_0$; $G_2=G_3$ from \Cref{lem:shift} as a hypothesis & QRejGame\\\addlinespace[2pt]
+\lean{QROM.qrej\_G01},\newline \lean{QROM.qrej\_bound\_full},\newline \lean{QROM.qbatch\_bound\_full} & \Cref{thm:qrej,cor:qbatch}: $G_0\to G_1$ from GHHM21, and the full bounds; attempts at fixed positions in the query sequence, exact attempt count, $\mu$ classical, abstract attempt & QRejGhhm\\
+\end{xltabular}}
+
+\paragraph{Games (\texttt{lean-games/}).} A second library, \texttt{LeanGames}, on VCV-io
+(commit \texttt{f8d7f8ef}, Lean v4.36.0, its own Mathlib pin), checks the classical
+random-oracle games: the reprogramming bound \lean{reprogram\_tv\_le}, a conditional ghost-hit
+bound \lean{prEvent\_ghost\_flag\_le}, \Cref{thm:rej} (\lean{Rej.thm\_rej\_five}, constant 4 in
+\lean{Rej.thm\_rej\_four}) and \Cref{cor:batch} (\lean{Batch.cor\_batch\_six}) for any adaptive
+adversary over an abstract attempt, with \Cref{lem:shift} as an identity of output distributions
+and the min-entropy bound as hypotheses, \Cref{thm:hidden}(b) with its full game chain and EUF-CMA reductions (\lean{HChain.thm\_hidden\_b}), and the planting and guessing steps of \Cref{prop:keybias} (\lean{KeyBias.keybias\_msis}, \lean{KeyBias.keybias\_euf}), and the hybrid chain of \Cref{thm:comp} over one shared oracle (\lean{Comp.comp\_bound\_shared}, with named hypotheses for $P_{\mathrm{leak}}$, $p_{\mathrm{comm}}$ and \Cref{cor:batch}'s premises), and with epochs, recovery committees, $W_{\mathrm{adm}}$ and $\mathcal E$ (\lean{Epoch.comp\_bound\_epochs}, the factor $Q_KW_{\mathrm{adm}}(1+n_{\mathrm{rec}})\Rkey$ and $L_C\le(1+n_{\mathrm{rec}})L_E$ proved from the structure, the epoch structure acting on the game through the number of key slots and $L_C$, every candidate key signable, with no reduction from a game with installation), both with $H_6$ reduced to MLWE and SelfTargetMSIS (\lean{Comp.comp\_bound\_full}, \lean{Comp.comp\_bound\_full\_epochs}: the game reads only $(A,\bt)$, \lean{Comp.simEuf\_reads\_pk}; the MLWE step, \lean{Comp.hop\_mlwe}; SelfTargetMSIS in verification form, \lean{Comp.hop\_stmsis}; the $d=0$ conditioning, \lean{Comp.cond\_le\_factor}, \lean{Comp.msis\_cond}), with $W$, UseHint and the encodings abstract and shortness carried by the signature type; for ML-DSA's verification point, with FIPS~204's $d$ general, the link to the textbook SelfTargetMSIS on $[A\,|\,\bt_12^d\,|\,I]$ is proved with no loss (\lean{Comp.stmsis\_link\_ml}, \lean{Comp.stVf\_le\_textbook}, the hint bound \lean{Alg.useHint\_close}), giving both bounds with the textbook advantage (\lean{Comp.comp\_bound\_full\_tb}, \lean{Comp.comp\_bound\_full\_epochs\_tb}); there $R_q$ is any commutative ring with coefficients in $\Zq$, SampleInBall, $\bt_1$ and w1Encode are abstract, the textbook game does not test $\|c\|_\infty$, and the instance gives the whole $\bt$ ($\bt_0$ public, as in KLS18's $\mathsf{EUF\text{-}CMA}^{+t_0}$). The generic \lean{Comp.stmsis\_link} keeps its hypothesis \texttt{hlink}; the path above does not use it. It also checks \Cref{cor:depth0} (\lean{Red.cor\_depth0}, \lean{Red.cor\_depth0\_shamir}, with $p_{\mathrm{comm}}=0$ proved) and \Cref{thm:minority}(c) (\lean{Red.minority\_c}, \lean{Red.hagree\_unlaunched}), with $\eps_{\mathrm{MPC}}$ and the selective-abort step \texttt{hsel} as named hypotheses and the simulated-signing EUF advantage in place of $\mathsf{EUF\text{-}CMA}^{+t_0}$; \texttt{hsel} derived from a selective-abort hybrid in the composition model's interface (\lean{Hsel.hsel\_le}, \lean{Hsel.cor\_depth0\_nohsel}, \lean{Hsel.minority\_c\_nohsel}, with $\eps_{\mathrm{MPC}}$ named; any completed run installable, more permissive than \Cref{prop:keybias}; no theorem links the hybrid to the game of \lean{KeyBias.keybias\_msis}); simulation-based realization (\lean{MPC.Realizes}, \lean{MPC.StaticRealizes}) and sequential composition (\lean{MPC.compose}, \lean{MPC.compose\_many}, \lean{MPC.compose\_rep}), giving the bounds in the real-protocol world with $\eps_{\mathrm{MPC}}$ the sum of losses from realization hypotheses (\lean{MPC.cor\_depth0\_real}, \lean{MPC.minority\_c\_real}, \lean{MPC.comp\_bound\_epochs\_real}; the slots side by side with independent states, so no key shared between them; \texttt{hsel} named, the plugged environments assumed admissible, static corruption only); sequential modular composition in the hybrid model with one shared key state (\lean{MPC.compose\_shared}), from which \Cref{cor:depth0} and \Cref{thm:minority}(c) follow in one theorem each with \texttt{hsel} and $\eps_{\mathrm{MPC}}$ both derived and the forgery event the system's own check (\lean{Hsel.cor\_depth0\_full'}, \lean{Hsel.minority\_c\_full'}; the joint ideal world is the selective-abort hybrid, \lean{Hsel.ideal\_eq\_gameH}), under premise~(a) of \Cref{sec:comp}: $\pi_{\mathrm{Sign}}$ and $\pi_{\mathrm{share}}$ realize $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ and the sharing in the $\mathcal F^{(\Rkey)}_{\mathrm{Key}}$-hybrid model with simulators that keep the adversary's query budgets, ATLAS's realization cited, static corruption only; and \Cref{prop:keybias}'s guessing step applied to the selective-abort hybrid (\lean{Hsel.keybias\_gameH}); coefficientwise Shamir as a perfect sharing (\lean{Red.perfPriv\_shamirV}); and the ROM key distribution of \Cref{lem:keydist} (\lean{Red.keydist}), with the abort bound and the half-byte decomposition as named inputs. On a finite-dimensional quantum query model (pure states, finite registers, exactly $q$ oracle steps, a binary final measurement) it checks the fixed-permutation O2H theorem that \Cref{thm:qrej} uses (\lean{QROM.o2h\_fixedPerm}), JST21 Thm.~1 (\lean{QROM.o2h\_jst}), and O2H and the hybrid bound for XOR oracles (\lean{QROM.o2h\_xor}, \lean{QROM.hybrid\_xor}); on a superposition oracle, with a fixed step schedule, GHHM21's Theorem~1 with the exact constant $\sqrt\varepsilon+\varepsilon/2$ per reprogramming and adaptive distributions with side information (\lean{QROM.ReproAlg.ghhm\_adaptive}, \lean{QROM.ReproAlg.ghhm\_uniform}, \lean{QROM.ReproAlg.accProb\_purify}); and the games of \Cref{thm:qrej,cor:qbatch} with their full bounds (\lean{QROM.qrej\_bound\_full}, \lean{QROM.qbatch\_bound\_full}; steps \lean{QROM.qrej\_G01}, \lean{QROM.QRej.g1\_g2\_le}, \lean{QROM.QRej.guess\_le\_p0}, \lean{QROM.QRej.g2\_eq\_g3}), for a fixed attempt schedule (each attempt at a fixed position in the hash-query sequence, exactly $A_{\mathrm{all}}$ of them), $\mu$ classical, and an abstract attempt with the min-entropy bound, $p_0$ and \Cref{lem:shift} as hypotheses. It has 1130 theorems, audited by its own \texttt{Audit.lean}, standard
+axioms only, no \texttt{sorry}.
+
+\paragraph{Not formalized.} One composition: the cascade's moment reading, its construction on product spaces, and the tree bound are each Lean (\texttt{GaussMoments.lean} proves the Gaussian even moments $\mathbb E g^{2k}=(2k-1)!!$, finiteness of all moments, and constructs the cascade), but are not composed into one Lean statement; the operator-norm factor $B$ and $\|\mathcal H\|$ as the supremum of the form in \Cref{thm:hints}; the coefficient-basis equivalence of $R_q$, FIPS~204's bit-reversed slot order and the injectivity step of (a) in \Cref{lem:minent}; the identity $A\mathbf z-c\bt_12^d=\mathbf w-c\mathbf s_2+c\bt_0$ and that the other checks depend only on $A\mathbf y-c\mathbf s_2$ in \Cref{lem:shift}; the equivalence of the re-encoded $F_L$ of \Cref{lem:priv} and \Cref{prop:laws}(2) with that of \Cref{prop:worst}, and the small-$p$ approximation; $g$ fresh uniform in \Cref{prop:churn}, a modelling step; in \Cref{prop:leak}, that the view depends on $\sigma$ only through the compromised positions, and the conditioning on the partition, $S_0$ and the coins that gives $P_{\mathrm{leak}}$; that the MPC's sharing has the distribution of \Cref{thm:minority}(a) ($\eps_{\mathrm{share}}$); SampleInBall and w1Encode (abstract; the link is quantified over them, and the challenge-norm test assumes SampleInBall's range has $\|c\|_\infty\le1$ and weight $\tau$), and $R_q$ as $\Zq[X]/(X^{256}+1)$; an equality of the hybrid of \lean{Hsel.hsel\_le} with the game of \lean{KeyBias.keybias\_msis}; the composition of the seven slots of \Cref{sec:comp} with a key shared between slots (only \lean{MPC.compose\_many}, with independent states); that ATLAS realizes its functionalities (cited), and the admissibility of the plugged environments; adaptive corruption; the derivation of the seed and of i.i.d.\ ExpandS from the oracle in \Cref{lem:keydist}; a reduction to \lean{Epoch.comp\_bound\_epochs} from a game with installation; adaptively launched attempts (under the cap) in the QROM games of \Cref{thm:qrej,cor:qbatch}, and mixed states; the MPC's agreement step (H-agree); Devevey et al.'s tail bound in \Cref{prop:deadline}; ML-DSA unforgeability (H-vote, H-epoch); SHA-3; the
+certificate byte encoding; \Cref{tab:speed}; the binomial values at 511 seats and the
+hypergeometric values (exact arithmetic in \texttt{scripts/paper\_numbers.py}).
+
+\section{Numbers}\label{app:numbers}
+\texttt{scripts/paper\_numbers.py} reproduces every number from exact integer and
+rational arithmetic in under a second, and writes \texttt{numbers.tex}. The
+inputs taken from measurements are listed in its \texttt{MEASURED} table: the
+desktop run of \Cref{sec:speed} and the acceptance rate over \AccAttempts{} committee
+attempts. \texttt{scripts/desktop\_night.py} derives the former from the run's
+records: medians and spreads, the cost of the binding, the phase fits, random
+against audit mode, and the per-round cost of the latency probe.
+\texttt{scripts/prover\_profile.py} derives \Cref{tab:prover} from FIPS~204's
+algorithms and the tree shape; it computes no times.
+\texttt{scripts/new\_results.py} computes the new results' numbers: the cascade
+moments, the kernel-dimension tail and min-entropy of \Cref{lem:minent}, the hint
+factors, and the rejected-attempt bounds. Classically these are $2^{-1150.2}$ at
+$H_\infty=1281.8$, $2^{-896.4}$ at Barbosa et al.'s 1,028 without their bad-key term,
+and about $2^{-124.8}$ (below $2^{-124.7}$) at the one-row 256.36. In the
+QROM (\Cref{thm:qrej}) they are $2^{-542.7}$, $2^{-415.8}$ and $2^{-30.0}$, all at
+$A_{\mathrm{all}}=q=2^{64}$, in $\log_2$ floating point. Barbosa et al.'s key-averaged operating
+points (corank at most 11, 19, 44) give $2^{-209.0}$, $2^{-362.0}$ and $2^{-867.0}$
+classically and $2^{-209.0}$, $2^{-362.0}$ and $2^{-455.8}$ in the QROM; optimized
+over the corank bound they give $2^{-971.4}$ (corank 50) and $2^{-483.7}$ (corank
+26). The script
+also prints the abort probability of the attempt cap ($2^{-161.2}$ at $\kappa_{\max}=512$ with
+the heuristic acceptance, $2^{-136.9}$ with the measured one) and the
+aborted-commitment route of \Cref{par:prior} ($2^{-480.3}$ against $2^{-415.2}$ at
+$q=2^{192}$).
+
+\end{document}
