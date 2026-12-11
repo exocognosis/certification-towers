@@ -286,6 +286,10 @@ class MemberAttempt:
     at the next window instead of drifting an attempt apart (whole-branch review, 2026-11-14).
     max_attempts, attempt_blocks, attempt_start_slack and phase_timeout_s are pinned in the
     member's config, so that members agree on slots; B must exceed one attempt's duration.
+    Opt-in window_deadline (with block_seconds, the chain's block time): each phase may run only
+    until attempt k's window ends, instead of the fixed phase_timeout_s, so a member stuck waiting
+    for an absent peer is free when window k + 1 starts. With a wider attempt_start_slack, a late
+    member then joins the window it is in, and the others' MPC waits for it inside that window.
     Once phase b is accepted the member submits through its own node; a signed request whose
     submission is not done is submitted again. True once done."""
 
@@ -296,6 +300,10 @@ class MemberAttempt:
         self.attempt_blocks = int(cfg.get("attempt_blocks", 150))
         self.start_slack = int(cfg.get("attempt_start_slack", 2))
         self.phase_timeout_s = int(cfg.get("phase_timeout_s", 3600))
+        self.window_deadline = bool(cfg.get("window_deadline", False))
+        self.block_seconds = float(cfg.get("block_seconds") or 0)
+        if self.window_deadline and self.block_seconds <= 0:
+            raise ValueError("window_deadline needs block_seconds > 0 in the member's config")
         self.checked, self.used = set(), {}  # tower epochs checked; tower epoch -> attempts started
         self.log, self.clock, self.missed, self.refusal = log, clock, set(), {}
 
@@ -348,12 +356,20 @@ class MemberAttempt:
                 self.note(event="missed_window", rid=rid, k=k, into=into, height=height)
             return False  # not at the start of an unused window: wait for the next one
         self.used[rid].add(k)
+        window_end = tower_epoch * self.length + 2 + (k + 1) * self.attempt_blocks
         for phase in ("a", "b"):
             t0 = self.clock()
+            timeout_s = self.phase_timeout_s
+            if self.window_deadline:
+                left = window_end - self.height()
+                if left <= 0:  # window k is over: start nothing in it (an unrun phase b aborts the attempt)
+                    self.note(event="window_ended", rid=rid, k=k, phase=phase)
+                    return False
+                timeout_s = max(1, min(self.phase_timeout_s, int(left * self.block_seconds)))
             try:
                 reply = self.member.run({"epoch": self.mpc_epoch, "phase": phase, "request_id": rid,
                                          "slot": slot_for(tower_epoch, k, phase, self.max_attempts),
-                                         "timeout_s": self.phase_timeout_s})
+                                         "timeout_s": timeout_s})
             except MEMBER.Refused as e:
                 self.note(event="run_refused", rid=rid, k=k, into=into, phase=phase, error=str(e)[-300:])
                 return False

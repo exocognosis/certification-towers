@@ -121,6 +121,10 @@ def setup(args):
                         "max_attempts": args.max_attempts, "attempt_blocks": args.attempt_blocks,
                         "attempt_start_slack": args.attempt_start_slack, "phase_timeout_s": args.phase_timeout,
                         "validator_address": validator_addresses[i]})
+        if args.kappa_max is not None:  # member-side attempt cap per mu (member.py; default 512)
+            cfg["kappa_max"] = args.kappa_max
+        if args.window_deadline:  # opt-in: each phase ends with its attempt window (tower_certifier)
+            cfg.update({"window_deadline": True, "block_seconds": args.block_seconds})
         if args.parallel > 1:
             cfg["parallel"] = args.parallel  # S attempts per MPC batch
         if args.batches > 1:
@@ -216,6 +220,12 @@ def main():
     s.add_argument("--attempt-start-slack", type=int, default=2,
                    help="dytallix daemon: an attempt starts only in its window's first blocks")
     s.add_argument("--phase-timeout", type=int, default=3600, help="dytallix daemon: seconds per MPC phase")
+    s.add_argument("--kappa-max", type=int, default=None,
+                   help="member-side attempt cap per mu (default: member.py's DEFAULT_KAPPA_MAX)")
+    s.add_argument("--window-deadline", action="store_true",
+                   help="dytallix daemon: a phase ends with its attempt window, not after --phase-timeout")
+    s.add_argument("--block-seconds", type=float, default=None,
+                   help="dytallix daemon: the chain's block time, for --window-deadline")
     s.add_argument("--roster-from", default=None,
                    help="reuse DIR's roster.json and roster keys (it may pin more validators)")
     s.add_argument("--roster", action="store_true",

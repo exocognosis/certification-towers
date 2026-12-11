@@ -250,6 +250,7 @@ class FakeMember:
     def run(self, req):
         rid = req["request_id"]
         self.calls.append(("run", req["phase"], req["slot"], rid))
+        self.timeouts = getattr(self, "timeouts", []) + [req["timeout_s"]]
         if req["phase"] == "a":
             self.state["pending"] = None
         elif (self.state["pending"] or {}).get("rid") != rid:
@@ -411,6 +412,76 @@ class MemberAttemptTest(unittest.TestCase):
             def run(self, req):
                 raise TC.MEMBER.Refused("slot 50 reuses the previous run's ports")
         self.assertFalse(self.attempt(Refusing(["accept"]))(2, "k"))
+
+
+class WindowDeadlineTest(unittest.TestCase):
+    """Opt-in window deadline: a phase may run only until its attempt window ends (block_seconds
+    per block), so no member is still inside attempt k when the others start k + 1. With a
+    wider attempt_start_slack a late member joins the current window instead of waiting for the
+    next one. E = 10 and B = 10: attempt k's window is [22 + 10 k, 32 + 10 k)."""
+
+    def setUp(self):
+        self.h = 22
+
+    def member(self, outcomes, **cfg):
+        m = FakeMember(outcomes)
+        m.cfg = {**FakeMember.cfg, **cfg}
+        return m
+
+    def attempt(self, member):
+        return TC.MemberAttempt(member, mpc_epoch=0, epoch_length=E, height=lambda: self.h)
+
+    def at(self, k, into=0):
+        self.h = 22 + 10 * k + into
+
+    def test_off_by_default_the_fixed_phase_timeout_applies(self):
+        m = self.member(["accept"])
+        self.at(1)
+        self.assertTrue(self.attempt(m)(2, "k"))
+        self.assertEqual(m.timeouts, [60, 60])
+
+    def test_on_a_phase_ends_with_its_window(self):
+        m = self.member(["accept"], window_deadline=True, block_seconds=1.5)
+        self.at(1)  # height 32; window 1 ends at 42: 10 blocks left
+        self.assertTrue(self.attempt(m)(2, "k"))
+        self.assertEqual(m.timeouts, [15, 15])
+
+    def test_the_fixed_timeout_still_caps_the_deadline(self):
+        m = self.member(["accept"], window_deadline=True, block_seconds=30)
+        self.at(1)
+        self.assertTrue(self.attempt(m)(2, "k"))
+        self.assertEqual(m.timeouts, [60, 60])
+
+    def test_a_wider_slack_lets_a_late_member_join_the_current_window(self):
+        m = self.member(["accept"], window_deadline=True, block_seconds=1.5, attempt_start_slack=8)
+        self.at(0, into=7)  # 7 blocks late: still window 0, 3 blocks (4.5 s) left
+        self.assertTrue(self.attempt(m)(2, "k"))
+        self.assertEqual([(c[1], c[2]) for c in m.calls if c[0] == "run"],
+                         [("a", TC.slot_for(2, 0, "a", 8)), ("b", TC.slot_for(2, 0, "b", 8))])
+        self.assertEqual(m.timeouts, [4, 4])
+
+    def test_no_phase_starts_after_its_window_and_no_slot_runs_twice(self):
+        m = self.member(["reject", "accept"], window_deadline=True, block_seconds=1.0, attempt_start_slack=8)
+        attempt = self.attempt(m)
+        self.at(0, into=7)
+        self.assertFalse(attempt(2, "k"))  # rejected in window 0
+        self.assertFalse(attempt(2, "k"))  # same window: nothing more runs
+        self.at(0, into=10)  # window 0 is over: k = 1 starts
+        self.assertTrue(attempt(2, "k"))
+        slots = [c[2] for c in m.calls if c[0] == "run"]
+        self.assertEqual(len(slots), len(set(slots)))
+
+    def test_phase_b_is_not_started_once_the_window_has_ended(self):
+        m = self.member(["accept"], window_deadline=True, block_seconds=1.0)
+        heights = iter([32, 32, 42, 42])  # check, phase a at 32; phase b would start at 42 (window 1 over)
+        attempt = TC.MemberAttempt(m, mpc_epoch=0, epoch_length=E, height=lambda: next(heights, 42))
+        self.assertFalse(attempt(2, "k"))
+        self.assertEqual([c[1] for c in m.calls if c[0] == "run"], ["a"])
+
+    def test_on_needs_block_seconds(self):
+        m = self.member(["accept"], window_deadline=True)
+        with self.assertRaises(ValueError):
+            self.attempt(m)
 
 
 class WiringTest(unittest.TestCase):
