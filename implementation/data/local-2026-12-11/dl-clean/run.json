@@ -1,0 +1,23 @@
+{
+ "started": 1797006483.616441,
+ "implementation_commit": "a03a4eea4a4949f8f97ce10cb01399fd78e682f0",
+ "implementation_dirty": false,
+ "dytallix_commit": "6886eb882a1617c4dc62c2bae638e5fcdaca5a49",
+ "host": "one machine, Docker, no WAN",
+ "seats": 15,
+ "epoch_length": 720,
+ "attempt_blocks": 60,
+ "attempt_start_slack": 30,
+ "max_attempts": 64,
+ "phase_timeout": 3600,
+ "parallel": 1,
+ "kappa_max": null,
+ "window_deadline": true,
+ "block_seconds": 1.313,
+ "epochs": 4,
+ "hours": 3.0,
+ "late": null,
+ "offline": null,
+ "finished": 1797011644.861117,
+ "faults": []
+}

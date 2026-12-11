@@ -1,0 +1,44 @@
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-1", "s": 0.06, "t": 1797013141.7}
+{"event": "missed_window", "height": 1126, "into": 44, "k": 6, "mpc_epoch": 0, "rid": "tower-1", "t": 1797013141.7}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 1143, "into": 1, "k": 7, "mpc_epoch": 0, "phase": "a", "rid": "tower-1", "s": 20.1, "stderr": {}, "t": 1797013184.3, "wall_s": 20.1}
+{"accepted": true, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 1143, "into": 1, "k": 7, "mpc_epoch": 0, "phase": "b", "rid": "tower-1", "s": 11.8, "stderr": {}, "t": 1797013196.1, "wall_s": 11.8}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-2", "s": 0.06, "t": 1797013561.0}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 1443, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-2", "s": 19.1, "stderr": {}, "t": 1797013580.2, "wall_s": 19.1}
+{"accepted": true, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 1443, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-2", "s": 11.2, "stderr": {}, "t": 1797013591.4, "wall_s": 11.2}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-3", "s": 0.08, "t": 1797014510.2}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2163, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 18.7, "stderr": {}, "t": 1797014529.0, "wall_s": 18.7}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2163, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 11.7, "stderr": {}, "t": 1797014540.7, "wall_s": 11.7}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2222, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 19.5, "stderr": {}, "t": 1797014609.0, "wall_s": 19.5}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2222, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 11.6, "stderr": {}, "t": 1797014620.6, "wall_s": 11.6}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2283, "into": 1, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 19.4, "stderr": {}, "t": 1797014690.8, "wall_s": 19.4}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2283, "into": 1, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 11.4, "stderr": {}, "t": 1797014702.2, "wall_s": 11.4}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2342, "into": 0, "k": 3, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 19.5, "stderr": {}, "t": 1797014770.4, "wall_s": 19.4}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2342, "into": 0, "k": 3, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 11.3, "stderr": {}, "t": 1797014781.7, "wall_s": 11.2}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 4, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797014830.3}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 5, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797014909.5}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 6, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797014988.7}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 7, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797015067.9}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 8, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797015147.2}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 9, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797015226.5}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 10, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797015303.8}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 11, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "t": 1797015383.1}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-4", "s": 0.06, "t": 1797015462.5}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2882, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 19.6, "stderr": {}, "t": 1797015482.1, "wall_s": 19.5}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2882, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 11.4, "stderr": {}, "t": 1797015493.5, "wall_s": 11.3}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2942, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 19.2, "stderr": {}, "t": 1797015561.4, "wall_s": 19.1}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 2942, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 11.1, "stderr": {}, "t": 1797015572.5, "wall_s": 11.1}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 3002, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 19.7, "stderr": {}, "t": 1797015643.0, "wall_s": 19.6}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 3002, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 11.6, "stderr": {}, "t": 1797015654.6, "wall_s": 11.6}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 3063, "into": 1, "k": 3, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 19.3, "stderr": {}, "t": 1797015724.6, "wall_s": 19.2}
+{"accepted": false, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 3063, "into": 1, "k": 3, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 11.5, "stderr": {}, "t": 1797015736.1, "wall_s": 11.4}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 4, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797015784.8}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 5, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797015864.0}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 6, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797015943.1}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 7, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797016022.3}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 8, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797016101.5}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 9, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797016180.7}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 1, "k": 10, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797016259.9}
+{"error": "attempt cap for this mu: 4 + 1 > 4 (kappa_max)", "event": "run_refused", "into": 0, "k": 11, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "t": 1797016337.0}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-5", "s": 0.08, "t": 1797016416.4}
+{"accepted": null, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 3602, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 18.8, "stderr": {}, "t": 1797016435.2, "wall_s": 18.8}
+{"accepted": true, "codes": {"6": 0, "7": 0, "8": 0}, "event": "phase", "height": 3602, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 11.2, "stderr": {}, "t": 1797016446.4, "wall_s": 11.1}

@@ -1,0 +1,407 @@
+[
+ {
+  "run": "base-clean",
+  "implementation_commit": "88fd65d",
+  "window_deadline": false,
+  "attempt_blocks": 60,
+  "start_slack": 6,
+  "epoch_length": 720,
+  "block_s": 1.3264,
+  "fault": "none",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   1440,
+   2160,
+   2880,
+   3600
+  ],
+  "median_s": 281,
+  "p95_s": 1228,
+  "max_s": 1228,
+  "attempts_member0": 25,
+  "accepted": 4,
+  "missed_windows_all_members": 4,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    1228
+   ],
+   [
+    1440,
+    277
+   ],
+   [
+    2160,
+    281
+   ],
+   [
+    2880,
+    770
+   ],
+   [
+    3600,
+    277
+   ]
+  ],
+  "phase_a_median_s": 19.9,
+  "phase_b_median_s": 12.0
+ },
+ {
+  "run": "dl-clean",
+  "implementation_commit": "a03a4ee",
+  "window_deadline": true,
+  "attempt_blocks": 60,
+  "start_slack": 30,
+  "epoch_length": 720,
+  "block_s": 1.3276,
+  "fault": "none",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   1440,
+   2880,
+   3600
+  ],
+  "median_s": 442,
+  "p95_s": 1408,
+  "max_s": 1408,
+  "attempts_member0": 30,
+  "accepted": 3,
+  "missed_windows_all_members": 4,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    986
+   ],
+   [
+    1440,
+    35
+   ],
+   [
+    2160,
+    1408
+   ],
+   [
+    2880,
+    442
+   ],
+   [
+    3600,
+    437
+   ]
+  ],
+  "phase_a_median_s": 19.5,
+  "phase_b_median_s": 11.6
+ },
+ {
+  "run": "base-late",
+  "implementation_commit": "88fd65d",
+  "window_deadline": false,
+  "attempt_blocks": 60,
+  "start_slack": 6,
+  "epoch_length": 720,
+  "block_s": 1.3318,
+  "fault": "late 1:20",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   720,
+   1440,
+   2160,
+   2880,
+   3600
+  ],
+  "median_s": 684,
+  "p95_s": 759,
+  "max_s": 759,
+  "attempts_member0": 32,
+  "accepted": 5,
+  "missed_windows_all_members": 3,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    669
+   ],
+   [
+    1440,
+    759
+   ],
+   [
+    2160,
+    684
+   ],
+   [
+    2880,
+    116
+   ],
+   [
+    3600,
+    689
+   ]
+  ],
+  "phase_a_median_s": 20.5,
+  "phase_b_median_s": 12.2
+ },
+ {
+  "run": "dl-late",
+  "implementation_commit": "a03a4ee",
+  "window_deadline": true,
+  "attempt_blocks": 60,
+  "start_slack": 30,
+  "epoch_length": 720,
+  "block_s": 1.3331,
+  "fault": "late 1:20",
+  "certified": 6,
+  "skipped": 0,
+  "signed_heights": [
+   720,
+   1440,
+   2160,
+   2880,
+   4320
+  ],
+  "median_s": 599,
+  "p95_s": 1092,
+  "max_s": 1092,
+  "attempts_member0": 29,
+  "accepted": 5,
+  "missed_windows_all_members": 0,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    599
+   ],
+   [
+    1440,
+    121
+   ],
+   [
+    2160,
+    605
+   ],
+   [
+    2880,
+    282
+   ],
+   [
+    3600,
+    1092
+   ],
+   [
+    4320,
+    121
+   ]
+  ],
+  "phase_a_median_s": 20.6,
+  "phase_b_median_s": 12.5
+ },
+ {
+  "run": "base-offline",
+  "implementation_commit": "88fd65d",
+  "window_deadline": false,
+  "attempt_blocks": 60,
+  "start_slack": 6,
+  "epoch_length": 720,
+  "block_s": 1.3463,
+  "fault": "offline 1:3:300",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   1440,
+   2160,
+   2880,
+   3600
+  ],
+  "median_s": 222,
+  "p95_s": 1196,
+  "max_s": 1196,
+  "attempts_member0": 17,
+  "accepted": 4,
+  "missed_windows_all_members": 8,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    1196
+   ],
+   [
+    1440,
+    222
+   ],
+   [
+    2160,
+    822
+   ],
+   [
+    2880,
+    211
+   ],
+   [
+    3600,
+    51
+   ]
+  ],
+  "phase_a_median_s": 35.1,
+  "phase_b_median_s": 19.1
+ },
+ {
+  "run": "dl-offline",
+  "implementation_commit": "a03a4ee",
+  "window_deadline": true,
+  "attempt_blocks": 60,
+  "start_slack": 30,
+  "epoch_length": 720,
+  "block_s": 1.3245,
+  "fault": "offline 1:3:300",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   720,
+   1440,
+   2160,
+   2880,
+   3600
+  ],
+  "median_s": 212,
+  "p95_s": 840,
+  "max_s": 840,
+  "attempts_member0": 22,
+  "accepted": 5,
+  "missed_windows_all_members": 1,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    840
+   ],
+   [
+    1440,
+    212
+   ],
+   [
+    2160,
+    754
+   ],
+   [
+    2880,
+    201
+   ],
+   [
+    3600,
+    196
+   ]
+  ],
+  "phase_a_median_s": 20.1,
+  "phase_b_median_s": 11.95
+ },
+ {
+  "run": "head-kappa4",
+  "implementation_commit": "a03a4ee",
+  "window_deadline": false,
+  "attempt_blocks": 60,
+  "start_slack": 6,
+  "epoch_length": 720,
+  "block_s": 1.3205,
+  "fault": "kappa_max 4",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   720,
+   1440,
+   3600
+  ],
+  "median_s": 589,
+  "p95_s": 1943,
+  "max_s": 1943,
+  "attempts_member0": 11,
+  "accepted": 3,
+  "missed_windows_all_members": 4,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 64,
+  "latency_per_boundary": [
+   [
+    720,
+    589
+   ],
+   [
+    1440,
+    35
+   ],
+   [
+    2160,
+    1943
+   ],
+   [
+    2880,
+    992
+   ],
+   [
+    3600,
+    35
+   ]
+  ],
+  "phase_a_median_s": 19.4,
+  "phase_b_median_s": 11.4
+ },
+ {
+  "run": "dl-clean-slept",
+  "implementation_commit": "a03a4ee",
+  "window_deadline": true,
+  "attempt_blocks": 60,
+  "start_slack": 30,
+  "epoch_length": 720,
+  "block_s": 2.5809,
+  "fault": "none",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   1440,
+   2160,
+   2880,
+   3600
+  ],
+  "median_s": 1485,
+  "p95_s": 3035,
+  "max_s": 3035,
+  "attempts_member0": 21,
+  "accepted": 4,
+  "missed_windows_all_members": 0,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    1485
+   ],
+   [
+    1440,
+    529
+   ],
+   [
+    2160,
+    2081
+   ],
+   [
+    2880,
+    3035
+   ],
+   [
+    3600,
+    40
+   ]
+  ],
+  "phase_a_median_s": 21.2,
+  "phase_b_median_s": 12.8
+ }
+]

@@ -20,6 +20,7 @@ Every measured claim in the papers, the code that produced it, and how far it ca
 | Tampering at n = 3: 19/19 and 18/18 scenarios abort | `scripts/committee_signing/malicious_injection.py` | **Unverified**: the paper does not name a commit | `malicious_injection.py` (see its docstring) | every scenario aborts | MP-SPDZ |
 | Dealerless key setup, FIPS 204 KeyGen distribution conditioned on no abort | `mpc/Programs/Source/mldsa65_sign_attempt.mpc`, phases `coin` and `keygen`; `run_committee_signing.py --dealerless` | `core/v1` | `demo/run_committee_demo.sh` | public key accepted by the RustCrypto verifier | MP-SPDZ |
 | One standard ML-DSA-65 signature from a committee, verified by an unmodified verifier | all of the above | `core/v1` | `demo/run_committee_demo.sh` | `PASS` | MP-SPDZ |
+| Local multi-epoch runs, one machine, 12 seats, S = 1: not comparable to gate4 (`data/local-2026-12-11/`) | `integrations/dytallix/harness/local_run.py`, `local_summary.py` | `a03a4ee`; baseline member files byte-identical to `e573a79` | `local_run.py` (see the data README) | per-boundary latency and signed heights as in the data README | Docker, public `DytallixHQ/dytallix@6886eb8` |
 
 **The chain behind the live runs.** gate4 and gate48 ran on a Dytallix devnet built from Dytallix commit `6886eb8` (branch `towers/public-hooks`, 2026-11-13). That commit is public: [`DytallixHQ/dytallix` branch `towers/public-hooks`](https://github.com/DytallixHQ/dytallix/tree/towers/public-hooks), published 2026-12-10. `integrations/dytallix/votecheck` builds against that fork's CometBFT (`node/consensus/cometbft/upstream`, with the `mldsa65` key type). Point `DYTALLIX_REPO` at a checkout of that commit; the three Go cross-check tests in `tests/dytallix_opening.rs` pass against it, and CI runs them.
 
@@ -46,6 +47,9 @@ Listed here, not aligned in either direction.
 | Both papers: certificate 3,475 bytes with a 16-byte chain identifier (with vote root R); full paper: measured runs used a 17-byte identifier and produced 3,476 bytes | Reproduced: version 2 is 3,475 bytes and version 1 is 3,443 bytes (3,459 + chain and 3,427 + chain). gate4 and gate48 produced version 1 certificates (no R) | Size formula agrees. Which run produced the 3,476-byte figure is not identified in `data/`: unverified |
 | Full and short papers: the gate48 run (15/15 epochs) | Its per-certificate results are only in raw host archives, not in `data/` | Reported from the paper, not rerunnable from this repository |
 | Rehearsal runs | Commit not recorded in `summary.json` | Unknown |
+| Scheduling window: on-time members were thought to block for up to the 3,600 s phase timeout when one member is late, losing several 875 s windows (a hypothesis for the gate4 tail, not a paper claim) | Local runs: no on-time member's phase longer than 70.7 s; MP-SPDZ fails within about 60 to 70 s with a party absent; a late member costs one window | Hypothesis refuted locally; gate4 p95 4,263 s unexplained |
+| Measured runs used classical TLS between members | `mpc/mp-spdz-patches/pq-tls.patch` (TLS 1.3, X25519MLKEM768, ML-DSA-65 certificates) is applied to every build since `e573a79`; the local runs used it | New since the measured runs; not measured on WAN |
+| κ_max default | Members default to 512; at the live path's 64 attempts per epoch it is never reached. Shown binding with `kappa_max` 4 in `data/local-2026-12-11/` | Enforced; not binding at defaults |
 
 ## AUDIT.md code items, rechecked against this code
 

@@ -51,6 +51,15 @@ The demo runs a 3-seat committee (n = 2t+1, t = 1) on this machine:
 
 It is semi-honest ATLAS on one host. It is not malicious-with-abort, not multi-host and not on a chain. Tested for this release on macOS (arm64): PASS in 234 s, 6 signing attempts, 3,309-byte signature. That run used a local MP-SPDZ build at `6a2256e3` carrying local modifications (the malicious ATLAS party files added). A build from unpatched upstream `6a2256e3` with only `make atlas-party.x` was not tested: unverified. The demo is not in CI because it needs an MP-SPDZ build and about 3 minutes of circuit compilation. The older verify-only demo of a committed signature is `./demo/run_demo.sh`.
 
+## Local multi-epoch run
+
+`integrations/dytallix/harness/local_run.py` builds everything from public sources (this repository and `DytallixHQ/dytallix` at `6886eb8`) in Docker, runs a 4-validator devnet and a member committee on one machine, optionally makes one member late or offline, and scores the run with `scripts/gate/gate_verdict.py`. Needs Docker with about 12 GB of memory; one signing attempt per window (`--parallel 1`) is the most that compiles in that. Results and limits: `data/local-2026-12-11/README.md`.
+
+```bash
+python3 integrations/dytallix/harness/local_run.py --out RUN --parallel 1 --epochs 4
+python3 integrations/dytallix/harness/local_summary.py RUN --markdown
+```
+
 ## Tests
 
 The 3 Go cross-check tests in `tests/dytallix_opening.rs` build `integrations/dytallix/votecheck` against the Dytallix CometBFT fork, which is public at `DytallixHQ/dytallix` commit `6886eb8`:
@@ -71,6 +80,7 @@ Without a checkout, set `DYTALLIX_SKIP_GO=1`. Those 3 tests then print SKIPPED a
 | `mpc/` | MP-SPDZ signing programs, the malicious ATLAS extension, MP-SPDZ patches |
 | `integrations/` | CometBFT and Dytallix integration |
 | `scripts/desktop/`, `scripts/gate/` | One-host sweep and multi-host gate harnesses |
+| `data/local-2026-12-11/` | Local multi-epoch runs from the public harness (one machine, not comparable to gate4) |
 | `docs/core/CERTIFICATE-V2.md` | Certificate format specification |
 | `docs/cryptography/`, `docs/evidence/`, `docs/audit/` | Design notes, evidence methodology, threat model. Internal and unreviewed |
 | `artifacts/` | Committed evidence the tests read |

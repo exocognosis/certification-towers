@@ -1,0 +1,56 @@
+{
+ "certified": 5,
+ "max_consecutive": 5,
+ "skipped": [],
+ "p95_s": 3035,
+ "max_s": 3035,
+ "median_s": 1485,
+ "block_s_overall": 2.5809,
+ "block_s_per_epoch": [
+  {
+   "epoch_from": 720,
+   "block_s": 1.3282
+  },
+  {
+   "epoch_from": 1440,
+   "block_s": 1.3424
+  },
+  {
+   "epoch_from": 2160,
+   "block_s": 3.8265
+  },
+  {
+   "epoch_from": 2880,
+   "block_s": 5.1515
+  }
+ ],
+ "per_boundary": [
+  {
+   "boundary": 720,
+   "latency_s": 1485,
+   "blocks": 1109
+  },
+  {
+   "boundary": 1440,
+   "latency_s": 529,
+   "blocks": 389
+  },
+  {
+   "boundary": 2160,
+   "latency_s": 2081,
+   "blocks": 210
+  },
+  {
+   "boundary": 2880,
+   "latency_s": 3035,
+   "blocks": 209
+  },
+  {
+   "boundary": 3600,
+   "latency_s": 40,
+   "blocks": 30
+  }
+ ],
+ "hours": 2.61,
+ "pass": true
+}
