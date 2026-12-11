@@ -129,7 +129,8 @@ def devnet_start(a):
                    f"docker run -d --name devnet --init --network host "
                    f"--security-opt seccomp={E2E_OUT}/seccomp.json --security-opt no-new-privileges "
                    f"-v {E2E_OUT}/bin:/e2e/bin:ro -v {DEVNET}:{DEVNET} {IMAGE} python3 -I {DEVNET}/devnet.py "
-                   f"--bin /e2e/bin --work {DEVNET}/work --epoch-length {a.epoch_length} --adapter-base {ADAPTER_BASE}")
+                   f"--bin /e2e/bin --work {DEVNET}/work --epoch-length {a.epoch_length} --adapter-base {ADAPTER_BASE}"
+                   f"{' --archive' if a.archive else ''}")
     for _ in range(120):
         r = F.ssh(v["ip"], f"cat {DEVNET}/work/devnet.json", check=False)
         if r.returncode == 0 and r.stdout.strip():
@@ -267,6 +268,8 @@ def main():
     p = sub.add_parser("devnet-start")
     p.add_argument("run")
     p.add_argument("--epoch-length", type=int, required=True)
+    p.add_argument("--no-archive", dest="archive", action="store_false",
+                   help="keep only the e2e 45-block horizon (gate3 failed on it: P2-R94)")
     p = sub.add_parser("configure")
     p.add_argument("run")
     p.add_argument("--seats", type=int, default=63)

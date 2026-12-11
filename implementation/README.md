@@ -9,7 +9,7 @@ The system measured in the Certification Towers papers: a committee of validator
 
 ## What this snapshot is
 
-This directory is a history-free snapshot of branch `core/v1` at `e573a79` (2026-12-10) of the private development repository. It adds the multi-host gate harness (`scripts/gate/`) from branch `gate/batches` at `a1c5904`. The measured runs used earlier commits, and [CLAIMS.md](CLAIMS.md) names each one. Packaging changes for publication:
+This directory is a history-free snapshot of branch `core/v1` at `e573a79` (2026-12-10) of the private development repository. It adds the multi-host gate harness (`scripts/gate/`) at commit `205208a`, the one the gate4 run recorded. The measured runs used earlier commits, and [CLAIMS.md](CLAIMS.md) names each one. Packaging changes for publication:
 
 - **Removed:**
   - MP-SPDZ `Player-Data` folders under `artifacts/`. They held local loopback TLS keys and MAC key shares from small local runs.
