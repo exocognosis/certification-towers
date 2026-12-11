@@ -195,7 +195,9 @@ def main():
 
     # 3. keygen through the setup relay
     t0 = time.time()
-    relay = MS.MemberCommittee(d / "members.json", a.seats, 0, lo, hi, phase_timeout=a.phase_timeout,
+    import member as MEMBER
+    n = sum(len(p) for p in MEMBER.floor_seats(powers, a.seats))  # seats per validator, rounded down
+    relay = MS.MemberCommittee(d / "members.json", n, 0, lo, hi, phase_timeout=a.phase_timeout,
                                seats_height=h)
     key, _ = relay.dealerless_keygen()
     pk = key["public_key"]
