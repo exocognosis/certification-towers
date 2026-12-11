@@ -62,7 +62,7 @@ def build(a, out):
 
 
 def status_rows(out):
-    path = out / "run" / "devnet" / "devnet-status.jsonl"
+    path = out / "run" / "devnet" / "work" / "devnet-status.jsonl"
     if not path.is_file():
         return []
     rows = []
@@ -144,12 +144,12 @@ def main():
         "--security-opt", f"seccomp={out / 'e2e' / 'seccomp.json'}", "--security-opt", "no-new-privileges",
         "-v", f"{out / 'e2e' / 'bin'}:/e2e/bin:ro", "-v", f"{IMPL}:/latagg:ro", "-v", f"{out / 'run'}:{RUN}",
         "dyt-tower-e2e-build", "python3", "-I", "/latagg/integrations/dytallix/harness/devnet.py",
-        "--bin", "/e2e/bin", "--work", f"{RUN}/devnet", "--epoch-length", str(a.epoch_length),
+        "--bin", "/e2e/bin", "--work", f"{RUN}/devnet/work", "--epoch-length", str(a.epoch_length),  # makes work/
         "--archive", "--status-s", "5"])
     # the committee: shares the chain's network, so each member reads its own node on 127.0.0.1
     sh(["docker", "run", "-d", "--name", NAME, "--init", "--shm-size", "2g", "--network", f"container:{CHAIN}",
         "-v", f"{IMPL}:/latagg:ro", "-v", f"{out / 'run'}:{RUN}", "dyt-tower-certifier", "sleep", "infinity"])
-    devnet_json = out / "run" / "devnet" / "devnet.json"
+    devnet_json = out / "run" / "devnet" / "work" / "devnet.json"
     for _ in range(240):
         if devnet_json.is_file() and devnet_json.stat().st_size:
             break
@@ -177,7 +177,7 @@ def main():
     if a.window_deadline:
         extra.append(f"--window-deadline --block-seconds {block_seconds}")
     dexec(f"cd /latagg && LATAGG_SRC=/latagg CARGO_TARGET_DIR=/opt/latagg/lattice-aggregation/target "
-          f"python3 -B integrations/dytallix/harness/certifier.py --devnet {RUN}/devnet/devnet.json "
+          f"python3 -B integrations/dytallix/harness/certifier.py --devnet {RUN}/devnet/work/devnet.json "
           f"--work {RUN} --seats {a.seats} --seats-epoch {first} --seats-height 1 "
           f"--phase-timeout {a.phase_timeout} {' '.join(extra)} > {RUN}/certifier.log 2>&1", detach=True)
 
@@ -200,7 +200,7 @@ def main():
         sh(f"docker logs {CHAIN} > {shlex.quote(str(out / 'devnet-docker.log'))} 2>&1", check=False)
         sh(f"docker logs {NAME} > {shlex.quote(str(out / 'committee-docker.log'))} 2>&1", check=False)
         sh(["docker", "rm", "-f", NAME, CHAIN], check=False)
-    verdict = sh([sys.executable, "-I", IMPL / "scripts/gate/gate_verdict.py", out / "run/devnet/devnet-status.jsonl",
+    verdict = sh([sys.executable, "-I", IMPL / "scripts/gate/gate_verdict.py", out / "run/devnet/work/devnet-status.jsonl",
                   "--epoch", str(a.epoch_length), "--need", str(a.epochs), "--json"], check=False, capture=True)
     (out / "verdict.json").write_text(verdict.stdout or verdict.stderr)
     print(verdict.stdout or verdict.stderr)
