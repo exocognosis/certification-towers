@@ -1,0 +1,59 @@
+diff --git a/Tools/octetStream.cpp b/Tools/octetStream.cpp
+index 193a047..bf2c7ba 100644
+--- a/Tools/octetStream.cpp
++++ b/Tools/octetStream.cpp
+@@ -3,6 +3,7 @@
+ #include <sodium.h>
+ 
+ #include "octetStream.h"
++#include "Tools/random.h"
+ #include <string.h>
+ #include "Networking/sockets.h"
+ #include "Networking/ssl_sockets.h"
+@@ -92,18 +93,22 @@ string octetStream::str() const
+ }
+ 
+ 
++// 32-byte output: PRNG seeds are taken from hashes (SetSeed(hash().get_data()))
++// and must cover SEED_SIZE; it also makes commitments 256-bit.
++static_assert(crypto_generichash_BYTES >= SEED_SIZE, "hash shorter than a PRNG seed");
++
+ void octetStream::hash(octetStream& output) const
+ {
+-  output.resize(crypto_generichash_BYTES_MIN);
+-  crypto_generichash(output.data, crypto_generichash_BYTES_MIN, data,
++  output.resize(crypto_generichash_BYTES);
++  crypto_generichash(output.data, crypto_generichash_BYTES, data,
+       get_length(), NULL, 0);
+-  output.set_length(crypto_generichash_BYTES_MIN);
++  output.set_length(crypto_generichash_BYTES);
+ }
+ 
+ 
+ octetStream octetStream::hash() const
+ {
+-  octetStream h(crypto_generichash_BYTES_MIN);
++  octetStream h(crypto_generichash_BYTES);
+   hash(h);
+   return h;
+ }
+diff --git a/Tools/random.h b/Tools/random.h
+index 69d3c8a..ebd262d 100644
+--- a/Tools/random.h
++++ b/Tools/random.h
+@@ -10,11 +10,13 @@
+ 
+ #include <gmp.h>
+ 
+-#define USE_AES
++// Off for post-quantum seeds: the libsodium path keys ChaCha20 with 32-byte
++// seeds (randombytes_SEEDBYTES), where AES-128 keys cap Grover at ~2^64.
++// #define USE_AES
+ 
+ #ifndef USE_AES
+   #define PIPELINES   1
+-  #define SEED_SIZE   randombytes_SEEDBYTES
++  #define SEED_SIZE   ((int) randombytes_SEEDBYTES)
+   #define CALL_SIZE   480
+ #else
+ #if defined(__AES__) || !defined(__x86_64__)

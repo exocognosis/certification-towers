@@ -1,0 +1,28 @@
+$ /usr/local/bin/python3 -c 
+import json, sys, unittest
+suite = unittest.defaultTestLoader.discover(sys.argv[1], pattern="test_*.py")
+result = unittest.TextTestRunner(verbosity=1, stream=sys.stderr).run(suite)
+print(json.dumps({"run": result.testsRun,
+                  "failures": [str(t) for t, _ in result.failures + result.errors],
+                  "skipped": [[str(t), why] for t, why in result.skipped]}))
+ /home/user/Developer/lattice-aggregator-lean/script_tests
+...............................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 287 tests in 130.072s
+
+OK
+wrote theorem-closure readiness artifacts to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmpe0e6qiuz/readiness
+wrote internal aggregation campaign request to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmpd6zwytac/campaign
+wrote internal theorem-closure criterion inputs to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmpynema6h8/inputs
+wrote P1 theorem-linkage review artifacts to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmpzr7z4van/linkage
+wrote theorem-closure blocker request artifacts to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmprfis669z/blocker-requests
+wrote theorem-closure review artifacts to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmp0yzfvgf1/review
+rnd contribution applied
+rnd contribution applied
+wrote P1 external backend evidence attempt artifacts to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmpo0txt6x2/attempt
+campaign_status=blocked_fail_closed
+blockers=1
+wrote actual external nonce-producer gate artifacts to /var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmpelypuh7g/actual-gate
+{"run": 287, "failures": [], "skipped": []}
+
+[exit 0, 130.2s]

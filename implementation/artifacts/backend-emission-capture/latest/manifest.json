@@ -1,0 +1,113 @@
+{
+  "aggregate_signature_len": 3309,
+  "backend_command": [
+    "external-backend-capture-file",
+    "/var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmp.5mVtK9Gi4m/backend/capture.json"
+  ],
+  "backend_core_admissibility": {
+    "core_mode": "distributed_threshold_mldsa65_partial_aggregation",
+    "quarantined": false,
+    "reasons": [],
+    "signature_origin": "threshold_partial_aggregation",
+    "strict_threshold_core_admissible": true
+  },
+  "backend_evidence": "real_threshold_mldsa_external_capture",
+  "backend_execution_mode": "preexisting_external_capture_file",
+  "capture_file_origin": "outside_repo_capture_file",
+  "capture_file_path": "/var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmp.5mVtK9Gi4m/backend/capture.json",
+  "capture_file_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+  "capture_schema": "lattice-aggregation:p1-real-threshold-backend-emission-capture:v1",
+  "capture_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+  "claim_boundary": "conformance/proof-review evidence",
+  "command_duration_seconds": 0,
+  "exit_code": 0,
+  "external_capture_provenance": {
+    "backend_command_sha256": "2bf4d05bb75880e9b5a79dd64108242de58bd33294f8446fdd157d680bc9547e",
+    "capture_file_origin": "outside_repo_capture_file",
+    "capture_file_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "capture_schema": "lattice-aggregation:p1-real-threshold-backend-emission-capture:v1",
+    "capture_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "claim_boundary": "conformance/proof-review evidence",
+    "evidence_class": "real_threshold_mldsa_external_capture",
+    "expected_digest_fields": [
+      "accepted_signature_digest_hex",
+      "artifact_digest_hex",
+      "backend_evidence_digest_hex",
+      "backend_implementation_digest_hex",
+      "backend_requirement_evidence_digest_hex",
+      "backend_source_package_digest_hex",
+      "backend_transcript_digest_hex",
+      "message_digest_hex",
+      "public_key_digest_hex",
+      "threshold_core_accounting_digest_hex"
+    ],
+    "metadata_fields": [
+      "branch",
+      "cargo_lock_sha256",
+      "cargo_version",
+      "commit",
+      "dirty",
+      "os",
+      "python_version",
+      "rustc_version"
+    ],
+    "request_name": "p1-real-threshold-backend-emission-request-001",
+    "request_schema": "lattice-aggregation:p1-real-threshold-backend-emission-request:v1",
+    "request_sha256": "9fb7910be765e90318c80a3109bbf5ee487b74f0f325ade875adcdfc2d001d8c",
+    "review_manifest_sha256": "91166492352a34229cc133abf0de11a6fb95f171ef640e60797d34e9a3f3eb76",
+    "review_status": "reviewed_external_backend_emission_capture_ready",
+    "runner_status": "evidence_present_unclosed",
+    "schema": "lattice-aggregation:external-capture-provenance:v1"
+  },
+  "external_capture_review": {
+    "capture_file_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "capture_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "checks": {
+      "backend_material_digests_reviewed": true,
+      "capture_generated_outside_repo": true,
+      "centralized_standard_provider_output_disclosed": true,
+      "external_backend_operated_outside_repo": true,
+      "mutation_rejection_reviewed": true,
+      "no_fixture_harness": true,
+      "no_localnet_or_deterministic_simulation": true,
+      "no_single_key_standard_provider_output": true,
+      "no_undisclosed_single_key_standard_provider_output": true,
+      "predecessor_digests_reviewed": true,
+      "real_distributed_threshold_core_verified": true,
+      "request_binding_reviewed": true,
+      "standard_verifier_acceptance_reviewed": true,
+      "threshold_core_limitations_reviewed": true
+    },
+    "path": "/var/folders/bj/_phs_kq57hv8lw5bg8mhqn7r0000gn/T/tmp.5mVtK9Gi4m/backend/review.json",
+    "review": {
+      "backend_command_digest_hex": "9dae822e8e9bcc5a7d0e99d40c35afe810302e129b254eae4f556680d213b918",
+      "capture_environment_digest_hex": "670c1157e9f0eebfa3843a3aac3d104330b74e8ed470a8b23c658fdcd530a485",
+      "external_review_digest_hex": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+      "operator_identity_digest_hex": "b67d17f1b506c2ad05e95721df132e63ca32ca453d97bfe20404fc7d2a8983d8",
+      "reviewer_identity_digest_hex": "559b08c54d4488d73bec4d832658de1e77265ae452f4b6ae5b298c28f9ec4f49"
+    },
+    "review_file_origin": "outside_repo_review_manifest",
+    "review_status": "reviewed_external_backend_emission_capture_ready",
+    "schema": "lattice-aggregation:p1-external-backend-emission-capture-review:v1",
+    "sha256": "91166492352a34229cc133abf0de11a6fb95f171ef640e60797d34e9a3f3eb76"
+  },
+  "generated_at": "2026-07-18T21:15:33Z",
+  "metadata": {
+    "branch": "codex/post-119-crypto-evidence",
+    "cargo_lock_sha256": "e964a373427dbc1eef019f00035527aa081718d24490dd4c8b2f3f19e3989e28",
+    "cargo_version": "cargo 1.96.0 (30a34c682 2026-05-25)",
+    "commit": "4713eff36c051e10bc1aaecb315ba2c41a608113",
+    "dirty": true,
+    "os": "macOS-26.5.2-arm64-arm-64bit",
+    "python_version": "3.12.8",
+    "rustc_version": "rustc 1.96.0 (ac68faa20 2026-05-25)"
+  },
+  "request_name": "p1-real-threshold-backend-emission-request-001",
+  "request_path": null,
+  "request_schema": "lattice-aggregation:p1-real-threshold-backend-emission-request:v1",
+  "request_sha256": "9fb7910be765e90318c80a3109bbf5ee487b74f0f325ade875adcdfc2d001d8c",
+  "runner_status": "evidence_present_unclosed",
+  "schema_version": 1,
+  "threshold": 6667,
+  "validator_count": 10000
+}

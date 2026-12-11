@@ -1,0 +1,176 @@
+{
+ "parties": 3,
+ "protocol": "malicious-atlas-party-test.x",
+ "batch_size": 100000,
+ "calibration": {
+  "a": [
+   113600,
+   2527680
+  ],
+  "b": [
+   313678,
+   1209344,
+   381
+  ],
+  "keygen": [
+   40600
+  ],
+  "handover": [
+   30976
+  ]
+ },
+ "runs": [
+  {
+   "scenario": "square",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:0:1"
+   },
+   "must_abort_before": "V0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 0,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "validity",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:113599:1"
+   },
+   "must_abort_before": "V0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 0,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "opening",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT_OPEN": "1:0"
+   },
+   "must_abort_before": "V0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 0,
+   "reason": "square root of a non-square",
+   "as_expected": true
+  },
+  {
+   "scenario": "adder",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:413600:1"
+   },
+   "must_abort_before": "V1",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 1,
+   "opening_checks_passed": 3,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "keccak",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:2591280:1"
+   },
+   "must_abort_before": "V1",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 1,
+   "opening_checks_passed": 3,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "phase-b",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:413678:1"
+   },
+   "must_abort_before": "V2",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 1,
+   "opening_checks_passed": 3,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "keygen",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:40000:1"
+   },
+   "must_abort_before": "K0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 0,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "handover",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:20650:1"
+   },
+   "must_abort_before": "H1",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 1,
+   "reason": "product check failed",
+   "as_expected": true
+  }
+ ]
+}

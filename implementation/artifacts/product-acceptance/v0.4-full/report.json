@@ -1,0 +1,188 @@
+{
+ "environment": {
+  "git_commit": "324df1f4d5b44a4b2e6c9a16d17a829893b50d45",
+  "git_dirty": false,
+  "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+  "python": "3.12.8",
+  "host": "Darwin arm64",
+  "cpus": 8,
+  "date": "2026-10-14T17:29:07+00:00",
+  "mpspdz_commit": "6a2256e327b507918859f605735543bb32a39d9d"
+ },
+ "tier": 1,
+ "parties": 3,
+ "checks": [
+  {
+   "id": "T0.build",
+   "status": "PASS",
+   "detail": "binaries built",
+   "features": [
+    "LA-03"
+   ],
+   "seconds": 0.2,
+   "log": "logs/T0.build.log"
+  },
+  {
+   "id": "T0.rust",
+   "status": "PASS",
+   "detail": "596 passed, 0 failed, 0 ignored, 50 test binaries",
+   "features": [
+    "LA-01",
+    "LA-02",
+    "LA-04",
+    "LA-10",
+    "LA-11"
+   ],
+   "seconds": 136.3,
+   "log": "logs/T0.rust.log"
+  },
+  {
+   "id": "T0.lint",
+   "status": "PASS",
+   "detail": "fmt clean, clippy clean",
+   "features": [],
+   "seconds": 0.9,
+   "log": "logs/T0.lint.log"
+  },
+  {
+   "id": "T0.scripts",
+   "status": "PASS",
+   "detail": "287 run, 0 failed, 0 skipped",
+   "features": [
+    "LA-05",
+    "LA-06",
+    "LA-07",
+    "LA-08"
+   ],
+   "seconds": 169.0,
+   "log": "logs/T0.scripts.log"
+  },
+  {
+   "id": "T0.artifacts",
+   "status": "PASS",
+   "detail": "39/39 signatures re-verified from bytes",
+   "features": [
+    "LA-05",
+    "LA-06",
+    "LA-07",
+    "LA-08",
+    "LA-12"
+   ],
+   "seconds": 0.4,
+   "log": "logs/T0.artifacts.log"
+  },
+  {
+   "id": "T0.cli",
+   "status": "PASS",
+   "detail": "3-epoch rotation chain and certificate accepted; tampered, wrong-key, wrong-genesis, skipped-epoch, malformed and unsigned inputs rejected",
+   "features": [
+    "LA-01",
+    "LA-02",
+    "LA-03"
+   ],
+   "seconds": 0.4,
+   "log": "logs/T0.cli.log"
+  },
+  {
+   "id": "T0.demo",
+   "status": "PASS",
+   "detail": "independent verifier accepts the committed signature",
+   "features": [
+    "LA-12"
+   ],
+   "seconds": 0.3,
+   "log": "logs/T0.demo.log"
+  },
+  {
+   "id": "T1.audit",
+   "status": "PASS",
+   "detail": "n=3 semi-honest, 6 attempts, byte-identical=True, certificate verified=True",
+   "features": [
+    "LA-05",
+    "LA-09"
+   ],
+   "seconds": 53.2,
+   "log": "logs/T1.audit.log"
+  },
+  {
+   "id": "T1.dealerless",
+   "status": "PASS",
+   "detail": "n=3 malicious-with-abort, dealerless key, 3 attempts, certificate verified=True",
+   "features": [
+    "LA-06",
+    "LA-07",
+    "LA-09"
+   ],
+   "seconds": 110.7,
+   "log": "logs/T1.dealerless.log"
+  },
+  {
+   "id": "T1.rotation",
+   "status": "PASS",
+   "detail": "light client: genesis committee key -> rotation -> epoch-1 committee certificate, valid=True (two independent dealerless committees)",
+   "features": [
+    "LA-02",
+    "LA-07",
+    "LA-09"
+   ],
+   "seconds": 350.8,
+   "log": "logs/T1.rotation.log"
+  },
+  {
+   "id": "T1.handover",
+   "status": "PASS",
+   "detail": "honest handover accepted and signed=True, corrupt (offset) handover rejected=True",
+   "features": [
+    "LA-08"
+   ],
+   "seconds": 140.1,
+   "log": "logs/T1.handover.log"
+  },
+  {
+   "id": "T1.injection",
+   "status": "PASS",
+   "detail": "6 deviation scenarios abort before protected openings",
+   "features": [
+    "LA-06"
+   ],
+   "seconds": 151.6,
+   "log": "logs/T1.injection.log"
+  },
+  {
+   "id": "T1.continuous",
+   "status": "PASS",
+   "detail": "epoch 0: 2 certificates + rotation; epoch 1: 2 certificates; every request carried 3-of-4 validator votes checked by each member; stale height refused=True; 2-of-4 votes refused=True; log verified=True (4 certificates, 1 rotation); out-of-order log rejected=True",
+   "features": [
+    "LA-02",
+    "LA-07",
+    "LA-09",
+    "LA-14",
+    "LA-15"
+   ],
+   "seconds": 358.1,
+   "log": "logs/T1.continuous.log"
+  },
+  {
+   "id": "T1.equivocation",
+   "status": "PASS",
+   "detail": "member 1 derived a different message: MPC aborted=True, any attempt completed=False",
+   "features": [
+    "LA-15"
+   ],
+   "seconds": 51.0,
+   "log": "logs/T1.equivocation.log"
+  },
+  {
+   "id": "T2.cometbft",
+   "status": "PASS",
+   "detail": "CometBFT 0.38.26 localnet, 4 validators, chain chain-CsMXxj: 4 finalized blocks certified across 2 epochs; members checked each commit through their own validator nodes; forged block hash refused=True; rotation without its transaction refused=True; log verified=True; certified hashes match the chain=True",
+   "features": [
+    "LA-14",
+    "LA-15",
+    "LA-16"
+   ],
+   "seconds": 615.8,
+   "log": "logs/T2.cometbft.log"
+  }
+ ]
+}

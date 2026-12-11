@@ -1,0 +1,915 @@
+$ cargo test --all-features
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (/home/user/Developer/lattice-target/debug/deps/lattice_aggregation-edd99cecd6f669ea)
+
+running 165 tests
+test backend::custody::tests::provenance_is_fail_closed_for_local_shares ... ok
+test backend::custody::tests::non_exportable_share_zeroizes_on_drop_and_hides_debug ... ok
+test backend::dkg_mpc_binding::tests::honest_state_flags_are_documented_and_fail_closed ... ok
+test backend::dkg_mpc_binding::tests::mpc_input_assignment_matches_hand_computed_layout ... ok
+test backend::dkg_mpc_binding::tests::designated_checker_rhopp_matches_oracle_and_hardcoded_hex ... ok
+test backend::algebraic_partial::tests::local_bound_rejection_fires ... ok
+test backend::dkg_mpc_binding::tests::xor_shares_reconstruct_known_secret ... ok
+test backend::fips_sign::tests::consecutive_lagrange_coefficients_match_generic_coefficients ... ok
+test backend::algebraic_partial::tests::algebraic_partial_round_trip_reconstructs_y_plus_cs ... ok
+test backend::dkg_mpc_binding::tests::three_signer_set_round_trips ... ok
+test backend::custody::tests::ledger_enforces_single_use_and_survives_roundtrip ... ok
+test backend::dkg_mpc_binding::tests::changing_a_share_changes_rhopp_and_input_binding_digests ... ok
+test backend::custody::tests::linkage_digest_changes_when_any_field_changes ... ok
+test backend::fips_sign::tests::signing_set_rejects_validator_u16_max_outside_selected_prefix ... ok
+test backend::fips_sign::tests::keygen_public_key_matches_ml_dsa ... ok
+test backend::fips_sign::tests::self_contained_sign_verifies_with_ml_dsa_verifier ... ok
+test backend::fips_wire::tests::z_pack_unpack_round_trip_on_small_poly ... ok
+test backend::module_partial::tests::local_validity_gate_accepts_honest_partial_and_rebinds_a_real_digest ... ok
+test backend::module_partial::tests::local_validity_gate_rejects_out_of_bound_response ... ok
+test backend::module_partial::tests::module_partial_algebraic_identity_holds ... ok
+test backend::module_partial::tests::sample_in_ball_has_weight_tau ... ok
+test backend::fips_sign::tests::self_contained_package_with_z_shares ... ok
+test backend::module_partial::tests::z_equals_y_plus_c_s1_without_sharing ... ok
+test backend::fips_wire::tests::fips_wire_signature_verifies_and_z_shares_round_trip ... ok
+test backend::mpc_import::tests::malicious_flag_is_passed_through_not_hardcoded ... ok
+test backend::mpc_import::tests::oracle_is_deterministic_and_canonical ... ok
+test backend::mpc_import::tests::party_count_mismatch_is_rejected ... ok
+test backend::mpc_import::tests::wrong_byte_length_is_rejected ... ok
+test backend::real::tests::construction_labels_are_stable ... ok
+test backend::mpc_import::tests::corrupted_share_makes_equivalence_false ... ok
+test backend::mpc_import::tests::imports_real_shares_and_verifies_equivalence_true ... ok
+test backend::real::tests::full_seed_sign_and_verify_round_trip ... ok
+test backend::real::tests::split_seed_shares_rejects_validator_u16_max ... ok
+test backend::real::tests::share_reconstruction_matches_seed_public_key ... ok
+test backend::real::tests::split_seed_shares_accepts_validator_65534 ... ok
+test backend::threshold_core::tests::blocker_status_marks_engineering_closed_proofs_open ... ok
+test backend::fips_sign::tests::strict_distributed_s1_y_partials_emit_standard_wire_signature ... ok
+test backend::threshold_core::tests::aggregate_rejects_nonce_share_from_wrong_transcript ... ok
+test backend::threshold_core::tests::key_dkg_and_nonce_dkg_are_independently_reconstructible ... ok
+test crypto::bdlop::bdlop_tests::commitment_hides_message_bytes ... ok
+test backend::real::tests::threshold_seed_reconstruction_produces_verifying_signature ... ok
+test crypto::bdlop::bdlop_tests::additively_homomorphic ... ok
+test backend::threshold_core::tests::end_to_end_threshold_sign_with_live_nonce_dkg_verifies ... ok
+test crypto::bdlop::bdlop_tests::opening_to_wrong_message_fails ... ok
+test crypto::bdlop::bdlop_tests::opening_verifies ... ok
+test crypto::bdlop::bdlop_tests::opening_with_non_short_randomness_fails ... ok
+test crypto::bdlop::bdlop_tests::scalar_homomorphic ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::extractor_yields_short_relaxed_opening_with_invertible_slack ... ok
+test backend::fips_sign::tests::custody_held_shares_and_exact_masks_emit_standard_wire_signature ... ok
+test backend::fips_sign::tests::exact_additive_mask_outputs_feed_standard_wire_signature ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::honest_responses_respect_bound ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::fiat_shamir_is_deterministic ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::out_of_bound_response_is_rejected ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::proof_under_wrong_key_is_rejected ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::aggregate_mask_exceeds_gamma1_epsilon_mask_open ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::challenge_is_deterministic ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::commit_reveal_finalizes_and_w_equals_sum ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::tampered_response_is_rejected ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::proof_for_wrong_commitment_is_rejected ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::high_bits_is_non_linear ... ok
+test crypto::feldman_vss::tests::deal_accepts_validator_65534 ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::joint_commitment_is_a_times_joint_mask ... ok
+test crypto::feldman_vss::tests::deal_rejects_validator_u16_max ... ok
+test crypto::feldman_vss::tests::deal_reconstruct_round_trip ... ok
+test crypto::feldman_vss::tests::x_coordinate_rejects_u16_max ... ok
+test crypto::feldman_vss::tests::verify_share_accepts_honest_and_rejects_tamper ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::tampered_opening_is_rejected_fail_closed ... ok
+test crypto::fips_public_key::tests::missing_expand_s_primitive_is_explicit ... ok
+test crypto::fips_public_key::tests::rejects_zero_receiver_index ... ok
+test crypto::interpolation::interpolation_tests::test_modular_inverse_soundness ... ok
+test crypto::interpolation::interpolation_tests::test_end_to_end_vss_interpolation_reconstruction ... ok
+test crypto::distributed_nonce::distributed_nonce_tests::non_canonical_openings_do_not_overflow_finalize ... ok
+test crypto::fips_public_key::tests::additive_share_derivation_matches_known_seed_fips_keygen ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::tampered_seed_is_rejected ... ok
+test crypto::bdlop_pok::bdlop_pok_tests::honest_proof_verifies ... ok
+test backend::fips_sign::tests::blind_session_masks_emit_standard_signature_without_rhopp_knowledge ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::dealer_fault_class_is_closed ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::deal_rejects_invalid_parameters ... ok
+test backend::fips_sign::tests::acceptance_decisions_are_computable_from_public_data ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::anti_framing_same_commitment_bad_shares_fails ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::anti_framing_grafted_proofs_change_digest_and_fail ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::anti_framing_forged_fault_against_honest_dealer_fails ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::finalize_rejects_empty_and_duplicate_dealers ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::anti_framing_substituted_foreign_contribution_fails ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::dkg_produces_verifiable_joint_key_and_depends_on_dealer_set ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::commit_binding_rejects_post_commit_change ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::finalize_excludes_non_verifying_dealer ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::finalize_with_evidence_rejects_duplicate_and_empty ... ok
+test crypto::mldsa_module::mldsa_module_tests::expand_a_fips_ntt_has_module_dimensions_and_is_deterministic ... ok
+test crypto::mldsa_module::mldsa_module_tests::key_relation_holds ... ok
+test crypto::mldsa_module::mldsa_module_tests::keygen_is_deterministic_and_short ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::evidence_acceptance_is_order_independent ... ok
+test crypto::mldsa_module::mldsa_module_tests::rejects_invalid_parameters ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::evidence_happy_path_matches_finalize ... ok
+test crypto::mldsa_module::mldsa_module_tests::reconstruct_fails_closed_on_bad_index_sets ... ok
+test crypto::mldsa_module::mldsa_module_tests::wire_public_key_rejects_malformed_module_secret ... ok
+test crypto::mldsa_primitives::mldsa_primitives_tests::decompose_reconstructs_modulo_q ... ok
+test crypto::mldsa_primitives::mldsa_primitives_tests::gamma1_mask_is_within_bound ... ok
+test crypto::mldsa_primitives::mldsa_primitives_tests::mod_pm_is_centered ... ok
+test crypto::mldsa_primitives::mldsa_primitives_tests::power2round_reconstructs_modulo_q ... ok
+test crypto::mldsa_primitives::mldsa_primitives_tests::sample_in_ball_has_weight_tau_and_signs ... ok
+test crypto::mldsa_primitives::mldsa_primitives_tests::sample_in_ball_is_deterministic ... ok
+test crypto::module_lattice::module_lattice_tests::eta_samples_are_within_bound_four ... ok
+test crypto::module_lattice::module_lattice_tests::inner_product_distributes_over_vector_addition ... ok
+test crypto::module_lattice::module_lattice_tests::matrix_vec_mul_is_linear_in_the_vector ... ok
+test crypto::module_lattice::module_lattice_tests::scalar_mul_matches_repeated_vector_addition ... ok
+test crypto::module_lattice::module_lattice_tests::short_samples_have_infinity_norm_one ... ok
+test crypto::share_transport::share_transport_tests::distinct_receiver_keys_are_independent ... ok
+test crypto::share_transport::share_transport_tests::mismatched_associated_data_is_rejected ... ok
+test crypto::share_transport::share_transport_tests::round_trip_handles_empty_plaintext ... ok
+test crypto::share_transport::share_transport_tests::round_trip_recovers_plaintext ... ok
+test crypto::share_transport::share_transport_tests::seal_is_deterministic_for_fixed_inputs ... ok
+test crypto::share_transport::share_transport_tests::tampered_ciphertext_is_rejected ... ok
+test crypto::share_transport::share_transport_tests::tampered_nonce_is_rejected ... ok
+test crypto::share_transport::share_transport_tests::tampered_tag_is_rejected ... ok
+test crypto::share_transport::share_transport_tests::wrong_key_is_rejected ... ok
+test crypto::vss::vss_academic_tests::polynomial_evaluation_horner_matches_linear_case ... ok
+test crypto::vss::vss_academic_tests::test_secret_polynomial_sharing_evaluation ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::deal_and_reconstruct_recovers_secret ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::different_threshold_subsets_agree ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::rejects_invalid_parameters ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::sub_threshold_does_not_recover_secret ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::verify_fault_uses_only_public_state ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::genuine_bad_share_yields_verifiable_fault ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::tampered_randomness_fails_verification ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::tampered_value_fails_verification ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::verify_share_does_not_enforce_randomness_shortness ... ok
+test crypto::vss_real::vss_real_tests::deal_and_reconstruct_recovers_secret ... ok
+test crypto::vss_real::vss_real_tests::different_threshold_subsets_agree ... ok
+test crypto::vss_real::vss_real_tests::rejects_invalid_parameters ... ok
+test crypto::vss_real::vss_real_tests::sub_threshold_does_not_recover_secret ... ok
+test crypto::vss_real::vss_real_tests::tampered_share_fails_verification ... ok
+test crypto::vss_real::vss_real_tests::valid_shares_verify ... ok
+test low_level::ntt::ntt_tests::multiplicative_identity ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::verify_commitments_rejects_tampered_commitment_and_count_mismatch ... ok
+test low_level::ntt::ntt_tests::ntt_mul_negacyclic_wraparound ... ok
+test low_level::ntt::ntt_tests::round_trip_is_identity ... ok
+test low_level::ntt::ntt_tests::zetas_are_a_512th_root_structure ... ok
+test low_level::poly::poly_ring_tests::multiplication_distributes_over_addition ... ok
+test low_level::poly::poly_ring_tests::multiplication_is_commutative ... ok
+test low_level::poly::poly_ring_tests::multiplicative_identity ... ok
+test low_level::poly::poly_ring_tests::negacyclic_wraparound_maps_x_pow_n_to_minus_one ... ok
+test low_level::poly::poly_ring_tests::ntt_mul_matches_schoolbook_reference ... ok
+test low_level::poly::poly_ring_tests::scalar_multiplication_matches_repeated_addition ... ok
+test low_level::poly::poly_ring_tests::subtraction_inverts_addition ... ok
+test low_level::ring::tests::mul_by_one_is_identity ... ok
+test low_level::ring::tests::x_pow_n_is_minus_one ... ok
+test production::coordinator::tests::aggregate_gate_checks_policy_before_provider_verification ... ok
+test production::coordinator::tests::aggregate_gate_rejects_standard_verification_failure ... ok
+test low_level::ntt::ntt_tests::ntt_mul_monomial_sweep_matches_analytic ... ok
+test production::coordinator::tests::aggregate_gate_requires_standard_verification ... ok
+test production::coordinator::tests::aggregate_gate_returns_signature_after_standard_verification ... ok
+test production::policy::tests::internal_production_approved_policy_allows_release_gate ... ok
+test production::preprocess::tests::abort_and_zeroize_clears_secret_material ... ok
+test production::preprocess::tests::duplicate_attempt_does_not_replace_existing_secret_material ... ok
+test production::preprocess::tests::debug_output_redacts_secret_material ... ok
+test utils::exporter::exporter_tests::empty_latex_export_returns_comment ... ok
+test utils::exporter::exporter_tests::pgfplots_csv_formats_rows ... ok
+test utils::exporter::exporter_tests::test_academic_latex_table_generation_properties ... ok
+test crypto::vss_bdlop::vss_bdlop_tests::valid_shares_verify ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::missing_reveal_is_exclusion_not_fault ... ok
+test crypto::mldsa_module::mldsa_module_tests::threshold_reconstruction_recovers_key_and_public_t ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::invalid_commitment_proof_yields_fault ... ok
+test crypto::mldsa_module::mldsa_module_tests::sub_threshold_is_rejected ... ok
+test crypto::mldsa_dkg::mldsa_dkg_tests::transcript_digest_binds_outcome ... ok
+
+test result: ok. 165 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.49s
+
+     Running unittests src/bin/committee_signing_reference.rs (/home/user/Developer/lattice-target/debug/deps/committee_signing_reference-80e7916810498f83)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/latagg_checkpoint.rs (/home/user/Developer/lattice-target/debug/deps/latagg_checkpoint-92b183125a07f336)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/home/user/Developer/lattice-target/debug/deps/lattice_aggregation-c5d5d6ccabdf754c)
+
+running 4 tests
+test harness_tests::retry_count_handles_large_trial_indices_without_overflow ... ok
+test harness_tests::large_profile_defines_requested_scenarios ... ok
+test harness_tests::csv_output_includes_reproducibility_fields ... ok
+test harness_tests::no_wall_sleep_records_logical_latency_without_sleeping ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/small_distributed_aggregation.rs (/home/user/Developer/lattice-target/debug/deps/small_distributed_aggregation-889871d3ceabc615)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/threshold_backend_p1.rs (/home/user/Developer/lattice-target/debug/deps/threshold_backend_p1-3f32f249af653dde)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/checkpoint_certificate.rs (/home/user/Developer/lattice-target/debug/deps/checkpoint_certificate-8524ace8a672871a)
+
+running 12 tests
+test bad_chain_ids_are_rejected ... ok
+test epoch_overflow_is_an_error ... ok
+test certificate_roundtrips_byte_exactly ... ok
+test signing_message_is_domain_separated_and_canonical ... ok
+test certificate_is_one_standard_signature_and_verifies ... ok
+test certificate_under_another_key_is_rejected ... ok
+test every_signed_field_is_bound ... ok
+test in_repo_fips204_signer_produces_accepted_certificates ... ok
+test decoders_are_strict ... ok
+test tampered_rotation_is_rejected ... ok
+test light_client_rejects_wrong_chain_epoch_and_stale_keys ... ok
+test light_client_follows_a_rotation_chain ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/committee8_no_reconstruction.rs (/home/user/Developer/lattice-target/debug/deps/committee8_no_reconstruction-29e7b70ce2829fdf)
+
+running 3 tests
+test committee8_contract_lists_current_standard_output_blockers ... ok
+test committee8_fips_public_key_gate_accepts_only_public_threshold_contributions ... ok
+test committee8_real_dkg_and_nonce_round_reach_the_standard_signature_gate ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.85s
+
+     Running tests/criterion1_proof_substance_manifest.rs (/home/user/Developer/lattice-target/debug/deps/criterion1_proof_substance_manifest-95eb0ae32e3e36d2)
+
+running 7 tests
+test criterion1_manifest_pins_required_artifact_slots_as_open ... ok
+test criterion1_manifest_keeps_assessment_partial ... ok
+test criterion1_manifest_links_mask_theorem_obligations ... ok
+test criterion1_manifest_links_repo_evidence_pipeline_artifacts ... ok
+test criterion1_manifest_preserves_non_claim_boundary ... ok
+test criterion1_manifest_defines_open_mask_distribution_payload_scope ... ok
+test criterion1_manifest_links_existing_evidence_surfaces ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/criterion2_proof_substance_manifest.rs (/home/user/Developer/lattice-target/debug/deps/criterion2_proof_substance_manifest-6f7f57f4a660ab38)
+
+running 8 tests
+test criterion2_manifest_preserves_non_claim_boundary ... ok
+test criterion2_manifest_links_theorem_obligations ... ok
+test criterion2_manifest_pins_required_artifact_slots ... ok
+test criterion2_manifest_defines_open_proof_payload_scope ... ok
+test criterion2_manifest_keeps_assessment_partial ... ok
+test criterion2_manifest_links_checked_fixture_refs ... ok
+test criterion2_manifest_links_existing_evidence_surfaces ... ok
+test criterion2_manifest_links_repo_evidence_pipeline_and_capture_provenance ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/criterion3_proof_substance_manifest.rs (/home/user/Developer/lattice-target/debug/deps/criterion3_proof_substance_manifest-b006824c6f7990b1)
+
+running 7 tests
+test criterion3_manifest_preserves_non_claim_boundary ... ok
+test criterion3_manifest_links_abort_retry_theorem_obligations ... ok
+test criterion3_manifest_links_existing_evidence_surfaces ... ok
+test criterion3_manifest_links_repo_evidence_pipeline_artifacts ... ok
+test criterion3_manifest_defines_open_abort_retry_payload_scope ... ok
+test criterion3_manifest_pins_required_artifact_slots_as_open ... ok
+test criterion3_manifest_keeps_assessment_partial ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/expand_a_reconciliation_dealt_then_shared.rs (/home/user/Developer/lattice-target/debug/deps/expand_a_reconciliation_dealt_then_shared-a3cb969adf7317bc)
+
+running 2 tests
+test expand_a_reconciliation_dealt_then_shared_reconstructs_and_hides ... ok
+test expand_a_reconciliation_dkg_joint_key_exceeds_fips_short_bound ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.55s
+
+     Running tests/expand_a_reconciliation_expand_a.rs (/home/user/Developer/lattice-target/debug/deps/expand_a_reconciliation_expand_a-434d7429610a5004)
+
+running 1 test
+test expand_a_reconciliation_expand_a_matches_fips204_known_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/expand_a_reconciliation_public_key.rs (/home/user/Developer/lattice-target/debug/deps/expand_a_reconciliation_public_key-0b7ae2271f227dc5)
+
+running 2 tests
+test expand_a_reconciliation_wire_public_key_rejects_wrong_shape ... ok
+test expand_a_reconciliation_wire_public_key_matches_keygen_and_provider ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/fips_keygen_conformance.rs (/home/user/Developer/lattice-target/debug/deps/fips_keygen_conformance-3d340c04624e7cb7)
+
+running 7 tests
+test power2round_is_applied_after_public_contributions_are_aggregated ... ok
+test centralized_fips_keygen_is_deterministic_and_seed_separating ... ok
+test public_share_aggregation_rejects_missing_duplicate_and_wrong_rho_inputs ... ok
+test shamir_threshold_subsets_match_provider_but_subthreshold_fails_closed ... ok
+test committee8_threshold6_shamir_subsets_match_standard_provider ... ok
+test centralized_fips_keygen_matches_standard_provider_for_fixed_seed_corpus ... ok
+test supplied_additive_shares_match_provider_and_are_order_invariant ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/fips_keygen_type_surface.rs (/home/user/Developer/lattice-target/debug/deps/fips_keygen_type_surface-b18eaca3df188ff5)
+
+running 1 test
+    Checking lattice-aggregation-tests v0.0.0 (/home/user/Developer/lattice-target/tests/trybuild/lattice-aggregation)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+
+
+test tests/ui/fips_keygen_public_output_no_secret_export.rs ... ok
+test tests/ui/fips_keygen_secret_share_no_clone.rs ... ok
+test tests/ui/fips_keygen_secret_share_no_debug.rs ... ok
+test tests/ui/receiver_custody_no_reconstruction.rs ... ok
+
+
+test fips_keygen_secret_and_public_output_surfaces_fail_closed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/internal_proof_obligation_register.rs (/home/user/Developer/lattice-target/debug/deps/internal_proof_obligation_register-d1307673e5c82808)
+
+running 7 tests
+test keygen_public_output_is_separated_from_distributed_keygen_closure ... ok
+test current_register_does_not_claim_theorem_closure ... ok
+test register_covers_all_assessor_criteria_and_core_theorem_obligations ... ok
+test register_separates_proof_review_and_independent_validation ... ok
+test validator_accepts_the_current_conservative_register ... ok
+test validator_rejects_keygen_capability_overclaim ... ok
+test validator_rejects_internal_closure_overclaim ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/localnet.rs (/home/user/Developer/lattice-target/debug/deps/localnet-d411e8411eac71f1)
+
+running 8 tests
+test localnet_rejects_triggered_count_below_threshold ... ok
+test localnet_rejects_invalid_threshold_shape ... ok
+test localnet_report_preserves_non_proof_boundary ... ok
+test localnet_three_validators_finalize_without_manual_peer_injection ... ok
+test localnet_threshold_subset_finalizes_with_passive_validator ... ok
+test localnet_authenticated_transport_envelopes_bind_validator_identity ... ok
+test localnet_rejects_tampered_authenticated_envelope_without_slashing_claim ... ok
+test withheld_partial_fault_profile_records_liveness_evidence_without_success_claim ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/low_level.rs (/home/user/Developer/lattice-target/debug/deps/low_level-f3599ac63b300968)
+
+running 6 tests
+test poly_noise_bound_check_rejects_boundary_and_negative_overflow ... ok
+test local_evidence_maps_to_slashing_payload_schema ... ok
+test slashing_evidence_payload_has_canonical_bytes ... ok
+test poly_addition_wraps_mod_q_without_allocation ... ok
+test slashing_evidence_payload_rejects_truncated_vectors ... ok
+test signing_state_exposes_polynomial_buffers ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/partial_soundness_real_local_verifier.rs (/home/user/Developer/lattice-target/debug/deps/partial_soundness_real_local_verifier-40a9a033a25c2d84)
+
+running 6 tests
+test gate_rejects_out_of_bound_response ... ok
+test gate_rejects_tampered_response ... ok
+test gate_rejects_wrong_or_rebound_challenge ... ok
+test gate_rejects_share_not_bound_to_signer ... ok
+test real_gate_digest_backs_scaffold_evidence_but_stays_partially_met ... ok
+test gate_accepts_honest_module_partial_and_mints_real_digest ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_abort_bias.rs (/home/user/Developer/lattice-target/debug/deps/production_abort_bias-66a879f38924d7d2)
+
+running 10 tests
+test bounded_public_evidence_reports_retry_bias_checks ... ok
+test proof_package_rejects_biased_accepted_samples_before_closure_status ... ok
+test complete_proof_package_reports_closure_ready_status ... ok
+test rejects_biased_accepted_sample_evidence ... ok
+test rejects_retry_domain_reuse ... ok
+test proof_package_rejects_missing_external_review_signoff ... ok
+test rejects_secret_dependent_abort_observables ... ok
+test proof_package_rejects_missing_required_proof_digest ... ok
+test rejects_unbounded_abort_retry_leakage ... ok
+test proof_package_rejects_thresholds_that_do_not_bound_evidence ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_acceptance.rs (/home/user/Developer/lattice-target/debug/deps/production_acceptance-14217d10e364f6cc)
+
+running 17 tests
+test aggregate_accept_rejects_duplicate_partial_signers ... ok
+test aggregate_accept_rejects_all_zero_hint_digest ... ok
+test aggregate_accept_rejects_partial_token_minted_for_different_transcript ... ok
+test aggregate_accept_rejects_partial_signer_outside_active_set ... ok
+test aggregate_accept_rejects_insufficient_partials_for_threshold ... ok
+test local_accept_rejects_commitment_digest_mismatch ... ok
+test aggregate_accept_returns_candidate_for_threshold_partials ... ok
+test local_accept_rejects_unknown_or_inactive_signer ... ok
+test aggregate_accept_rejects_verifier_token_minted_for_different_challenge ... ok
+test local_accept_returns_capability_for_matching_evidence ... ok
+test standard_verifier_evidence_propagates_provider_errors ... ok
+test local_accept_rejects_all_zero_partial_digest ... ok
+test aggregate_accept_rejects_all_zero_aggregate_response_digest ... ok
+test local_accept_rejects_all_zero_local_bounds_proof_digest ... ok
+test standard_verifier_evidence_rejects_failed_provider_verification ... ok
+test aggregate_accept_rejects_partial_token_with_matching_commitment_but_different_challenge ... ok
+test standard_verifier_evidence_records_provider_verified_transcript_binding ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_coordinator.rs (/home/user/Developer/lattice-target/debug/deps/production_coordinator-bafd2f63ef326cbe)
+
+running 1 test
+test aggregate_gate_checks_policy_before_provider_verification ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_epsilon.rs (/home/user/Developer/lattice-target/debug/deps/production_epsilon-674a3996e943dc0e)
+
+running 3 tests
+test epsilon_ledger_starts_at_zero_and_increments_independent_components ... ok
+test noise_flooding_records_renyi_budget_when_valid ... ok
+test noise_flooding_rejects_sigma_above_beta_quarter ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_hints.rs (/home/user/Developer/lattice-target/debug/deps/production_hints-8630d94df5d453d9)
+
+running 3 tests
+test hint_routing_decision_records_complete_or_abort ... ok
+test hint_routing_request_binds_public_context ... ok
+test hint_routing_response_binds_validator_without_raw_hint_material ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_mask_distribution.rs (/home/user/Developer/lattice-target/debug/deps/production_mask_distribution-cd644171f6b026d8)
+
+running 9 tests
+test accepted_mask_distribution_evidence_records_bound_without_production_proof_claim ... ok
+test closure_package_rejects_production_proof_claim_boundary ... ok
+test complete_closure_package_reports_ready_without_production_proof_claim ... ok
+test invalid_mask_distribution_digest_is_rejected ... ok
+test exact_match_claim_with_nonzero_divergence_is_rejected ... ok
+test divergence_above_allowed_bound_is_rejected ... ok
+test incomplete_closure_package_reports_missing_required_fields ... ok
+test insufficient_entropy_is_rejected ... ok
+test missing_mask_distribution_evidence_is_not_accepted ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_partial_soundness.rs (/home/user/Developer/lattice-target/debug/deps/production_partial_soundness-db28a9b142df4ea0)
+
+running 12 tests
+test closure_package_rejects_digest_only_requirement ... ok
+test leakage_budget_rejects_ledger_that_exceeds_chosen_model ... ok
+test closure_request_rejects_digest_only_partial_evidence ... ok
+test complete_closure_package_marks_partial_evidence_closure_ready ... ok
+test digest_scaffold_partial_soundness_records_bindings_without_claiming_real_proof ... ok
+test closure_package_rejects_missing_digest_component ... ok
+test partial_verifier_binding_rejects_mismatched_partial_digest ... ok
+test closure_package_rejects_mismatched_transcript_context_digest ... ok
+test context_binding_rejects_stale_transcript_attempt ... ok
+test proof_backed_partial_soundness_satisfies_proof_backed_requirement ... ok
+test closure_package_rejects_proof_system_label_mismatch ... ok
+test scaffold_digest_only_evidence_cannot_satisfy_proof_backed_requirement ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_policy.rs (/home/user/Developer/lattice-target/debug/deps/production_policy-a4d40fa636668403)
+
+running 2 tests
+test production_feature_still_requires_runtime_release_gate ... ok
+test production_policy_rejects_unreviewed_profile ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_prefilter.rs (/home/user/Developer/lattice-target/debug/deps/production_prefilter-5b0aac7c3e00ec61)
+
+running 6 tests
+test prefilter_abort_increments_rejection_budget ... ok
+test prefilter_abort_uses_aggregate_norm_not_per_validator_max ... ok
+test prefilter_pass_returns_share_release_token ... ok
+test validator_share_debug_redacts_secret_vector ... ok
+test share_release_request_requires_prefilter_pass_token ... ok
+test prefilter_rejects_aggregate_norm_overflow ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_preprocess.rs (/home/user/Developer/lattice-target/debug/deps/production_preprocess-65cc15ecd0b98c54)
+
+running 2 tests
+test preprocessing_attempt_rejects_empty_secret ... ok
+test preprocessing_store_consumes_attempt_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_provider.rs (/home/user/Developer/lattice-target/debug/deps/production_provider-0002dd0bcb1927b4)
+
+running 4 tests
+test unavailable_provider_fails_closed ... ok
+test hazmat_provider_verifies_mldsa65_kats ... ok
+test hazmat_provider_verifies_mldsa65_signature_from_fixed_seed ... ok
+test hazmat_provider_rejects_mutated_message_and_signature ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/production_rejection_equivalence.rs (/home/user/Developer/lattice-target/debug/deps/production_rejection_equivalence-b26a3301d1192f59)
+
+running 150 tests
+test bridge_equivalence_rejects_transcript_mismatch ... ok
+test bridge_equivalence_rejects_recomputed_signature_mismatch ... ok
+test bridge_equivalence_rejects_failed_standard_verifier ... ok
+test closure_package_rejects_missing_real_recomputation_evidence ... ok
+test closure_package_rejects_scaffold_provider_kat_evidence ... ok
+test closure_package_rejects_scaffold_conformance_boundary ... ok
+test closure_package_rejects_missing_standard_provider_kat_evidence ... ok
+test distributed_nonce_prf_output_import_splits_and_binds_masking_contributions ... ok
+test closure_package_rejects_missing_standard_verifier_bridge_evidence ... ok
+test closure_package_rejects_zero_external_review_digest ... ok
+test closure_package_rejects_scaffold_recomputation_evidence ... ok
+test closure_package_rejects_missing_bound_evidence ... ok
+test closure_package_rejects_wrong_kind_standard_provider_kat_evidence ... ok
+test complete_closure_package_exposes_closure_ready_status_without_production_claims ... ok
+test distributed_nonce_producer_capture_json_feeds_artifact_gate_when_actual_evidence_is_present ... ok
+test distributed_nonce_producer_capture_json_rejects_missing_expected_digests ... ok
+test checked_nonce_producer_handoff_replay_capture_json_feeds_rust_importer ... ok
+test distributed_nonce_producer_capture_json_rejects_missing_request_binding ... ok
+test distributed_nonce_producer_capture_json_rejects_expected_artifact_digest_drift ... ok
+test distributed_nonce_producer_capture_json_rejects_missing_predecessor_digests ... ok
+test distributed_nonce_producer_capture_json_rejects_stale_request_digest ... ok
+test distributed_nonce_producer_capture_json_rejects_stale_predecessor_digest ... ok
+test distributed_nonce_producer_capture_json_rejects_unsupported_byte_encoding ... ok
+test p1_distributed_nonce_producer_artifact_accepts_reviewed_shamir_nonce_dkg_tee_evidence ... ok
+test p1_distributed_nonce_producer_artifact_rejects_production_claim_boundary ... ok
+test p1_distributed_nonce_producer_artifact_rejects_centralized_expanded_secret_key_helper ... ok
+test p1_distributed_nonce_producer_artifact_rejects_fixture_harness ... ok
+test p1_distributed_nonce_producer_artifact_rejects_unreviewed_package ... ok
+test p1_distributed_nonce_producer_artifact_rejects_standard_provider_single_key ... ok
+test p1_distributed_nonce_producer_artifact_rejects_hazmat_prf_output_oracle ... ok
+test p1_distributed_nonce_producer_backend_output_derives_artifact_ready_package ... ok
+test p1_distributed_nonce_producer_backend_output_rejects_empty_implementation_material ... ok
+test p1_distributed_nonce_producer_artifact_rejects_zero_required_digest ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_missing_distributed_nonce_producer_artifact ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_production_claim_boundary ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_nonce_producer_digest_drift ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_standard_verifier_compatibility_digest_drift ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_real_threshold_backend_emission_digest_drift ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_unreviewed_rejection_distribution_comparison ... ok
+test p1_external_backend_cryptographic_closure_candidate_rejects_rejection_distribution_comparison_digest_drift ... ok
+test p1_real_threshold_backend_emission_ingestion_accepts_reviewed_external_threshold_output ... ok
+test p1_real_threshold_backend_emission_ingestion_blocks_simulated_backend ... ok
+test p1_real_threshold_backend_emission_ingestion_rejects_standard_provider_single_key_output ... ok
+test p1_real_threshold_backend_emission_ingestion_rejects_stale_threshold_certificate_digest ... ok
+test p1_recomputation_closure_rejects_closure_digest_mismatch ... ok
+test p1_recomputation_closure_accepts_selected_profile_kat_and_proof_artifacts ... ok
+test p1_real_threshold_verifier_closure_contract_accepts_reviewed_verifier_tuple ... ok
+test p1_recomputation_closure_rejects_profile_binding_digest_mismatch ... ok
+test p1_recomputation_closure_rejects_smoke_only_kat_evidence ... ok
+test p1_recomputation_closure_rejects_unreviewed_proof_artifacts ... ok
+test p1_recomputation_closure_rejects_unreviewed_provider_kat_evidence ... ok
+test p1_recomputation_closure_rejects_zero_acvp_vector_set_digest ... ok
+test p1_recomputation_closure_rejects_verifier_bridge_digest_mismatch ... ok
+test p1_real_threshold_verifier_closure_contract_blocks_simulated_backend ... ok
+test p1_recomputation_closure_rejects_zero_bridge_fixture_package_digest ... ok
+test p1_recomputation_closure_rejects_zero_provider_kat_digest ... ok
+test p1_recomputation_closure_rejects_zero_provider_identity_digest ... ok
+test p1_selected_backend_aggregate_artifact_accepts_bound_acceptance_and_recomputation ... ok
+test p1_real_threshold_backend_emission_ingestion_rejects_unreviewed_external_backend_evidence ... ok
+test p1_real_threshold_verifier_closure_contract_rejects_missing_mutation_corpus ... ok
+test p1_selected_backend_aggregate_artifact_rejects_acceptance_recomputation_mismatch ... ok
+test p1_selected_backend_aggregate_artifact_rejects_accepted_signature_mismatch ... ok
+test p1_selected_backend_aggregate_artifact_accepts_real_mldsa_output_package ... ok
+test p1_selected_backend_aggregate_artifact_rejects_attempt_binding_drift ... ok
+test p1_selected_backend_aggregate_artifact_rejects_missing_package ... ok
+test p1_selected_backend_aggregate_artifact_rejects_bridge_digest_mismatch ... ok
+test p1_selected_backend_aggregate_artifact_rejects_stale_bridge_for_changed_outputs ... ok
+test p1_selected_backend_aggregate_artifact_rejects_provider_kat_drift ... ok
+test p1_selected_backend_aggregate_artifact_rejects_signer_set_drift ... ok
+test p1_selected_backend_aggregate_artifact_rejects_unreviewed_package ... ok
+test p1_selected_backend_aggregate_artifact_rejects_transcript_binding_drift ... ok
+test p1_selected_backend_aggregate_artifact_rejects_zero_provider_kat_digest ... ok
+test p1_selected_backend_aggregate_artifact_deriver_rejects_stale_recomputation_output ... ok
+test p1_real_threshold_verifier_closure_contract_rejects_standard_provider_single_key_output ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_missing_distributed_nonce_producer_artifact ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_distributed_nonce_slot_source_tamper ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_missing_theorem_linkage_artifact ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_missing_standard_verifier_compatibility_artifact ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_missing_distribution_review_artifact ... ok
+test p1_selected_backend_proof_closure_artifact_accepts_reviewed_threshold_output_and_proof_artifacts ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_missing_validation_artifact ... ok
+test p1_external_backend_cryptographic_closure_candidate_accepts_reviewed_external_backend_bundle ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_production_claim_boundary ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_recomputation_slot_source_tamper ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_recomputation_slot_review_tamper ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_rejection_distribution_package_digest_stale ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_recomputed_review_digest_tamper ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_rejection_distribution_slot_digest_drift ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_rejection_distribution_slot_production_claim_boundary ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_rejection_distribution_slot_review_tamper ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_stale_proof_transcript_binding ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_stale_standard_verifier_compatibility_artifact_digest ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_stale_threshold_certificate_digest ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_theorem_linkage_slot_digest_drift ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_theorem_linkage_package_digest_stale ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_theorem_linkage_slot_production_claim_boundary ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_theorem_linkage_slot_review_tamper ... ok
+test p1_selected_backend_threshold_output_artifact_accepts_arbitrary_source_package_bytes ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_threshold_slot_review_tamper ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_threshold_slot_source_tamper ... ok
+test p1_selected_backend_threshold_output_artifact_accepts_bound_source_and_aggregate_certificate ... ok
+test p1_selected_backend_threshold_output_artifact_accepts_real_mldsa_package ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_typed_slot_digest_drift ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_typed_slot_kind_drift ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_unreviewed_rejection_distribution_slot ... ok
+test p1_selected_backend_threshold_output_artifact_rejects_stale_source_digest ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_unreviewed_theorem_linkage_slot ... ok
+test p1_selected_backend_threshold_output_artifact_rejects_production_claim_boundary ... ok
+test p1_selected_backend_proof_closure_artifact_rejects_unreviewed_typed_slot ... ok
+test p1_standard_verifier_compatibility_artifact_rejects_failed_standard_verifier ... ok
+test real_recomputation_artifact_fixture_package_digest_fails_loudly_on_drift ... ok
+test provider_verified_recomputation_mints_bridge_equivalence_evidence ... ok
+test p1_standard_verifier_compatibility_artifact_accepts_bound_verifier_payload ... ok
+test p1_standard_verifier_compatibility_artifact_rejects_bridge_digest_as_artifact_digest ... ok
+test p1_standard_verifier_compatibility_artifact_rejects_bridge_digest_drift ... ok
+test p1_standard_verifier_compatibility_artifact_rejects_threshold_certificate_mismatch ... ok
+test p1_standard_verifier_compatibility_artifact_rejects_production_claim_boundary ... ok
+test p1_standard_verifier_compatibility_artifact_rejects_recomputation_digest_drift ... ok
+test real_threshold_backend_capture_json_feeds_verified_ingestion_gate_when_actual_evidence_is_present ... ok
+test real_threshold_backend_capture_json_rejects_malformed_signature_length ... ok
+test real_threshold_backend_capture_json_rejects_expected_artifact_digest_drift ... ok
+test real_recomputation_artifact_fixture_parses_and_matches_typed_slot ... ok
+test real_threshold_backend_capture_json_rejects_missing_expected_digests ... ok
+test real_threshold_backend_capture_schema_fixture_parses_but_remains_blocked_until_actual_capture ... ok
+test real_threshold_backend_capture_json_rejects_missing_request_binding ... ok
+test real_threshold_backend_emission_artifact_fixture_package_digest_fails_loudly_on_drift ... ok
+test real_threshold_backend_capture_json_rejects_missing_predecessor_digests ... ok
+test real_threshold_backend_capture_json_rejects_stale_predecessor_digest ... ok
+test rejection_distribution_review_artifact_fixture_package_digest_fails_loudly_on_drift ... ok
+test real_threshold_backend_capture_json_rejects_unsupported_byte_encoding ... ok
+test scaffold_only_evidence_is_not_bridge_equivalence_evidence ... ok
+test real_threshold_backend_capture_json_requires_standard_verifier_acceptance ... ok
+test standard_verifier_bridge_fixture_digest_is_deterministic_nonzero_and_not_placeholder ... ok
+test standard_provider_single_key_emission_fixture_verifies_real_mldsa_but_cannot_replace_threshold_backend_evidence ... ok
+test standard_verifier_bridge_fixture_negative_corpus_pins_expected_cases ... ok
+test standard_verifier_bridge_fixture_package_digest_fails_loudly_on_drift ... ok
+test standard_verifier_bridge_fixture_parses_and_matches_bound_transcript ... ok
+test real_threshold_backend_capture_runner_rejects_unready_package_before_external_capture ... ok
+test real_threshold_backend_capture_runner_emits_canonical_importable_capture ... ok
+test theorem_linkage_artifact_fixture_package_digest_fails_loudly_on_drift ... ok
+test threshold_output_certificate_artifact_fixture_package_digest_fails_loudly_on_drift ... ok
+test standard_verifier_bridge_fixture_negative_cases_execute_expected_rejections ... ok
+test real_threshold_backend_output_material_derives_artifact_ready_package ... ok
+test real_threshold_backend_output_material_rejects_tuple_digest_mismatch ... ok
+test standard_verifier_compatibility_fixture_parses_and_matches_bound_payload ... ok
+test rejection_distribution_review_artifact_fixture_parses_and_matches_typed_slot ... ok
+test verified_real_threshold_backend_output_material_requires_standard_verifier_acceptance ... ok
+test real_threshold_backend_emission_artifact_fixture_parses_and_remains_blocked_until_actual_backend_evidence_replaces_it ... ok
+test theorem_linkage_artifact_fixture_parses_and_matches_typed_slot ... ok
+test threshold_output_certificate_artifact_fixture_parses_and_matches_typed_slot ... ok
+
+test result: ok. 150 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.52s
+
+     Running tests/production_selected_backend.rs (/home/user/Developer/lattice-target/debug/deps/production_selected_backend-b94d45e7af460703)
+
+running 6 tests
+test selected_profile_requires_standard_verifier_compatibility ... ok
+test simulated_backend_is_not_the_selected_production_backend ... ok
+test real_mldsa_backend_is_selected_hazmat_candidate ... ok
+test selected_profile_names_mldsa65_shamir_nonce_dkg_p1 ... ok
+test selected_profile_is_not_proved_or_production_approved ... ok
+test selected_profile_binding_digest_is_stable_and_nonzero ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_transcript.rs (/home/user/Developer/lattice-target/debug/deps/production_transcript-778ff31f755ff409)
+
+running 10 tests
+test production_context_types_have_stable_bytes ... ok
+test active_signer_set_is_canonical ... ok
+test active_signer_set_rejects_duplicates ... ok
+test production_transcript_rejects_duplicate_commitment_validator ... ok
+test production_transcript_rejects_commitment_from_inactive_signer ... ok
+test production_transcript_rejects_insufficient_commitments ... ok
+test production_transcript_rejects_invalid_thresholds ... ok
+test production_transcript_is_order_independent ... ok
+test production_transcript_binds_attempt_id ... ok
+test production_transcript_binds_representative_context_fields ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/production_wire.rs (/home/user/Developer/lattice-target/debug/deps/production_wire-4df625e2deb2fbd2)
+
+running 9 tests
+test coordinator_abort_wire_encoding_is_golden ... ok
+test hint_routing_request_wire_encoding_is_golden ... ok
+test coordinator_challenge_wire_encoding_is_golden ... ok
+test production_wire_rejects_trailing_bytes ... ok
+test production_wire_rejects_short_or_unknown_headers ... ok
+test prefilter_pass_wire_encoding_is_golden ... ok
+test hint_routing_response_wire_encoding_is_golden ... ok
+test production_wire_rejects_truncated_frames ... ok
+test prefilter_abort_wire_encoding_is_golden ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/proof_documentation_manifest.rs (/home/user/Developer/lattice-target/debug/deps/proof_documentation_manifest-1516751f0918bb19)
+
+running 18 tests
+test proof_crosswalk_maps_obligations_to_code_and_tests ... ok
+test cryptography_readme_indexes_current_proof_docs ... ok
+test proof_crosswalk_mentions_current_source_docs ... ok
+test proof_documentation_manifest_tracks_required_docs ... ok
+test benchmark_docs_keep_simulation_and_real_world_boundaries ... ok
+test proof_model_states_current_security_boundary ... ok
+test production_acceptance_docs_keep_claim_boundary ... ok
+test protocol_code_crosswalk_maps_protocol_phases_to_code_and_tests ... ok
+test readme_tracks_current_research_preview_overview ... ok
+test selected_backend_direction_docs_keep_claim_boundary ... ok
+test release_readiness_checklist_keeps_required_anchor_contract ... ok
+test thesis_operating_parameters_avoids_release_claim_phrasing ... ok
+test related_work_comparator_docs_keep_claim_boundary ... ok
+test production_coordinator_docs_keep_claim_boundary ... ok
+test proof_docs_keep_required_anchor_contract ... ok
+test missing_artifact_notes_do_not_name_present_files ... ok
+test local_markdown_links_resolve ... ok
+test blocker_evidence_docs_keep_claim_boundary ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/publication_claims_manifest.rs (/home/user/Developer/lattice-target/debug/deps/publication_claims_manifest-dd9b528cc0248794)
+
+running 3 tests
+test publication_evidence_state_preserves_fail_closed_boundaries ... ok
+test review_and_scaling_terms_are_unambiguous ... ok
+test publication_documents_use_the_same_core_boundaries ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_backend.rs (/home/user/Developer/lattice-target/debug/deps/real_backend-0823424128cf4058)
+
+running 4 tests
+test real_backend_construction_is_seed_reconstruction ... ok
+test subthreshold_shares_fail_closed ... ok
+test type_state_session_with_real_backend_aggregates_verifying_signature ... ok
+test real_aggregator_emits_standard_verifying_mldsa65_signature ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/receiver_custody.rs (/home/user/Developer/lattice-target/debug/deps/receiver_custody-0eab07f08d41d0f2)
+
+running 4 tests
+test wrong_receiver_key_and_wrong_session_or_rho_fail_closed ... ok
+test coordinator_bundle_contains_ciphertexts_and_receiver_validates_only_its_share ... ok
+test ciphertext_tag_tamper_and_replay_are_rejected ... ok
+test dealer_sealing_rejects_duplicate_and_missing_receiver_endpoints ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.16s
+
+     Running tests/receiver_custody_adversarial.rs (/home/user/Developer/lattice-target/debug/deps/receiver_custody_adversarial-94359fdc96c60ecf)
+
+running 4 tests
+test receiver_rejects_authenticated_malformed_and_vss_invalid_plaintext ... ok
+test receiver_imports_only_its_verified_share_and_rejects_replay ... ok
+test receiver_rejects_wrong_session_rho_key_and_dealer_rebinding ... ok
+test receiver_rejects_ciphertext_tag_missing_and_duplicate_envelope_tamper ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.17s
+
+     Running tests/simulated_flow.rs (/home/user/Developer/lattice-target/debug/deps/simulated_flow-36fe36b129cc8120)
+
+running 9 tests
+test simulated_backend_rejects_aggregate_public_key_mismatch ... ok
+test signing_session_rejects_mismatched_local_commitment ... ok
+test simulated_backend_derives_repeatable_commitment ... ok
+test simulated_aggregator_rejects_partial_share_validator_universe_mismatch ... ok
+test simulated_dkg_public_key_binds_full_validator_universe ... ok
+test simulated_backend_uses_planned_signing_api_shape ... ok
+test signing_session_advances_through_commitment_and_partial_rounds ... ok
+test simulated_backend_aggregates_canonical_share_order_deterministically ... ok
+test simulated_dkg_sign_and_aggregate_flow_returns_standard_size_signature ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/simulation.rs (/home/user/Developer/lattice-target/debug/deps/simulation-e6fd106abc0684fe)
+
+running 15 tests
+test adapter_module_is_exported ... ok
+test dkg_commit_wire_encoding_round_trips ... ok
+test adapter_traits_can_be_mocked_in_memory ... ok
+test dkg_share_exchange_wire_encoding_round_trips ... ok
+test partial_signature_wire_encoding_round_trips ... ok
+test sign_commit_wire_encoding_is_golden ... ok
+test slashing_evidence_keeps_attributable_validator_and_frame ... ok
+test wire_decode_rejects_malformed_frames ... ok
+test wire_decode_rejects_oversized_dkg_share_payloads ... ok
+test wire_decode_rejects_oversized_variable_payloads ... ok
+test actor_rejects_sessions_past_capacity ... ok
+test actor_broadcasts_local_partial_after_threshold_commitments ... ok
+test actor_submits_liveness_evidence_for_commitment_without_partial ... ok
+test actor_submits_evidence_for_poisoned_partial_share ... ok
+test actor_finalizes_ideal_threshold_signature ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/thesis_operating_parameters_manifest.rs (/home/user/Developer/lattice-target/debug/deps/thesis_operating_parameters_manifest-da01f19529fc5ba7)
+
+running 7 tests
+test thesis_manifest_pins_all_five_promotion_criteria_as_partial ... ok
+test thesis_manifest_preserves_research_claim_boundary ... ok
+test thesis_manifest_defines_native_threshold_mldsa_p1_scope ... ok
+test thesis_manifest_links_to_required_evidence_surfaces ... ok
+test thesis_manifest_pins_operating_parameters ... ok
+test thesis_manifest_names_concrete_promotion_and_failure_anchors ... ok
+test thesis_manifest_defines_plan_b_as_evaluate_only ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/threshold_core.rs (/home/user/Developer/lattice-target/debug/deps/threshold_core-1b268205f11907de)
+
+running 2 tests
+test engineering_blockers_are_closed_but_proofs_remain_open ... ok
+test threshold_sign_pipeline_closes_live_nonce_partial_aggregate_rejection_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/transcript_determinism.rs (/home/user/Developer/lattice-target/debug/deps/transcript_determinism-4d7e933fa0020adb)
+
+running 4 tests
+test transcript_rejects_duplicate_validator_set ... ok
+test transcript_rejects_commitment_validator_universe_mismatch ... ok
+test challenge_binds_message ... ok
+test challenge_is_independent_of_network_order ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/type_state.rs (/home/user/Developer/lattice-target/debug/deps/type_state-3b61307cd4e217ec)
+
+running 1 test
+    Checking lattice-aggregation-tests v0.0.0 (/home/user/Developer/lattice-target/tests/trybuild/lattice-aggregation)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+
+
+test tests/ui/type_state_invalid_partial.rs ... ok
+test tests/ui/type_state_invalid_aggregate.rs ... ok
+test tests/ui/production_simulated_backend_rejected_hazmat.rs ... ok
+
+
+test invalid_signing_state_calls_do_not_compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/unauthorized_aggregate_reduction_manifest.rs (/home/user/Developer/lattice-target/debug/deps/unauthorized_aggregate_reduction_manifest-45a322a154dcf113)
+
+running 11 tests
+test reduction_manifest_file_exists ... ok
+test reduction_manifest_defines_protocol_event_grammar ... ok
+test reduction_manifest_has_base_forgery_case ... ok
+test reduction_manifest_has_base_theorem_placeholder_and_digest_slot ... ok
+test reduction_manifest_names_required_assumptions ... ok
+test reduction_manifest_has_threshold_side_violation_cases ... ok
+test reduction_manifest_enforces_proof_slot_requirements ... ok
+test reduction_manifest_has_simulator_obligations_hybrid_bounds_and_signoff ... ok
+test reduction_manifest_has_threshold_assumption_slots_for_each_nonbase_case ... ok
+test reduction_manifest_keeps_required_sections ... ok
+test reduction_manifest_has_complete_deterministic_classifier ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/validation.rs (/home/user/Developer/lattice-target/debug/deps/validation-c32fde1fb0386f97)
+
+running 18 tests
+test commitment_payload_rejects_too_short_input ... ok
+test commitment_payload_rejects_too_long_input ... ok
+test commitment_payload_round_trips_max_validator_id ... ok
+test commitment_payload_rejects_wrong_message_type ... ok
+test commitment_payload_round_trips_with_version_and_validator ... ok
+test commitment_payload_rejects_wrong_payload_length ... ok
+test commitment_payload_encodes_golden_wire_bytes ... ok
+test commitment_payload_rejects_bad_version ... ok
+test commitment_set_canonicalizes_order ... ok
+test commitment_set_rejects_unknown_validator ... ok
+test commitment_set_reports_unknown_validator_before_insufficient_count ... ok
+test commitment_set_rejects_duplicate_validators ... ok
+test error_message_includes_attributable_validator ... ok
+test exposes_mldsa65_fips_204_sizes ... ok
+test partial_share_set_rejects_insufficient_shares ... ok
+test partial_share_set_reports_duplicate_signer_before_insufficient_count ... ok
+test private_key_share_debug_redacts_secret_bytes ... ok
+test validator_id_is_orderable ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/validator_10000_standard_verifier_gate.rs (/home/user/Developer/lattice-target/debug/deps/validator_10000_standard_verifier_gate-7766c44224e538e8)
+
+running 2 tests
+test simulated_10000_validator_aggregate_is_standard_sized_but_verifier_blocked ... ok
+test hazmat_standard_verifier_rejects_simulated_10000_validator_aggregate ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests lattice_aggregation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+[exit 0, 106.9s]

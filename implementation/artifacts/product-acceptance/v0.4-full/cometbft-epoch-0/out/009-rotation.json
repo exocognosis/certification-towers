@@ -1,0 +1,8 @@
+{
+ "request": "009-rotation",
+ "type": "rotation",
+ "attempts": 2,
+ "seconds": 33.2,
+ "accepted": true,
+ "certificate_verify": true
+}

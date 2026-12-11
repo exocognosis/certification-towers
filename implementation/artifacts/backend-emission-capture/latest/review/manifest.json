@@ -1,0 +1,41 @@
+{
+  "capture": {
+    "backend_evidence": "real_threshold_mldsa_external_capture",
+    "capture_file_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "capture_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "request_name": "p1-real-threshold-backend-emission-request-001",
+    "request_schema": "lattice-aggregation:p1-real-threshold-backend-emission-request:v1",
+    "request_sha256": "9fb7910be765e90318c80a3109bbf5ee487b74f0f325ade875adcdfc2d001d8c",
+    "schema": "lattice-aggregation:p1-real-threshold-backend-emission-capture:v1"
+  },
+  "checks": {
+    "backend_material_digests_reviewed": true,
+    "capture_generated_outside_repo": true,
+    "centralized_standard_provider_output_disclosed": true,
+    "external_backend_operated_outside_repo": true,
+    "mutation_rejection_reviewed": true,
+    "no_fixture_harness": true,
+    "no_localnet_or_deterministic_simulation": true,
+    "no_single_key_standard_provider_output": true,
+    "no_undisclosed_single_key_standard_provider_output": true,
+    "predecessor_digests_reviewed": true,
+    "real_distributed_threshold_core_verified": true,
+    "request_binding_reviewed": true,
+    "standard_verifier_acceptance_reviewed": true,
+    "threshold_core_limitations_reviewed": true
+  },
+  "claim_boundary": "conformance/proof-review evidence",
+  "closure_boundary": "threshold-core engineering review dossier; strict s1/y partial aggregation emits the wire signature, while production 10000/6667 DKG/custody, proofs, and audits remain open",
+  "generated_at": "1970-01-01T00:00:00Z",
+  "review": {
+    "backend_command_digest_hex": "9dae822e8e9bcc5a7d0e99d40c35afe810302e129b254eae4f556680d213b918",
+    "capture_environment_digest_hex": "670c1157e9f0eebfa3843a3aac3d104330b74e8ed470a8b23c658fdcd530a485",
+    "external_review_digest_hex": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+    "operator_identity_digest_hex": "b67d17f1b506c2ad05e95721df132e63ca32ca453d97bfe20404fc7d2a8983d8",
+    "reviewer_identity_digest_hex": "559b08c54d4488d73bec4d832658de1e77265ae452f4b6ae5b298c28f9ec4f49"
+  },
+  "review_status": "reviewed_external_backend_emission_capture_ready",
+  "schema": "lattice-aggregation:p1-external-backend-emission-capture-review:v1",
+  "schema_version": 1,
+  "selected_profile": "ML-DSA-65 coordinator-assisted Shamir nonce DKG P1"
+}

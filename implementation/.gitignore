@@ -1,0 +1,47 @@
+/target/
+/artifacts/hypothesis/
+!/artifacts/
+!/artifacts/hypothesis/
+!/artifacts/hypothesis/latest/
+!/artifacts/hypothesis/latest/assessment.json
+!/artifacts/hypothesis/latest/assessment.md
+!/artifacts/hypothesis/latest/closure-dashboard.json
+!/artifacts/hypothesis/latest/closure-dashboard.md
+/artifacts/benchmarks/
+/artifacts/localnet/
+/dist/
+/mpc/Programs/Bytecode/
+/mpc/Programs/Schedules/
+/artifacts/internal-aggregation-campaign/latest/backend-binary
+/artifacts/internal-aggregation-campaign/latest/standard-verifier-binary
+.understand-anything/
+**/*.rs.bk
+**/__pycache__/
+*.py[cod]
+.DS_Store
+*.swp
+*.swo
+.env
+.env.*
+!.env.example
+
+# macOS / sync-tool conflict copies (e.g. "AUTHORS 2.md", "one-pager 2.md")
+* [0-9].*
+* [0-9][0-9].*
+*(conflicted copy*).*
+
+# MPC run-capture ephemera: TLS keys/certs, preprocessing secrets, VM memory
+artifacts/real-small-distributed-aggregation/**/P[0-9].key
+artifacts/real-small-distributed-aggregation/**/P[0-9].pem
+artifacts/real-small-distributed-aggregation/**/Mascot-Secrets-*
+artifacts/real-small-distributed-aggregation/**/Memory-*
+artifacts/real-small-distributed-aggregation/**/Player-MAC-Keys-*
+artifacts/internal-aggregation-campaign-expandmask-mpc-attempts/**/P[0-9].key
+artifacts/internal-aggregation-campaign-expandmask-mpc-attempts/**/P[0-9].pem
+artifacts/internal-aggregation-campaign-expandmask-mpc-attempts/**/Mascot-Secrets-*
+artifacts/internal-aggregation-campaign-expandmask-mpc-attempts/**/Memory-*
+artifacts/internal-aggregation-campaign-expandmask-mpc-attempts/**/Player-MAC-Keys-*
+
+# demo verifier build artifacts
+demo/verify_signature/target/
+demo/verify_signature/Cargo.lock

@@ -1,0 +1,8 @@
+{
+  "capture_schema": "lattice-aggregation:p1-distributed-nonce-producer-capture:v1",
+  "claim_boundary": "conformance/proof-review evidence",
+  "request_schema": "lattice-aggregation:p1-distributed-nonce-producer-request:v1",
+  "request_sha256": "dd2928e0755b7f61dddcf0942fd67412479a6471fc582db9c3d21ab5f3018685",
+  "request_status": "evidence_present_unclosed",
+  "schema_version": 1
+}

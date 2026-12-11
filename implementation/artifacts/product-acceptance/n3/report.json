@@ -1,0 +1,155 @@
+{
+ "environment": {
+  "git_commit": "6fb9a34ec094fc1ad3f2e00b7a6403cb6b9aecad",
+  "git_dirty": true,
+  "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+  "python": "3.12.8",
+  "host": "Darwin arm64",
+  "cpus": 8,
+  "date": "2026-10-14T15:14:17+00:00",
+  "mpspdz_commit": "6a2256e327b507918859f605735543bb32a39d9d",
+  "tested_tree_equals_commit": "035f090c9c02ef449edb4b4d42bf187f2f15bdaf",
+  "note": "The run tested git tree e3b4637793e7b385711b973be24bbb7a3c13dc52: commit 6fb9a34 plus the 7-line injection-classification change, uncommitted at run time. After #139 was squash-merged into main (tree-identical to the base), these commits were rebased onto main; commit 035f090c9c02ef449edb4b4d42bf187f2f15bdaf has exactly tree e3b4637793e7b385711b973be24bbb7a3c13dc52.",
+  "tested_tree": "e3b4637793e7b385711b973be24bbb7a3c13dc52"
+ },
+ "tier": 1,
+ "parties": 3,
+ "checks": [
+  {
+   "id": "T0.build",
+   "status": "PASS",
+   "detail": "binaries built",
+   "features": [
+    "LA-03"
+   ],
+   "seconds": 0.2,
+   "log": "logs/T0.build.log"
+  },
+  {
+   "id": "T0.rust",
+   "status": "PASS",
+   "detail": "592 passed, 0 failed, 0 ignored, 50 test binaries",
+   "features": [
+    "LA-01",
+    "LA-02",
+    "LA-04",
+    "LA-10",
+    "LA-11"
+   ],
+   "seconds": 106.9,
+   "log": "logs/T0.rust.log"
+  },
+  {
+   "id": "T0.lint",
+   "status": "PASS",
+   "detail": "fmt clean, clippy clean",
+   "features": [],
+   "seconds": 0.4,
+   "log": "logs/T0.lint.log"
+  },
+  {
+   "id": "T0.scripts",
+   "status": "PASS",
+   "detail": "287 run, 0 failed, 0 skipped",
+   "features": [
+    "LA-05",
+    "LA-06",
+    "LA-07",
+    "LA-08"
+   ],
+   "seconds": 130.2,
+   "log": "logs/T0.scripts.log"
+  },
+  {
+   "id": "T0.artifacts",
+   "status": "PASS",
+   "detail": "39/39 signatures re-verified from bytes",
+   "features": [
+    "LA-05",
+    "LA-06",
+    "LA-07",
+    "LA-08",
+    "LA-12"
+   ],
+   "seconds": 0.4,
+   "log": "logs/T0.artifacts.log"
+  },
+  {
+   "id": "T0.cli",
+   "status": "PASS",
+   "detail": "3-epoch rotation chain and certificate accepted; tampered, wrong-key, wrong-genesis, skipped-epoch, malformed and unsigned inputs rejected",
+   "features": [
+    "LA-01",
+    "LA-02",
+    "LA-03"
+   ],
+   "seconds": 0.4,
+   "log": "logs/T0.cli.log"
+  },
+  {
+   "id": "T0.demo",
+   "status": "PASS",
+   "detail": "independent verifier accepts the committed signature",
+   "features": [
+    "LA-12"
+   ],
+   "seconds": 0.3,
+   "log": "logs/T0.demo.log"
+  },
+  {
+   "id": "T1.audit",
+   "status": "PASS",
+   "detail": "n=3 semi-honest, 1 attempts, byte-identical=True, certificate verified=True",
+   "features": [
+    "LA-05",
+    "LA-09"
+   ],
+   "seconds": 43.1,
+   "log": "logs/T1.audit.log"
+  },
+  {
+   "id": "T1.dealerless",
+   "status": "PASS",
+   "detail": "n=3 malicious-with-abort, dealerless key, 7 attempts, certificate verified=True",
+   "features": [
+    "LA-06",
+    "LA-07",
+    "LA-09"
+   ],
+   "seconds": 135.8,
+   "log": "logs/T1.dealerless.log"
+  },
+  {
+   "id": "T1.rotation",
+   "status": "PASS",
+   "detail": "light client: genesis committee key -> rotation -> epoch-1 committee certificate, valid=True (two independent dealerless committees)",
+   "features": [
+    "LA-02",
+    "LA-07",
+    "LA-09"
+   ],
+   "seconds": 202.6,
+   "log": "logs/T1.rotation.log"
+  },
+  {
+   "id": "T1.handover",
+   "status": "PASS",
+   "detail": "honest handover accepted and signed=True, corrupt (offset) handover rejected=True",
+   "features": [
+    "LA-08"
+   ],
+   "seconds": 111.6,
+   "log": "logs/T1.handover.log"
+  },
+  {
+   "id": "T1.injection",
+   "status": "PASS",
+   "detail": "6 deviation scenarios abort before protected openings",
+   "features": [
+    "LA-06"
+   ],
+   "seconds": 131.5,
+   "log": "logs/T1.injection.log"
+  }
+ ]
+}

@@ -1,0 +1,842 @@
+{
+  "authorization": {
+    "authorization_transcript_digest_hex": "c2d1a4b49853beab7092ec63b6fc488bf516446839495b341dee457b7b161492",
+    "authorized_validator_set_digest_hex": "8e434d1c8666fdfe7a76cb0626b2259006d3940a60ff21b452bcffa9c16a2e62",
+    "certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+    "committee_authorization_bundle_digest_hex": "20a122713b2d59d41da92cf813d93374fba3fdbf933780364ed01c4aa6b5e466",
+    "schema": "lattice-aggregation:threshold-authorization-certificate:v1",
+    "threshold": 6667,
+    "validator_count": 10000
+  },
+  "campaign_id": "theorem-closure-internal-001",
+  "claim_flags": {
+    "claims_cavp_acvts_validation": false,
+    "claims_distribution_compatibility_proven": false,
+    "claims_fips_validation": false,
+    "claims_production_threshold_mldsa_security": false,
+    "claims_theorem_closure": false
+  },
+  "cryptographic_core": {
+    "authorization_layer_threshold": 6667,
+    "authorization_layer_validator_count": 10000,
+    "centralized_signing_oracle_used": false,
+    "committee_authorization_bound": true,
+    "core_blocker_evidence": {
+      "distributed_expandmask_gap_report_role": "distributed_expandmask_gap_report",
+      "dkg_custody_gap_report_role": "dkg_custody_gap_report"
+    },
+    "core_mode": "distributed_threshold_mldsa65_partial_aggregation",
+    "digest_bound_capability_evidence": {
+      "aggregate_evidence_digest_hex": "86de46657aa9298cda7255c57aada6ede7c841142e0dd3b3c77b518c55f5f4bb",
+      "capability_fields": [
+        "distributed_dkg_vss",
+        "fips204_exact_distributed_key_generation",
+        "exact_distributed_keygen",
+        "private_per_receiver_share_custody",
+        "per_receiver_private_share_custody"
+      ],
+      "evidence_file_digest_hex": "dc38b1f64c0ba9069a3c99349013ff6ab3aa89aca4def977cb81c1f391970908",
+      "evidence_file_role": "dkg_custody_capability_evidence",
+      "schema": "lattice-threshold-backend-p1:dkg-custody-capability-evidence-binding:v1"
+    },
+    "distributed_dkg_vss": false,
+    "exact_distributed_expand_mask": false,
+    "exact_distributed_keygen": false,
+    "exact_expand_mask_mpc": false,
+    "fips204_exact_distributed_key_generation": false,
+    "fips204_rejection_loop_over_threshold_partials": true,
+    "fixture_harness_used": false,
+    "live_distributed_nonce_generation": true,
+    "no_secret_or_seed_reconstruction": true,
+    "open_production_obligations": [
+      "production DKG/VSS keygen transcript or TEE/HSM custody record",
+      "private per-receiver share custody evidence",
+      "distributed ExpandMask MPC/PRF evidence at fixed ML-DSA-65 parameters",
+      "accepted distribution and abort/retry proof review"
+    ],
+    "partial_signing_over_secret_shares": true,
+    "partial_z_i_hint_aggregation": true,
+    "per_receiver_private_share_custody": false,
+    "private_per_receiver_share_custody": false,
+    "secret_or_seed_reconstruction_used": false,
+    "signature_origin": "threshold_partial_aggregation",
+    "simulation_used": false,
+    "single_key_provider_used": false,
+    "standard_wire_output": true
+  },
+  "evidence_class": "actual_distributed_threshold_mldsa_campaign",
+  "evidence_files": [
+    {
+      "path": "threshold-authorization-certificate.json",
+      "role": "authorization_certificate",
+      "sha256": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4"
+    },
+    {
+      "path": "backend-binary",
+      "role": "backend_binary",
+      "sha256": "2be171febf4fce721a92561ef22e0faa96a806bcc2f810eb5058239802a75c6e"
+    },
+    {
+      "path": "backend-implementation-manifest.json",
+      "role": "backend_implementation_manifest",
+      "sha256": "3356241439cb0a98aa68c2e26b04c93820c9837dc7216adccb026789fef5ea62"
+    },
+    {
+      "path": "backend-source-archive.json",
+      "role": "backend_source_archive",
+      "sha256": "9722cb2c04ac359a0a38b4dc2980dc82cabca1fad8c1b06281cfe7b8278f98c6"
+    },
+    {
+      "path": "backend-test-results.json",
+      "role": "backend_test_results",
+      "sha256": "d7e7d9a751b8e6650d0ab506cbc3d3859322fcf5b54331b7f7e3c077889f4273"
+    },
+    {
+      "path": "distributed-expandmask-gap-report.json",
+      "role": "distributed_expandmask_gap_report",
+      "sha256": "bf575c053d1ce82a710150531b4df652313621e6e142e3f54533513650eb2ae1"
+    },
+    {
+      "path": "dkg-custody-capability-evidence.json",
+      "role": "dkg_custody_capability_evidence",
+      "sha256": "dc38b1f64c0ba9069a3c99349013ff6ab3aa89aca4def977cb81c1f391970908"
+    },
+    {
+      "path": "dkg-custody-gap-report.json",
+      "role": "dkg_custody_gap_report",
+      "sha256": "8f21eadd3e7e56f7008daf197548e14437299d124ae19355a3862baa419601f1"
+    },
+    {
+      "path": "environment-manifest.json",
+      "role": "environment_manifest",
+      "sha256": "ab98d3d53686f53051c9993dbcbdd4c9ade05e50f28f45fc4f5f0f3de738fe84"
+    },
+    {
+      "path": "kat-results.json",
+      "role": "kat_results",
+      "sha256": "4d1357bd184735f535b3c66accc69d7f050920a55919fc559489d5e349b33724"
+    },
+    {
+      "path": "proof-artifact-bundle.json",
+      "role": "proof_artifact_bundle",
+      "sha256": "365f8b76b95ff8696e1c49d2c08c959da6e0a096301fc50be75cb74e88b850b9"
+    },
+    {
+      "path": "standard-verifier-binary",
+      "role": "standard_verifier_binary",
+      "sha256": "2be171febf4fce721a92561ef22e0faa96a806bcc2f810eb5058239802a75c6e"
+    },
+    {
+      "path": "toolchain-lock.txt",
+      "role": "toolchain_lock",
+      "sha256": "faf933dddb42c7fc30779917c31265a5afc013f5fb0940888fb1b5f6a06463d8"
+    },
+    {
+      "path": "transcript-bundle.json",
+      "role": "transcript_bundle",
+      "sha256": "b79d525b8ffac77e7cadc4db2a7e68a50b21aa417aaf57c97b4bc7741872aad6"
+    }
+  ],
+  "execution_mode": "actual_distributed_threshold_backend",
+  "executions": [
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "c83fa108a5585d68f1f596cc7df264d9f0b53c5c5554ccc148b0f9a82a65a652",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k08-accepted-001",
+      "case_kind": "accepted",
+      "committee_size": 8,
+      "malicious_share_rejected": false,
+      "message_sha256": "b55dcf4894707dd99af3d42c8b3bb519f09a2a446b280e28b898e44a761dcd50",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-00",
+      "seed_sha256": "fa150e1bdfdb923a28518544809b925369ec8779840c7f2087e506e22618d1bc",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "4ac13178073337982046a9fc02696e5e4481f7ae02fc6b333a818e02bf7bb7f0",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k08-rejected-001",
+      "case_kind": "rejected",
+      "committee_size": 8,
+      "malicious_share_rejected": false,
+      "message_sha256": "a9a14dfde858ef68a827f010fd4d6290805b6de8aae96c10c85de9aa3a701abf",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": true,
+      "retry_count": 0,
+      "seed_id": "seed-01",
+      "seed_sha256": "b5966e5995809ec33e753de7c5fe1bfde7d31a71f0ed8ec53f34b0bbca9c9c1a",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "0bf76abb6fac41b4ff53c0e88e65b53e8419492e50de29f075b40cd98a0af14b",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "82aae4c107ab13799afb4e4591a635b43f0a15a88507fc1f22f1a305377c9ec0",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k08-retry-001",
+      "case_kind": "retry",
+      "committee_size": 8,
+      "malicious_share_rejected": false,
+      "message_sha256": "913577acf648b82f7be1a7f83ce306a656614ddd0372d503897481d25c422b83",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": true,
+      "retry_count": 5,
+      "seed_id": "seed-02",
+      "seed_sha256": "b9b19f9b3c88f783ebbdd610fcb390314d901adebee3800f4d8d60a18ca90446",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "3d2a2f9a2a7e768f28f2164570ae4db1dafe8900974149e3962114ff170aca12",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": true,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k08-abort-001",
+      "case_kind": "abort",
+      "committee_size": 8,
+      "malicious_share_rejected": false,
+      "message_sha256": "1f223352169dac764aee4cfa83d6effbf77c0e0db013fb490746be1e03931141",
+      "protocol_outcome": "aborted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-03",
+      "seed_sha256": "bf35c0761134ddce40b0ec8fcbb4a46c2143765949b82ec072048b15f95f3db1",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "c23e370c17af78228ddfbdd4a5abd287f7ffc6e70c514e5db05106d0ef1d3b88",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k08-malicious-share-001",
+      "case_kind": "malicious_share",
+      "committee_size": 8,
+      "malicious_share_rejected": true,
+      "message_sha256": "648caedfa549ad5ff0ef82472d7a17b362034dcf942c2ff1aee958e209f55962",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-04",
+      "seed_sha256": "45e64c41635ab5cd09796138c05f9b0b25db09d1fb1a1215ac3f2fdaa3d27b6e",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "91ffd6248b8c45747f63b7dfbbf04fe5ef14bda7c392c030be27567f5f2b81aa",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k08-transcript-mutation-001",
+      "case_kind": "transcript_mutation",
+      "committee_size": 8,
+      "malicious_share_rejected": false,
+      "message_sha256": "4812fc28eff646d1ca69194d17bbd8c3e51031d9d67f922f0f0b339c64e4a599",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-05",
+      "seed_sha256": "69d0adfaf0fbb93b9f4a33e141334042b5dd36b610c8158ffc381ecbfb7be967",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "159a69bf0e982c8f7fd16d250241f92bc454a1b047dd4237b64d3f0dae13ef3d",
+      "transcript_mutation_rejected": true,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "093af7d52bb9519d2cc0137edf647b781102a4fb5aac35138235803028389a36",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k16-accepted-001",
+      "case_kind": "accepted",
+      "committee_size": 16,
+      "malicious_share_rejected": false,
+      "message_sha256": "d2daeffaef24f9eeb3033c70dc9a0eedcd66b11dc8248621c09685f1b69a2a19",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-06",
+      "seed_sha256": "ab64177267b477b25d22e744fae9ee89cdef5786d8ae19946181f3b378ea66c0",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "9495ade14e153d1844b6ad7472aadb373b095223c250232f6df72278f086e5e2",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k16-rejected-001",
+      "case_kind": "rejected",
+      "committee_size": 16,
+      "malicious_share_rejected": false,
+      "message_sha256": "ac360aa327870b5276f0a6b6d8e9bc5543a3a6635ff5a00a7e75fd9dd5605e8e",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": true,
+      "retry_count": 0,
+      "seed_id": "seed-07",
+      "seed_sha256": "4e697cf3d31841a1586baa4b300cd9239bd178eff93bcc97e1a5bd5629a5e189",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "47478e78078f15dcff46c4a5a38e1d42f069a369b42e1d6cfaea4bf549ca5493",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "0609c65c120583327a5227f9f98ce5170b334cd9c337435cd3ea5b4c2e350338",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k16-retry-001",
+      "case_kind": "retry",
+      "committee_size": 16,
+      "malicious_share_rejected": false,
+      "message_sha256": "e0066765830443a9b3ca19379ea5be86c77d2b18ee3ed57eec4e9503de310f07",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": true,
+      "retry_count": 4,
+      "seed_id": "seed-00",
+      "seed_sha256": "fa150e1bdfdb923a28518544809b925369ec8779840c7f2087e506e22618d1bc",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "658d00dbb99017c129510ec1ead50516e1db72e89a441fbbe8ba26ed8b8b6c05",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": true,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k16-abort-001",
+      "case_kind": "abort",
+      "committee_size": 16,
+      "malicious_share_rejected": false,
+      "message_sha256": "e6f64044496877f501e24b9e0cbea7afb0ad6fb4e65284b031ea1fb53a0d4827",
+      "protocol_outcome": "aborted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-01",
+      "seed_sha256": "b5966e5995809ec33e753de7c5fe1bfde7d31a71f0ed8ec53f34b0bbca9c9c1a",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "3ad6d0f8b09fce893366b9087014800ad4bbbbc15913edfddb0740dd82d16008",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k16-malicious-share-001",
+      "case_kind": "malicious_share",
+      "committee_size": 16,
+      "malicious_share_rejected": true,
+      "message_sha256": "7eb48a3fccd4acd2bca7285e82f053e9d53f1498f05a9aab1fc7faa2bbeb867c",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-02",
+      "seed_sha256": "b9b19f9b3c88f783ebbdd610fcb390314d901adebee3800f4d8d60a18ca90446",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "102772c8d186fa00a55a3bf22d7c6acea7249200df49dfafdd212ff344f650fa",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k16-transcript-mutation-001",
+      "case_kind": "transcript_mutation",
+      "committee_size": 16,
+      "malicious_share_rejected": false,
+      "message_sha256": "d3f98d7d62848d2265ee5868ba97bdf5b9689abe9a579af34911ddeffd262e4c",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-03",
+      "seed_sha256": "bf35c0761134ddce40b0ec8fcbb4a46c2143765949b82ec072048b15f95f3db1",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "58b9dbbf61ad15f88301bd6480d5b69f0f59b896aac8e29b418e5476579bbfbd",
+      "transcript_mutation_rejected": true,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "b9e781b684c2270b8feea7fb053fedbeee17bb6151db19577bf629b0684853ee",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k32-accepted-001",
+      "case_kind": "accepted",
+      "committee_size": 32,
+      "malicious_share_rejected": false,
+      "message_sha256": "c904e46bea2ce81ec9d651d06ef31e1810d3317fef3ace8ca0cbf0a91c488792",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-04",
+      "seed_sha256": "45e64c41635ab5cd09796138c05f9b0b25db09d1fb1a1215ac3f2fdaa3d27b6e",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "b193d450eba85d592f4614969f4f3982d249d24553ec19fccde4b243261046f3",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k32-rejected-001",
+      "case_kind": "rejected",
+      "committee_size": 32,
+      "malicious_share_rejected": false,
+      "message_sha256": "092d8f8ee941f3a91d985586419261cb6e4118faf91c8954411c16153256ba3d",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": true,
+      "retry_count": 0,
+      "seed_id": "seed-05",
+      "seed_sha256": "69d0adfaf0fbb93b9f4a33e141334042b5dd36b610c8158ffc381ecbfb7be967",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "035da2f3387d68f89be228d2046029800ddfcdedaadcd346c07689f48274a877",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "eaaaf53a81dc83de65cdfb31708db82dc61e64b3b76526361dc3355582c6ab07",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k32-retry-001",
+      "case_kind": "retry",
+      "committee_size": 32,
+      "malicious_share_rejected": false,
+      "message_sha256": "9cc8370ae885184d3887fb6a2d16a646af6a2b5e79c2ae72e06849183523b44d",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": true,
+      "retry_count": 15,
+      "seed_id": "seed-06",
+      "seed_sha256": "ab64177267b477b25d22e744fae9ee89cdef5786d8ae19946181f3b378ea66c0",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "9afa9432dfb20f708d1bc50afa5a0d394c295fd8bb1a9dd1108a191122fd4267",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": true,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k32-abort-001",
+      "case_kind": "abort",
+      "committee_size": 32,
+      "malicious_share_rejected": false,
+      "message_sha256": "44b6dd14d827846acac59a20e9b98166a8d68f69bc863a22acdb24e7260bf46c",
+      "protocol_outcome": "aborted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-07",
+      "seed_sha256": "4e697cf3d31841a1586baa4b300cd9239bd178eff93bcc97e1a5bd5629a5e189",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "9cedf148fa13f41696ea4478638d4db8309949dce2e9d500a6ecc75e4f085850",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k32-malicious-share-001",
+      "case_kind": "malicious_share",
+      "committee_size": 32,
+      "malicious_share_rejected": true,
+      "message_sha256": "340160f4607c4bd965b3e266f120cdb5315ec17ca6078938b70b7da3b1e1fc05",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-00",
+      "seed_sha256": "fa150e1bdfdb923a28518544809b925369ec8779840c7f2087e506e22618d1bc",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "840b8259086974a17bf7d84608966014f5b78aa5f932b22d8e0e363ca044aea1",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k32-transcript-mutation-001",
+      "case_kind": "transcript_mutation",
+      "committee_size": 32,
+      "malicious_share_rejected": false,
+      "message_sha256": "1a242e1494412c1ab78614e10000a0cc757a4713c6a7b44fe35faadeea0c8155",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-01",
+      "seed_sha256": "b5966e5995809ec33e753de7c5fe1bfde7d31a71f0ed8ec53f34b0bbca9c9c1a",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "feaab537c28540e254845ce4596ce720faaa0c772b1aed20b7d1fb65416c9264",
+      "transcript_mutation_rejected": true,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "7f2d0706053ee6fdb7d69e70698285ff0cf4f4251f92ad3dd609b71eec6b9cec",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k64-accepted-001",
+      "case_kind": "accepted",
+      "committee_size": 64,
+      "malicious_share_rejected": false,
+      "message_sha256": "aaccbda92a51ef7b484c9fe4a0cbb859326302ac6857e820eb81081fb86cd1df",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-02",
+      "seed_sha256": "b9b19f9b3c88f783ebbdd610fcb390314d901adebee3800f4d8d60a18ca90446",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "34987a61fde7958e66dc47d9aa77ec8a5cef2447148396f85fd50abde246c318",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k64-rejected-001",
+      "case_kind": "rejected",
+      "committee_size": 64,
+      "malicious_share_rejected": false,
+      "message_sha256": "8e3185820a9c7e0997e1940ca92caccd3c53072bb960f4bb2a90eadc4dcb735b",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": true,
+      "retry_count": 0,
+      "seed_id": "seed-03",
+      "seed_sha256": "bf35c0761134ddce40b0ec8fcbb4a46c2143765949b82ec072048b15f95f3db1",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "4e0c0010e169159ba04764120da1d490bd419c5ef4dc2891a29f47166fccea92",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": true,
+      "aggregate_signature_digest_hex": "0123b07b52dbd4c0ca170115b73c677e158f4ef3d2290a6ac86ba0c5e9ec2db4",
+      "aggregate_signature_len": 3309,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k64-retry-001",
+      "case_kind": "retry",
+      "committee_size": 64,
+      "malicious_share_rejected": false,
+      "message_sha256": "87dd021abfbfa6e0c894962b5f4f0297ef39d04c3ec173055f0196d4ef5e5622",
+      "protocol_outcome": "accepted",
+      "rejection_predicate_recorded": true,
+      "retry_count": 2,
+      "seed_id": "seed-04",
+      "seed_sha256": "45e64c41635ab5cd09796138c05f9b0b25db09d1fb1a1215ac3f2fdaa3d27b6e",
+      "standard_verifier": {
+        "accepted": true,
+        "invoked": true,
+        "mutation_rejection": {
+          "message": true,
+          "public_key": true,
+          "signature": true
+        }
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "a91275248c4d67aadbc1ce7469eaf0f1c7d7087c443a66102e29fe8f9ce81c47",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": true,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k64-abort-001",
+      "case_kind": "abort",
+      "committee_size": 64,
+      "malicious_share_rejected": false,
+      "message_sha256": "9d685997e04eb7930ec69e266c18b976059827d1633e1a2a3975111cdbea0479",
+      "protocol_outcome": "aborted",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-05",
+      "seed_sha256": "69d0adfaf0fbb93b9f4a33e141334042b5dd36b610c8158ffc381ecbfb7be967",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "be437d6d62ed9473fcba97296b668345795baab78edad34bcdb1f867fc458783",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k64-malicious-share-001",
+      "case_kind": "malicious_share",
+      "committee_size": 64,
+      "malicious_share_rejected": true,
+      "message_sha256": "744767007dab449b8c2af312bb5463d8d9e6f2778bab26ff2145ef741ff133e6",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-06",
+      "seed_sha256": "ab64177267b477b25d22e744fae9ee89cdef5786d8ae19946181f3b378ea66c0",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "eaf5a04f44245b5dcda22ea83491c2eef1a937c5a2ebb90ddb9406c5c84e0bf2",
+      "transcript_mutation_rejected": false,
+      "validator_count": 10000
+    },
+    {
+      "abort_recorded": false,
+      "aggregate_emitted": false,
+      "aggregate_signature_digest_hex": null,
+      "aggregate_signature_len": null,
+      "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+      "case_id": "k64-transcript-mutation-001",
+      "case_kind": "transcript_mutation",
+      "committee_size": 64,
+      "malicious_share_rejected": false,
+      "message_sha256": "d369e0458d2f2cdfcc0187ba30088527107fe31256aec9eb477d9a9de6b968ad",
+      "protocol_outcome": "rejected",
+      "rejection_predicate_recorded": false,
+      "retry_count": 0,
+      "seed_id": "seed-07",
+      "seed_sha256": "4e697cf3d31841a1586baa4b300cd9239bd178eff93bcc97e1a5bd5629a5e189",
+      "standard_verifier": {
+        "accepted": false,
+        "invoked": false,
+        "mutation_rejection": null
+      },
+      "threshold": 6667,
+      "transcript_digest_hex": "c67b21366e2130bac418d7a8a2d31ef39501d6341e5502c0b51386c0e6733724",
+      "transcript_mutation_rejected": true,
+      "validator_count": 10000
+    }
+  ],
+  "kat_validation": {
+    "failed_vector_count": 0,
+    "parameter_set": "ML-DSA-65",
+    "passed_vector_count": 3,
+    "results_digest_hex": "4d1357bd184735f535b3c66accc69d7f050920a55919fc559489d5e349b33724",
+    "vector_count": 3,
+    "vector_source_digest_hex": "03a16170e5be98fcd48a4e3f8c6979a9796c066b83b3536273dbd13cad8d9054",
+    "vector_types": [
+      "keyGen",
+      "sigGen",
+      "sigVer"
+    ]
+  },
+  "provenance": {
+    "authorization_certificate_digest_hex": "42d84f18ec6208b391dc589e903be3ff4629c9ab80dd47390bdf56229c69e3a4",
+    "backend_binary_digest_hex": "2be171febf4fce721a92561ef22e0faa96a806bcc2f810eb5058239802a75c6e",
+    "backend_command": "threshold-backend-p1 run-internal-aggregation-campaign",
+    "backend_implementation_digest_hex": "3356241439cb0a98aa68c2e26b04c93820c9837dc7216adccb026789fef5ea62",
+    "backend_name": "threshold-backend-p1-distributed-mldsa65",
+    "backend_source_digest_hex": "9722cb2c04ac359a0a38b4dc2980dc82cabca1fad8c1b06281cfe7b8278f98c6",
+    "backend_test_results_digest_hex": "d7e7d9a751b8e6650d0ab506cbc3d3859322fcf5b54331b7f7e3c077889f4273",
+    "capture_command_digest_hex": "8fbd816f399e205f1a2a5e4785d0186f35f16a0b28c42bcb6659a882d40cb306",
+    "capture_generated_from_clean_checkout": true,
+    "environment_digest_hex": "ab98d3d53686f53051c9993dbcbdd4c9ade05e50f28f45fc4f5f0f3de738fe84",
+    "git_diff_empty": true,
+    "proof_artifact_bundle_digest_hex": "365f8b76b95ff8696e1c49d2c08c959da6e0a096301fc50be75cb74e88b850b9",
+    "repo_clean": true,
+    "source_class": "git_tracked_actual_backend",
+    "source_commit": "35fc2ef547fe1fe5975184c4dad8267db77cc3b1",
+    "toolchain_lock_digest_hex": "faf933dddb42c7fc30779917c31265a5afc013f5fb0940888fb1b5f6a06463d8",
+    "transcript_bundle_digest_hex": "b79d525b8ffac77e7cadc4db2a7e68a50b21aa417aaf57c97b4bc7741872aad6",
+    "untracked_files_empty": true
+  },
+  "request_binding": {
+    "request_sha256": "7bab7531ba8db736643aaf8f9fa5a0331045fdcd3c054f756732f89652c73b49",
+    "schema": "lattice-aggregation:internal-aggregation-campaign-request:v1"
+  },
+  "schema": "lattice-aggregation:internal-aggregation-campaign-capture:v1",
+  "standard_verifier": {
+    "implementation_digest_hex": "2be171febf4fce721a92561ef22e0faa96a806bcc2f810eb5058239802a75c6e",
+    "implementation_kind": "unmodified_mldsa65_standard_verifier",
+    "parameter_set": "ML-DSA-65"
+  }
+}

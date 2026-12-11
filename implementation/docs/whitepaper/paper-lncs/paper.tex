@@ -1,0 +1,1131 @@
+\documentclass[runningheads]{llncs}
+
+% ---------------------------------------------------------------------------
+%  ML-DSA Lattice Aggregator -- LNCS / IACR ePrint style research paper
+% ---------------------------------------------------------------------------
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{listings}
+\AtBeginDocument{\renewcommand{\thelstlisting}{\arabic{lstlisting}}}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cleveref}
+
+% ---- theorem environments (llncs provides theorem/lemma/definition) --------
+\spnewtheorem{assumption}{Assumption}{\bfseries}{\itshape}
+\crefname{assumption}{Assumption}{Assumptions}
+\spnewtheorem{target}{Target}{\bfseries}{\itshape}
+\crefname{target}{Target}{Targets}
+
+% Non-breaking compound so it never merges across a line in copy/extraction
+\newcommand{\cbc}{commitment\nobreakdash-before\nobreakdash-challenge}
+\newcommand{\Cbc}{Commitment\nobreakdash-before\nobreakdash-challenge}
+
+% ---- macros ----------------------------------------------------------------
+\newcommand{\Rq}{R_q}
+\newcommand{\Zq}{\mathbb{Z}_q}
+\newcommand{\bZ}{\mathbf{z}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bw}{\mathbf{w}}
+\newcommand{\bt}{\mathbf{t}}
+\newcommand{\bs}{\mathbf{s}}
+\newcommand{\bA}{\mathbf{A}}
+\newcommand{\bh}{\mathbf{h}}
+\newcommand{\ctilde}{\tilde{c}}
+\newcommand{\Bt}{\mathcal{B}_\tau}
+\newcommand{\Sw}{\mathcal{S}}
+\newcommand{\Adv}{\mathsf{Adv}}
+\newcommand{\Verify}{\mathsf{Verify}}
+\newcommand{\Sign}{\mathsf{Sign}}
+\newcommand{\TSign}{\mathsf{TSign}}
+\newcommand{\TKeyGen}{\mathsf{TKeyGen}}
+\newcommand{\HighBits}{\mathsf{HighBits}}
+\newcommand{\LowBits}{\mathsf{LowBits}}
+\newcommand{\MakeHint}{\mathsf{MakeHint}}
+\newcommand{\SampleInBall}{\mathsf{SampleInBall}}
+\newcommand{\thmldsa}{\mathcal{F}_{\mathsf{TMLDSA}}}
+\newcommand{\epsx}[1]{\varepsilon_{\mathsf{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\definecolor{openc}{RGB}{230,81,0}
+\definecolor{compatc}{RGB}{46,125,50}
+\definecolor{openfill}{RGB}{255,243,224}
+\definecolor{compatfill}{RGB}{232,245,233}
+\definecolor{keyword}{RGB}{0,90,160}
+\definecolor{commentc}{RGB}{110,110,110}
+\definecolor{stringc}{RGB}{163,21,21}
+
+\lstdefinestyle{rust}{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{keyword}\bfseries,
+  commentstyle=\color{commentc}\itshape,
+  stringstyle=\color{stringc},
+  numbers=none, showstringspaces=false, breaklines=true,
+  columns=fullflexible, keepspaces=true,
+  morekeywords={fn,let,mut,pub,impl,trait,for,in,if,return,Self,Result,Ok,Err,type,struct,enum,const,use,match},
+  morecomment=[l]{//},
+  moredelim=[s][\color{stringc}]{b"}{"},
+}
+
+\begin{document}
+
+\title{Aggregating a Post-Quantum Validator Quorum\\
+into a Single Standard ML-DSA-65 Signature}
+\titlerunning{Aggregating a Validator Quorum into One ML-DSA-65 Signature}
+
+\author{Rick Glenn}
+\authorrunning{R. Glenn}
+\institute{Chief Technology Officer, Dytallix,~Inc.\\
+The \texttt{lattice-aggregation} Project\\
+\email{rick@dytallix.com} \quad \url{https://github.com/exocognosis/lattice-aggregation}}
+
+\maketitle
+\clearpage
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+
+% ===========================================================================
+\begin{abstract}
+Proof-of-stake consensus is built on cheap signature aggregation: BLS compresses
+thousands of validator signatures into a single $96$-byte group element, and
+committee designs, light-client sync, and bridge proofs all descend from that one
+algebraic property. The NIST post-quantum signature standard ML-DSA (FIPS~204)
+does not aggregate: its Fiat--Shamir-with-aborts structure resists the linear
+composition BLS provides, so a naive post-quantum migration multiplies consensus
+signature state by the validator count---roughly $33$\,MB per block for a
+$10{,}000$-validator quorum. We present the \emph{ML-DSA Lattice Aggregator}, an
+interactive threshold construction that compresses a validator quorum into
+\emph{one standard-size} ($3{,}309$-byte) ML-DSA-65 signature, verifiable by an
+\emph{unmodified} FIPS~204 verifier against an epoch threshold public key. Our
+construction couples an epoch DKG with a \cbc{} signing
+session whose challenge is bound to a canonical, domain-separated transcript, and
+a coordinator-assisted Shamir nonce profile designed to reproduce centralized
+ML-DSA masking and rejection statistics. We isolate the four structural obstructions to
+thresholdizing Fiat--Shamir-with-aborts (norm growth under summation, Lagrange
+blowup, pre-abort partial leakage, and abort-induced distribution bias), define
+the threshold EUF-CMA experiment, and state a security target for the
+construction as an explicit advantage decomposition---the \emph{Epsilon Residual
+Ledger}---reducing threshold forgery to base ML-DSA-65 unforgeability plus a set
+of named, individually analyzed residual terms. We prove the foundational
+results the construction rests on---injectivity of the transcript encoding,
+information-theoretic subthreshold share privacy, and conditional correctness of
+aggregation---and instantiate the design in an audit-oriented, type-state Rust
+reference implementation (\texttt{forbid(unsafe)}, ${\sim}92$ commits, MIT-licensed) with
+reproducible evidence tooling and fail-closed production gates. Verification is
+$O(1)$ in the validator count and byte-compatible with deployed ML-DSA code:
+light clients, bridges, and hardware wallets verify post-quantum consensus with
+off-the-shelf verifiers, never knowing a threshold execution produced the
+signature.
+
+\keywords{Post-quantum cryptography \and Threshold signatures \and ML-DSA \and
+FIPS 204 \and Lattice cryptography \and Fiat--Shamir with aborts \and
+Proof-of-stake consensus.}
+\end{abstract}
+
+% ===========================================================================
+\section{Introduction}\label{sec:intro}
+
+Blockchains are preparing to replace elliptic-curve signatures with
+NIST-standardized post-quantum algorithms, and the leading lattice-based
+standard, ML-DSA (FIPS~204, finalized August~2024~\cite{fips204}), carries a
+hidden cost for consensus layers: it cannot be aggregated. A BLS aggregate
+attesting for ten thousand validators is $96$~bytes; ten thousand ML-DSA-65
+signatures are roughly $33$~MB. Every proof-of-stake design that leans on cheap
+aggregation must either cap validator participation, absorb validator-count
+growth in bandwidth and state, or bolt a zero-knowledge proof system onto its
+consensus-critical verification path. Each of those choices ripples into
+decentralization, latency, and audit surface.
+
+This paper develops a fourth option: an \emph{interactive threshold protocol} in
+which a quorum of validators jointly produces \emph{one standard-size ML-DSA-65
+signature} ($3{,}309$~bytes) against an epoch threshold public key. Verification
+becomes $O(1)$ in the validator count and remains byte-compatible with unmodified
+FIPS~204 verifiers: the verifier need not know, and cannot tell, that a threshold
+execution produced the signature. This is the most conservative possible answer
+at the verifier and the most demanding possible answer at the prover, where
+masking, rejection, abort, and soundness distributions must all be preserved
+across a distributed execution.
+
+\paragraph{Why this is hard.}
+ML-DSA's rejection sampling, secret-dependent masking, and transcript-bound
+challenges are exactly the features that make naive threshold adaptations
+insecure or incompatible. \Cref{sec:obstructions} makes this precise through four
+structural obstructions. The field's best results to date trade away one of three
+properties: standard-verifier compatibility, scalability beyond a handful of
+signers, or practical round counts (\Cref{sec:related}). Our target attacks the
+full combination.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A \emph{verifier-preserving threshold ML-DSA-65 construction}
+  (\Cref{sec:construction}): an epoch-DKG plus \cbc{} signing
+  session with a canonical, domain-separated transcript
+  (\Cref{eq:transcript}), and a coordinator-assisted Shamir nonce profile
+  (Profile~P1) engineered to reproduce centralized masking and rejection
+  statistics.
+  \item A \emph{formal security framework} (\Cref{sec:security}): the threshold
+  EUF-CMA experiment against a static adversary corrupting up to $t-1$
+  validators; a nine-assumption adversary model; and a security target stated as
+  an explicit advantage decomposition (\Cref{eq:ledger}) that reduces threshold
+  forgery to base ML-DSA-65 unforgeability plus named, individually analyzed
+  residual terms---the \emph{Epsilon Residual Ledger}.
+  \item \emph{Proved foundational results} (\Cref{sec:provable}): transcript
+  encoding injectivity (\Cref{lem:injective}), information-theoretic subthreshold
+  share privacy (\Cref{lem:privacy}), and conditional correctness of aggregation
+  (\Cref{lem:correct}).
+  \item An \emph{audit-oriented reference implementation}
+  (\Cref{sec:implementation}): a type-state Rust crate with canonical transcripts,
+  collection validation, async actor/wire adapters, feature-gated real-ML-DSA
+  experiment paths, and fail-closed production policy gates, with reproducible
+  evidence tooling that regenerates every reviewer-facing claim.
+  \item A \emph{comparative evaluation} (\Cref{sec:eval}) situating the
+  construction in the threshold-lattice trade-space and against the hash-based +
+  SNARK aggregation path.
+\end{itemize}
+
+\paragraph{A note on scope.}
+Our main security result (\Cref{thm:main}) is stated as an explicit \emph{target}
+reduction under a named set of assumptions (\Cref{sec:assumptions}), in the style
+of the comparable constructions of~\cite{raccoon,ringtail,reloaded,quorus}; we use
+the label \emph{Target} for results whose full proof depends on still-open residual
+terms and reserve \emph{Lemma}/\emph{Theorem} for results proved in this paper. \Cref{sec:provable}
+proves the foundational lemmas the reduction consumes; the residual terms of the
+ledger are each given a definition, an analysis route, and a closure criterion,
+and the accompanying reproducible assessment tooling reports the current status
+of each. We are careful throughout to separate what is proved from what is
+assumed---the ledger's purpose is to keep every source of security loss visible
+rather than to hide it behind a monolithic claim.
+
+\begin{tcolorbox}[enhanced,sharp corners=south,
+  colback=black!2,colframe=black!55,boxrule=0.6pt,
+  fonttitle=\bfseries,coltitle=white,colbacktitle=black!62,
+  title={Scope and Status of Results},
+  left=6pt,right=6pt,top=4pt,bottom=4pt,middle=3pt]
+\textbf{Proved unconditionally (this paper).}
+Transcript-encoding injectivity (\Cref{lem:injective}); information-theoretic
+subthreshold share privacy (\Cref{lem:privacy}); and conditional correctness of
+aggregation (\Cref{lem:correct}).
+\tcbline
+\textbf{Reduced to base ML-DSA-65 (conditional target).}
+Threshold EUF-CMA unforgeability (\Cref{thm:main}), via the explicit advantage
+decomposition of \Cref{eq:ledger}: any threshold forgery yields a base ML-DSA-65
+forgery plus a sum of named residual terms, under assumptions A1--A9
+(\Cref{sec:assumptions}).
+\tcbline
+\textbf{Open obligations (residual terms).}
+Aggregate mask and rejection distribution ($\epsx{mask},\epsx{rej}$);
+abort/retry bias ($\epsx{withhold}$); partial-contribution soundness and hiding
+($\epsx{contrib}$); unauthorized-output reduction ($\epsx{classify}$);
+malicious-secure DKG / key-share isolation ($\epsx{vss}$); the production
+transcript grammar; and constant-time / side-channel discipline (A9). Each is
+tracked with a closure criterion in \Cref{tab:ledger} and audited in
+\Cref{sec:limitations}.
+\end{tcolorbox}
+
+% ===========================================================================
+\section{Background: The Post-Quantum Aggregation Gap}\label{sec:background}
+
+\subsection{Aggregation is load-bearing in proof-of-stake consensus}
+Modern proof-of-stake protocols assume signatures are nearly free to combine. On
+Ethereum, hundreds of thousands of active validators attest to blocks; BLS
+signatures over BLS12-381 make this tractable because pairing bilinearity lets
+any number of signatures compress into a single $96$-byte group element that
+verifies in constant time~\cite{bls}. Committee designs, attestation pipelines,
+light-client sync, and cross-chain bridge proofs are all downstream of that one
+algebraic property.
+
+Lattice signatures break the assumption. ML-DSA verification checks norm bounds
+and hash consistency over structured polynomial vectors; these checks are
+nonlinear, so there is no known way to sum ML-DSA signatures and verify the sum.
+The consequence for a naive migration is stark (\Cref{tab:footprint}).
+
+\begin{table}[t]
+\centering
+\caption{Consensus signature footprint per block for a $10{,}000$-validator
+quorum. ML-DSA sizes from FIPS~204~\cite{fips204}; the final row is this work's
+design target.}
+\label{tab:footprint}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lllc@{}}
+\toprule
+Scheme & Per-signature & $10{,}000$-validator quorum & Post-quantum \\
+\midrule
+BLS12-381 (current practice)   & $96$\,B    & $96$\,B (native aggregation)          & No  \\
+Ed25519                        & $64$\,B    & $640$\,KB (no aggregation)            & No  \\
+ML-DSA-44 (FIPS~204, cat.~2)   & $2{,}420$\,B & ${\sim}24.2$\,MB (no aggregation)    & Yes \\
+ML-DSA-65 (FIPS~204, cat.~3)   & $3{,}309$\,B & ${\sim}33.1$\,MB (no aggregation)    & Yes \\
+ML-DSA-87 (FIPS~204, cat.~5)   & $4{,}627$\,B & ${\sim}46.3$\,MB (no aggregation)    & Yes \\
+\midrule
+\textbf{This work (target)}    & $\mathbf{3{,}309}$\,\textbf{B} & $\mathbf{3{,}309}$\,\textbf{B (one threshold signature)} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A $33$\,MB-per-block signature bill is not an engineering nuisance; it is a
+design constraint that forces validator-set caps, heavier committees, or a new
+proof system in the verification path.
+
+\subsection{The migration clock}
+The timeline pressure is institutional as much as cryptanalytic. NIST finalized
+FIPS~204 in August~2024~\cite{fips204}. NSA's CNSA~2.0 requires exclusive use of
+quantum-resistant algorithms for software signing by $2030$ and for all national
+security systems by $2035$~\cite{cnsa2}; NIST's transition guidance (IR~8547)
+deprecates $112$-bit-security classical algorithms after $2030$ and disallows them
+after $2035$~\cite{nistir8547}. For signatures the binding constraint is not
+harvest-now-decrypt-later but migration lead time: validator keys are long-lived,
+publicly known, and secure everything; they must rotate to post-quantum schemes
+well before the threat materializes. The Ethereum Foundation's post-quantum team
+plans to replace BLS with hash-based signatures aggregated via succinct SNARK
+proofs, explicitly because ``BLS's native aggregation has no post-quantum
+equivalent''~\cite{ethpq,hashmultisig}; Algorand has shipped Falcon signatures in
+state proofs since $2022$~\cite{algorand}; and NIST's multi-party threshold call
+(IR~8214C, final January~2026) has opened a formal channel for exactly the class
+of schemes studied here~\cite{nistir8214c}. The window in which a native lattice
+aggregation result can still influence architecture decisions is open now.
+
+% ===========================================================================
+\section{Preliminaries: ML-DSA-65 and Fiat--Shamir with Aborts}\label{sec:prelim}
+
+\subsection{Notation}
+Let $q = 8380417 = 2^{23}-2^{13}+1$ and $n=256$, and work in the cyclotomic ring
+$\Rq = \Zq[X]/(X^{256}+1)$. Bold letters denote vectors and matrices over $\Rq$.
+For $w \in \Rq$ with coefficients in centered representation, $\|w\|_\infty$ is the
+largest absolute coefficient value, extended to vectors coordinate-wise. $S_\eta$
+is the set of ring elements with $\|w\|_\infty \le \eta$. The challenge set
+$\Bt$ consists of polynomials with exactly $\tau$ coefficients in $\{-1,+1\}$ and
+the rest zero (for $\tau=49$, $|\Bt| > 2^{192}$). $H$ denotes the SHAKE-based
+hash/XOF family of FIPS~204, used with domain separation.
+
+\subsection{The ML-DSA-65 parameter set}
+\begin{table}[t]
+\centering
+\caption{ML-DSA-65 parameters (FIPS~204~\cite{fips204,dilithium}). The byte layout
+explains the $3{,}309$-byte signature the aggregator must reproduce exactly.}
+\label{tab:params}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}llp{6.6cm}@{}}
+\toprule
+Parameter & Value & Role \\
+\midrule
+$q$          & $8{,}380{,}417 = 2^{23}-2^{13}+1$ & modulus of $\Rq$ \\
+$n$          & $256$                          & ring dimension \\
+$(k,\ell)$   & $(6,5)$                        & dimensions of $\bA \in \Rq^{k\times\ell}$ \\
+$\eta$       & $4$                            & secret-key coefficient bound ($\bs_1,\bs_2$) \\
+$\gamma_1$   & $2^{19}=524{,}288$             & masking-vector coefficient range \\
+$\gamma_2$   & $(q-1)/32 = 261{,}888$         & low-order rounding range \\
+$\tau$       & $49$                           & $\pm1$ coefficients in challenge $c$ \\
+$\beta$      & $\tau\cdot\eta = 196$          & max coefficient of $c\cdot\bs_i$ \\
+$\omega$     & $55$                           & max weight of hint vector $\bh$ \\
+Public key   & $1{,}952$\,B $= 32+6\cdot320$  & seed $\rho$ plus packed $\bt_1$ ($10$ bits/coeff.) \\
+Signature    & $3{,}309$\,B $= 48+5\cdot640+61$ & $\ctilde$ ($48$\,B) $+$ packed $\bZ$ ($20$ bits/coeff.) $+$ hint $\bh$ \\
+Security     & NIST category~3               & ${\approx}$ AES-192; $\lambda=192$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\Cref{tab:params} fixes the constants. Key generation samples
+$\bA \in \Rq^{6\times5}$ from a public seed, secrets
+$\bs_1 \in S_\eta^5$, $\bs_2 \in S_\eta^6$, and publishes
+$\bt = \bA\bs_1+\bs_2$ (compressed to $\bt_1$).
+
+\subsection{Signing and verification}
+Signing is a rejection loop (\Cref{alg:sign}). The response $\bZ$ is released only
+if it lands in a norm box that is independent of the secret; otherwise the attempt
+is discarded and the loop restarts with a fresh mask. This is the
+Fiat--Shamir-with-aborts paradigm~\cite{fsabort}: security rests on the accepted
+distribution of $(c,\bZ,\bh)$ carrying no information about $\bs_1,\bs_2$, which
+the rejection step enforces.
+
+\begin{algorithm}[t]
+\caption{$\text{ML-DSA-65}.\Sign(sk, M)$ [simplified; FIPS~204 is normative]}
+\label{alg:sign}
+\DontPrintSemicolon
+$\mu := H(tr \,\|\, M)$ \tcp*{message representative}
+\Repeat{$\|\bZ\|_\infty < \gamma_1-\beta$ \textbf{and} $\|\LowBits(\bw-c\bs_2, 2\gamma_2)\|_\infty < \gamma_2-\beta$}{
+  $\by \leftarrow$ uniform, each of the $5\cdot256$ coefficients in $(-\gamma_1,\gamma_1]$\;
+  $\bw := \bA\by$;\quad $\bw_1 := \HighBits(\bw, 2\gamma_2)$\;
+  $c := \SampleInBall(H(\mu \,\|\, \bw_1))$ \tcp*{$c\in\Bt$, from $48$-byte seed $\ctilde$}
+  $\bZ := \by + c\bs_1$\;
+}
+$\bh := \MakeHint(-c\bt_0,\, \bw-c\bs_2+c\bt_0)$ \tcp*{restart if $\|c\bt_0\|$ or $\mathrm{wt}(\bh)$ too big}
+\Return $\sigma = (\ctilde, \bZ, \bh)$\;
+\end{algorithm}
+
+$\text{ML-DSA-65}.\Verify(pk, M, \sigma)$ recomputes $\bw_1'$ from
+$(\bA,\bZ,c,\bt_1,\bh)$ and accepts iff
+$\|\bZ\|_\infty < \gamma_1-\beta$, $\ctilde = H(\mu \,\|\, \bw_1')$, and
+$\mathrm{wt}(\bh)\le\omega$.
+
+\subsection{Rejection-sampling analysis}\label{sec:rejection}
+The acceptance probability of one loop iteration is a design constant worth
+computing, because a threshold protocol must reproduce it (or bound its
+deviation). Each coefficient of $c\bs_1$ has absolute value at most $\beta$, so
+for any fixed value of that coefficient, of the $2\gamma_1$ possible mask values,
+exactly $2(\gamma_1-\beta)-1$ land $\bZ$ inside the box. Over all $256\ell$
+coefficients,
+\begin{align}
+\Pr\!\big[\|\bZ\|_\infty < \gamma_1-\beta\big]
+  &= \left(\frac{2(\gamma_1-\beta)-1}{2\gamma_1}\right)^{256\ell}
+   \approx e^{-256\ell\beta/\gamma_1} = e^{-0.4785} \approx 0.620, \label{eq:rej1}\\
+\Pr\!\big[\|\LowBits(\bw-c\bs_2)\|_\infty < \gamma_2-\beta\big]
+  &\approx e^{-256k\beta/\gamma_2} = e^{-1.1496} \approx 0.317. \label{eq:rej2}
+\end{align}
+The two conditions are nearly independent, so a full iteration accepts with
+probability $\approx 0.620\cdot0.317 \approx 0.196$, giving an expected
+$\approx 5.1$ signing attempts per signature, matching the Dilithium-3 design
+figure~\cite{dilithium}. Two consequences matter for aggregation. First, aborts
+are frequent, ordinary events, not rare exceptions; a threshold protocol must
+handle them as part of the signing distribution. Second, the acceptance predicate
+is a function of the aggregate values $\bZ$ and $\bw-c\bs_2$, which no single
+party holds.
+
+% ===========================================================================
+\section{Four Obstructions to Aggregation}\label{sec:obstructions}
+
+The following four structural obstructions define the proof surface the
+construction must clear; each maps to a named residual term in
+\Cref{sec:security}.
+
+\paragraph{(O1) Norm growth under summation.}
+Verification enforces $\|\bZ\|_\infty < \gamma_1-\beta$. If $t$ parties each
+release a locally valid response $\bZ_i$, the triangle inequality only gives
+\begin{equation}
+\Big\|\sum_{i\in \Sw}\bZ_i\Big\|_\infty \le t(\gamma_1-\beta), \label{eq:normgrowth}
+\end{equation}
+which exceeds the verifier's bound by a factor of about $t$. Either each party
+must shrink its mask range by a factor of $t$ (destroying the security margin of
+\Cref{eq:rej1}), or masks must be coordinated so the sum, not each term, follows
+the centralized distribution. The term $\epsx{mask}$ measures exactly the residual
+distance of that coordination.
+
+\paragraph{(O2) Lagrange coefficient blowup.}
+With Shamir-shared secrets, reconstruction over a quorum $\Sw$ uses field
+coefficients
+\begin{equation}
+L_i^{\Sw} = \prod_{j\in \Sw,\, j\ne i} j\,(j-i)^{-1} \pmod q. \label{eq:lagrange}
+\end{equation}
+The Lagrange coefficients $L_i^{\Sw}$ are essentially uniform in $\Zq$, so $L_i^{\Sw}\bs_{1,i}$
+is not short even though $\bs_{1,i}$ is: multiplication by a random field scalar
+destroys the shortness on which every norm check depends. Workable designs
+therefore either re-share additively per session, keep Lagrange terms inside
+masked or encrypted computation~\cite{quorus,maskedlagrange}, or abandon rejection
+sampling in favor of noise flooding, which changes the verifier~\cite{raccoon}.
+
+\paragraph{(O3) Partial responses leak before the abort decision.}
+A validator's partial response $\bZ_i = \by_i + c\,\mathbf{a}_i$ (with
+$\mathbf{a}_i$ its effective key contribution) is precisely the value rejection
+sampling exists to protect. The abort predicate (\Cref{alg:sign}, rejection
+condition) is evaluated on aggregate values, so no party can decide locally
+whether releasing $\bZ_i$ is safe; releasing partials for attempts later rejected
+is, in the centralized scheme, exactly the leakage the loop prevents. This forces
+commitment layers, masked openings, or proof-carrying contributions (the
+$\epsx{contrib}$ obligation).
+
+\paragraph{(O4) Adversarial aborts bias the accepted distribution.}
+Because $\approx 80\%$ of attempts abort honestly (\Cref{sec:rejection}), a
+malicious participant who can cause or withhold aborts selectively can filter
+which candidate signatures survive, biasing the accepted distribution in a
+secret-dependent way unless abort behavior is proven bias-free (the
+$\epsx{withhold}$ obligation). Combined with challenge binding---the challenge
+must be derived only after all commitments are fixed
+(\Cref{eq:transcript})---these four obstructions define the proof surface of
+\Cref{sec:security}.
+
+% ===========================================================================
+\section{The Construction}\label{sec:construction}
+
+\subsection{Design target: backward-compatible verification}
+The construction's defining constraint is that the final block signature checks
+against the epoch threshold public key using the standard, unmodified ML-DSA-65
+verification path: standard sizes ($1{,}952$-byte public key, $3{,}309$-byte
+signature), standard byte encodings, standard rejection-consistent semantics. The
+verifier should not need to know, and should not be able to tell, that the
+signature came from a threshold execution. This single constraint drives every
+other design decision and distinguishes the construction from schemes that
+achieve thresholdization by changing what the verifier runs.
+
+\subsection{Epoch-based operational model}
+The integration is epoch-based (\Cref{fig:flow}). At an epoch transition the
+validator set runs a distributed key generation (DKG/VSS) protocol to derive one
+epoch threshold public key with per-validator key shares. During block
+production, a proposer or aggregator coordinates a signing session over
+authenticated P2P channels:
+\begin{enumerate}
+  \item validators commit to masking material \emph{before any challenge exists}
+  (\cbc{}, enforced by type-state in
+  \Cref{sec:implementation});
+  \item the challenge is derived by SHAKE256 over a canonical, domain-separated
+  transcript binding session ID, threshold $t$, validator set $V$, public key,
+  message, and the ordered commitment map (\Cref{eq:transcript});
+  \item validators return proof-bound partial contribution frames, each validated
+  against the transcript, signer metadata, and commitment;
+  \item the aggregator accepts a threshold-valid set (duplicates, unknown
+  validators, threshold mismatches, and set mismatches are rejected by canonical
+  collection rules), performs aggregate rejection / norm / hint checks, and emits
+  one standard-size ML-DSA-65 signature;
+  \item the state transition verifies only that flat signature against the epoch
+  key: $O(1)$ work regardless of quorum size.
+\end{enumerate}
+The transcript and challenge derivation are fixed as
+\begin{equation}
+T = \big(\text{label}\,\|\,\text{ver}\,\|\,\text{sid}\,\|\,t\,\|\,|V|\,\|\,V\,\|\,pk\,\|\,\text{len}(m)\,\|\,m\,\|\,|\mathrm{Com}|\,\|\,\mathrm{Com}\big),\quad
+\ctilde = \text{SHAKE256}(T), \label{eq:transcript}
+\end{equation}
+with label \code{lattice-aggregation/threshold-mldsa65}, version $1$, all counts
+fixed-width, and $\mathrm{Com}$ iterated in canonical validator order. Selective
+aborts, retries, timeouts, malformed frames, and equivocation are treated as
+first-class protocol events, modeled in the security framework and surfaced as
+evidence-shaped artifacts by the implementation.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  node distance=6mm,
+  box/.style={rectangle, rounded corners=2pt, draw, align=center, minimum height=9mm, inner sep=3pt, text width=24mm},
+  openbox/.style={box, fill=openfill, draw=openc},
+  compatbox/.style={box, fill=compatfill, draw=compatc},
+  arr/.style={-{Latex[length=2mm]}, thick},
+  eps/.style={openc, font=\scriptsize\itshape, align=left},
+  epsc/.style={compatc, font=\scriptsize\itshape, align=left}
+]
+% ---- Epoch setup row ----
+\node[openbox] (v) {Validator set\\for epoch $E$};
+\node[openbox, right=of v] (dkg) {DKG / VSS\\$\mathcal{F}_{\mathsf{VSS\text{-}DKG}}$};
+\node[openbox, right=of dkg] (key) {Epoch threshold key\\$pk$ + shares $sk_i$};
+\draw[arr] (v) -- (dkg);
+\draw[arr] (dkg) -- (key);
+
+% ---- Signing row 1 ----
+\node[openbox, below=16mm of v] (com) {Pre-challenge\\masking commitments};
+\node[openbox, right=of com] (chal) {Challenge $c$ bound\\to canonical\\transcript (SHAKE256)};
+\node[openbox, right=of chal] (part) {Proof-bound\\partial contributions};
+\draw[arr] (com) -- (chal);
+\draw[arr] (chal) -- (part);
+\draw[arr] (key) .. controls +(0,-8mm) and +(0,8mm) .. (com)
+   node[eps, midway, right=1mm] {$\epsx{vss}$: key-share\\isolation (DKG)};
+
+% ---- Signing row 2 ----
+\node[openbox, below=14mm of com] (agg) {Canonical collection\\+ threshold check\\($t$ of $n$)};
+\node[openbox, right=of agg] (rej) {Aggregate + rejection\\/ norm / hint checks};
+\draw[arr] (part) .. controls +(0,-8mm) and +(0,8mm) .. (rej)
+   node[eps, midway, right=1mm] {$\epsx{commit},\epsx{ro},$\\$\epsx{contrib}$};
+\draw[arr] (rej) -- (agg);
+\node[eps, right=2mm of rej, text width=20mm] {$\epsx{mask},\epsx{rej},$\\$\epsx{withhold}$};
+
+% ---- Verification row ----
+\node[compatbox, below=16mm of agg, text width=28mm] (sig) {One standard-size\\ML-DSA-65 signature\\($3{,}309$ bytes)};
+\node[compatbox, right=12mm of sig, text width=32mm] (ver) {Unmodified FIPS~204\\verifier; $O(1)$ in\\validator count};
+\draw[arr] (agg) -- (sig);
+\draw[arr] (sig) -- (ver);
+\node[epsc, right=2mm of ver, text width=18mm] {$\epsx{verify},$\\$\epsx{classify}$};
+
+% ---- backdrop bands ----
+\begin{scope}[on background layer]
+  \node[fit=(v)(key), draw=openc, dashed, inner sep=5pt, label={[openc,font=\tiny]above:EPOCH SETUP $\cdot$ open boundary}] {};
+  \node[fit=(com)(rej)(agg), draw=openc, dashed, inner sep=5pt, label={[openc,font=\tiny]above:THRESHOLD SIGNING SESSION $\cdot$ open boundary}] {};
+  \node[fit=(sig)(ver), draw=compatc, dashed, inner sep=5pt, label={[compatc,font=\tiny]below:STANDARD VERIFICATION $\cdot$ backward-compatible}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Intended end-to-end flow. Orange stages carry the open boundaries of the
+Epsilon Residual Ledger (\Cref{sec:ledger}); the green stage is the
+backward-compatible verification path the construction preserves.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Profile P1: the production-candidate direction}
+Among candidate instantiations, the current operating-parameter contract
+(\texttt{native-threshold-\allowbreak mldsa65-\allowbreak aggregation-p1}) selects a coordinator-assisted
+Shamir nonce DKG profile: nonce material is secret-shared, and a coordinator role,
+assumed to run inside a TEE/HSM boundary in this profile, assists mask assembly
+and rejection decisions. The coordinator assumption is a deliberate, documented
+trade: it narrows the trust model in exchange for a route to preserving
+centralized ML-DSA's masking and rejection distributions
+(\Cref{eq:rej1,eq:rej2}). Contemporary work shows the trade-space is real: MPC-based
+threshold ML-DSA achieves standard-verifier output at high round
+cost~\cite{quorus}, while a $2026$ preprint reports a TEE-assisted three-round
+profile with standard $3{,}309$-byte output~\cite{maskedlagrange}.
+
+\subsection{Protocol round structure}\label{sec:rounds}
+\Cref{fig:sequence} gives the per-block message sequence for one signing session.
+The proposer opens a session; each validator emits a masking commitment
+(round~1) \emph{before} any challenge is derived; the coordinator forwards the
+ordered commitment map and the challenge $\ctilde=\text{SHAKE256}(T)$ is fixed by
+the canonical transcript (\Cref{eq:transcript}); validators return proof-bound
+partials (round~2); the coordinator assembles the aggregate mask and runs the
+centralized rejection predicate, restarting the session on an abort (the
+${\approx}80\%$ honest-abort rate of \Cref{sec:rejection} makes retries the common
+case); and on acceptance the aggregator emits one standard $3{,}309$-byte
+signature. \Cbc{} is enforced by type-state
+(\Cref{sec:implementation}), so the ordering shown is the only ordering the
+implementation admits.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  msg/.style={-{Latex[length=1.8mm]}, thick},
+  head/.style={rectangle, rounded corners=2pt, draw, fill=black!5, align=center, minimum height=7mm, text width=27mm, inner sep=2pt},
+  lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt},
+  rnd/.style={openc, font=\scriptsize\bfseries}
+]
+\def\Vx{0}\def\Cx{5.2}\def\Ax{10.4}
+\node[head] (Vh) at (\Vx,0) {Validators $i\in\Sw$\\(shares $sk_i$)};
+\node[head] (Ch) at (\Cx,0) {Coordinator\\(TEE/HSM)};
+\node[head] (Ah) at (\Ax,0) {Aggregator / proposer};
+\foreach \x in {\Vx,\Cx,\Ax} \draw[dashed, black!45] (\x,-0.5) -- (\x,-8.4);
+
+\draw[msg] (\Ax,-1.0) -- (\Vx,-1.35) node[lbl,midway,above]{open session $(sid,\Sw,pk,m)$};
+\node[rnd, left=0mm of Vh, anchor=east, xshift=-1mm, yshift=-1.9cm] {R1};
+\draw[msg] (\Vx,-2.0) -- (\Cx,-2.3) node[lbl,midway,above]{commit $\mathrm{Com}_i$ (pre-challenge)};
+\draw[msg] (\Cx,-2.9) -- (\Ax,-3.15) node[lbl,midway,above]{ordered commitment map};
+\draw[msg] (\Ax,-3.75) -- (\Vx,-4.15) node[lbl,midway,above]{challenge $\ctilde=\text{SHAKE256}(T)$};
+\node[rnd, left=0mm of Vh, anchor=east, xshift=-1mm, yshift=-4.7cm] {R2};
+\draw[msg] (\Vx,-4.8) -- (\Cx,-5.1) node[lbl,midway,above]{partial $\bZ_i=\by_i+c\,\mathbf{a}_i$ (proof-bound)};
+
+\draw[msg] (\Cx+0.12,-5.75) .. controls (\Cx+1.7,-5.95) and (\Cx+1.7,-6.65) .. (\Cx+0.12,-6.85);
+\node[lbl, anchor=west, align=left] at (\Cx+1.0,-6.3)
+  {assemble $\by=\sum_i\by_i$;\\aggregate rejection check;\\\textbf{retry on abort} (${\approx}80\%$)};
+
+\draw[msg] (\Cx,-7.35) -- (\Ax,-7.6) node[lbl,midway,above]{accepted candidate $(\ctilde,\bZ,\bh)$};
+\node[head, fill=compatfill, draw=compatc, text width=34mm] (out) at (\Ax,-8.9)
+  {one $3{,}309$-B ML-DSA-65 $\sigma$\\$\to$ unmodified verifier};
+\draw[msg] (\Ax,-8.4) -- (out);
+\end{tikzpicture}
+\caption{Per-block signing session (message sequence). Round~1 fixes masking
+commitments before the challenge exists; round~2 returns proof-bound partials;
+the coordinator enforces the centralized rejection predicate and retries on
+abort. The session output is a single standard-size signature checked by an
+unmodified FIPS~204 verifier.}
+\label{fig:sequence}
+\end{figure}
+
+% ===========================================================================
+\section{Formal Security Framework}\label{sec:security}
+
+\subsection{Definitions}
+\begin{definition}[Verifier-preserving threshold signature]\label{def:vpts}
+A \emph{verifier-preserving threshold signature scheme} for ML-DSA-65 is a tuple
+$(\TKeyGen,\TSign,\Verify)$ where $\TKeyGen(1^\lambda,n,t,V)$ outputs a public key
+$pk$, key shares $sk_1,\dots,sk_n$, and verification metadata; $\TSign$ is an
+interactive protocol among a subset of $V$ holding shares, outputting $\sigma$ or
+an abort; and $\Verify$ is literally $\text{ML-DSA-65}.\Verify$ of FIPS~204,
+unmodified. The last clause is the defining property: correctness and security are
+achieved without touching the verifier.
+\end{definition}
+
+\begin{definition}[Threshold EUF-CMA]\label{def:theufcma}
+The security experiment against a static adversary corrupting fewer than $t$
+validators is the game $\mathsf{ThEUF\text{-}CMA}(\mathcal{A};\lambda,n,t,V)$:
+\begin{enumerate}
+  \item $\mathcal{A}$ commits to a corruption set $C\subseteq V$ with $|C|\le t-1$
+  (static);
+  \item $(pk,\{sk_i\},\{vk_i\}) \leftarrow \TKeyGen(1^\lambda,n,t,V)$;
+  \item $\mathcal{A}$ receives $pk$, all $vk_i$, and $\{sk_i : i\in C\}$;
+  $Q:=\emptyset$;
+  \item $\mathcal{A}$ adaptively queries $\mathcal{O}_{\Sign}(m,\Sw)$: the
+  challenger runs an honest $\TSign$ session for $m$ with quorum $\Sw$
+  ($\mathcal{A}$ controls scheduling, delivery, omission, duplication, and all
+  corrupted parties' messages; sessions may abort); $Q:=Q\cup\{m\}$;
+  \item $\mathcal{A}$ outputs $(m^\ast,\sigma^\ast)$ and wins iff
+  $\text{ML-DSA-65}.\Verify(pk,m^\ast,\sigma^\ast)=\mathsf{accept}$ and
+  $m^\ast\notin Q$.
+\end{enumerate}
+Its advantage is $\Adv^{\mathsf{ThEUF\text{-}CMA}}(\mathcal{A}) := \Pr[\mathcal{A}\text{ wins}]$.
+\end{definition}
+A forgery is thus any accepting pair never authorized through the threshold
+functionality. The aggregator itself is untrusted: it may select arbitrary
+subsets of received material and attempt outputs without a valid quorum.
+
+\subsection{Adversary model and assumptions}\label{sec:assumptions}
+The framework models full control of network scheduling, delivery, omission, and
+duplication; static corruption of up to $t-1$ validators before key generation;
+fully Byzantine behavior from corrupted validators (malformed commitments,
+equivocation, invalid partials, post-commitment aborts, collusion with the
+aggregator); and a signing oracle for messages of the adversary's choice. Nine
+explicit assumptions underpin the construction.
+
+\begin{assumption}[A1--A9]\label{as:all}
+\emph{(A1)} base ML-DSA-65 EUF-CMA security;
+\emph{(A2)} sharing soundness---fewer than $t$ shares yield no computationally
+useful information;
+\emph{(A3)} verifiable share binding;
+\emph{(A4)} commitment binding and hiding;
+\emph{(A5)} abort and noise-bound preservation;
+\emph{(A6)} partial-signature correctness and extractability;
+\emph{(A7)} transcript injectivity and domain separation;
+\emph{(A8)} canonical collection validation;
+\emph{(A9)} constant-time implementation discipline.
+Each assumption is either a proof obligation established below (\Cref{sec:provable})
+or an imported theorem.
+\end{assumption}
+
+\subsection{Main result: the Epsilon Residual Ledger}\label{sec:ledger}
+Rather than asserting security as a monolith, the construction's security is a
+conservative advantage decomposition that keeps every source of security loss
+visible.
+
+\begin{target}[Threshold unforgeability]\label{thm:main}
+Under \Cref{as:all}, for any PPT adversary $\mathcal{A}$ in the game of
+\Cref{def:theufcma} corrupting at most $t-1$ validators, the design goal is an
+explicit reduction $\mathcal{B}$ to base ML-DSA-65 EUF-CMA such that
+\begin{equation}
+\Adv^{\mathsf{ThEUF\text{-}CMA}}_{\mathcal{A}}
+\ \le\
+\Adv^{\mathsf{EUF\text{-}CMA}}_{\text{ML-DSA-65}}(\mathcal{B})
++ \epsx{vss} + \epsx{mask} + \epsx{commit} + \epsx{ro}
++ \epsx{rej} + \epsx{withhold} + \epsx{contrib} + \epsx{classify}, \label{eq:ledger}
+\end{equation}
+where each residual $\varepsilon$ term is a named quantity with an explicit
+definition, analysis route, and closure criterion (\Cref{tab:ledger}). If each
+residual is bounded as required by the distributional assumptions of
+\Cref{as:all} (A2--A6), then $\Adv^{\mathsf{ThEUF\text{-}CMA}}_{\mathcal{A}}$ is
+negligible in $\lambda$. Establishing those bounds is the content of the closure
+criteria; \Cref{eq:ledger} is stated as a target because several residual terms
+remain open obligations (\Cref{sec:limitations}).
+\end{target}
+
+The intended reduction proceeds by the hybrid argument of \Cref{sec:proofplan},
+consuming the foundational lemmas of \Cref{sec:provable}; a term is only allowed
+to disappear from the ledger when a proof or reviewed bound closes it. \Cref{tab:ledger} records
+each term, the boundary it guards, and its closure criterion, tracked by the
+reproducible assessment tooling of \Cref{sec:implementation}.
+
+\begin{table}[t]
+\centering
+\caption{The Epsilon Residual Ledger: named residual terms of \Cref{eq:ledger},
+the boundary each guards, and its closure criterion.}
+\label{tab:ledger}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Term & Boundary it guards & Closure criterion \\
+\midrule
+$\epsx{mask}$     & Aggregate masking distribution matches centralized ML-DSA sampling (\Cref{eq:rej1}) & R\'enyi-divergence bound for the selected backend \\
+$\epsx{rej}$      & Aggregate rejection checks match centralized rejection on the same candidates (\Cref{eq:rej2}) & Recomputation artifacts + reviewer sign-off \\
+$\epsx{withhold}$ & Selective aborts, retries, timeouts do not bias accepted signatures (O4) & Leakage model + bias bound across retries \\
+$\epsx{contrib}$  & Every accepted partial is sound, context-bound, and hiding (O3) & Proof-backed local acceptance predicate \\
+$\epsx{classify}$ & Every unauthorized accepting output maps to a base ML-DSA forgery or named assumption violation & Threshold EUF-CMA reduction + simulator bounds \\
+$\epsx{vss}$      & Key-share isolation through DKG/VSS; no subthreshold reconstruction (\Cref{lem:privacy}) & Malicious-secure DKG realization \\
+$\epsx{commit},\epsx{ro},\epsx{verify}$ & Commitment binding; random-oracle domain separation; byte-level verifier compatibility & Transcript-layer lemmas (\Cref{lem:injective}) + $\epsx{verify}$ absorption \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Foundational results}\label{sec:provable}
+The reduction of \Cref{thm:main} rests on three foundational results, which we
+prove unconditionally.
+
+\begin{lemma}[Transcript-encoding injectivity]\label{lem:injective}
+The transcript encoding of \Cref{eq:transcript}, as implemented by the
+domain-separated, length-prefixed derivation of \Cref{lst:transcript}, is
+injective on well-typed inputs: two distinct typed tuples
+$(\text{sid},t,V,pk,m,\mathrm{Com})$ never encode to the same octet string
+absorbed by SHAKE256.
+\end{lemma}
+\begin{proof}
+Every variable-length field is preceded by a fixed-width length or count prefix
+(\code{u16}/\code{u64}, big-endian), and the fixed protocol label and version open
+the string. Parsing is therefore a deterministic left-to-right walk in which the
+number of bytes to consume for each field is determined by previously parsed
+fixed-width fields, so field boundaries are unambiguous and the encoding is a
+prefix-free concatenation of self-delimiting fields. A collision would require two
+distinct typed tuples to produce identical octet strings; but the unique parse
+recovers each field exactly, so equal encodings imply equal fields, contradicting
+distinctness. \qed
+\end{proof}
+
+\begin{lemma}[Subthreshold share privacy, information-theoretic]\label{lem:privacy}
+Let $s\in\Zq$ be shared by Shamir's scheme~\cite{shamir}: sample
+$f(X)=s+f_1 X+\cdots+f_{t-1}X^{t-1}$ with uniform $f_1,\dots,f_{t-1}$, and give
+party $i$ the share $f(i)$. Then for any set $C$ of at most $t-1$ parties, the
+joint distribution of $\{f(i)\}_{i\in C}$ is uniform on $\Zq^{|C|}$ and independent
+of $s$. The same holds coefficient-wise for sharings of ring elements in $\Rq$.
+\end{lemma}
+\begin{proof}
+Fix any secret $s$ and any target share values $(v_i)_{i\in C}$ with $|C|=t-1$.
+The $t$ constraints $f(0)=s$ and $f(i)=v_i$ for $i\in C$ are interpolation
+conditions on $t$ distinct points, and a polynomial of degree at most $t-1$ over
+the field $\Zq$ is determined by exactly one assignment of its $t$ coefficients for
+each such condition set (Lagrange interpolation). Hence for every $s$, exactly one
+choice of $(f_1,\dots,f_{t-1})$ realizes each value vector, so each of the
+$q^{t-1}$ value vectors occurs with probability $q^{-(t-1)}$ regardless of $s$.
+Independence follows. \qed
+\end{proof}
+
+\begin{lemma}[Conditional correctness of aggregation]\label{lem:correct}
+Fix a session with quorum $\Sw$, $|\Sw|=t$, common transcript challenge $c$
+(\Cref{eq:transcript}), and an effective additive decomposition of the signing
+secret $\bs_1 = \sum_{i\in\Sw}\mathbf{a}_i$ (from per-session additive re-sharing or
+backend-internal masked Lagrange terms $\mathbf{a}_i=L_i^{\Sw}\bs_{1,i}$).
+Suppose each participant outputs $\bZ_i=\by_i+c\mathbf{a}_i$ and the aggregate mask
+is $\by=\sum_{i\in\Sw}\by_i$. Then
+\begin{equation}
+\bZ = \sum_{i\in\Sw}\bZ_i = \by + c\bs_1, \label{eq:aggform}
+\end{equation}
+i.e.\ the aggregate response has exactly the algebraic form of a centralized
+ML-DSA response for mask $\by$. If, additionally, the assembled candidate
+$(\ctilde,\bZ,\bh)$ satisfies the standard acceptance predicates of
+\Cref{alg:sign} (norm bound, low-bits bound, hint weight, challenge
+recomputation), then $\text{ML-DSA-65}.\Verify(pk,M,(\ctilde,\bZ,\bh))$ accepts.
+\end{lemma}
+\begin{proof}
+\Cref{eq:aggform} is $\Rq$-linearity: addition of ring vectors and multiplication
+by the common challenge $c$ distribute over the sums defining $\by$ and $\bs_1$.
+For the second claim, $\text{ML-DSA-65}.\Verify$ is a deterministic function of
+$(pk,M,\ctilde,\bZ,\bh)$ alone and does not reference how the candidate was
+produced. A candidate of the form $\bZ=\by+c\bs_1$ that satisfies the signer-side
+acceptance predicates satisfies the verifier-side recomputation by the
+single-signer correctness argument of FIPS~204~\cite{fips204}, which depends only
+on these predicates and the key equation $\bt=\bA\bs_1+\bs_2$. \qed
+\end{proof}
+
+\begin{remark}
+\Cref{lem:correct} isolates what is genuinely hard: correctness is essentially
+free, while security requires that the accepted distribution of $(\bZ,\bh)$ and the
+abort behavior match centralized signing ($\epsx{mask},\epsx{rej},\epsx{withhold}$)
+and that every accepted partial is sound and hiding ($\epsx{contrib}$). Those are
+the residual terms of \Cref{tab:ledger}, not consequences of linearity.
+\end{remark}
+
+\subsection{Proof plan: the hybrid reduction}\label{sec:proofplan}
+The reduction of \Cref{thm:main} proceeds through the hybrid chain
+$H_0 \to H_5$: $H_0$ is the real protocol; $H_1$ replaces network delivery with
+ideal scheduling; $H_2$ replaces rejected malformed/duplicate/invalid messages
+with ideal evidence events; $H_3$ replaces honest partial-share generation with
+simulated shares, admitting accepting aggregates only through ideal signing; $H_4$
+replaces aggregate signatures with $\thmldsa.\Sign$ outputs; and $H_5$ is the ideal
+execution, in which any unauthorized accepting output implies an ML-DSA-65 forgery
+or a named assumption violation. Consecutive hybrids are separated by the
+corresponding residual term of \Cref{eq:ledger}. In $H_5$, given an adversary that
+outputs an unauthorized accepting $(m^\ast,\sigma^\ast)$, a classifier partitions
+executions into ordered, disjoint cases: transcript or challenge collision
+(contradicts \Cref{lem:injective} plus the random-oracle bound $\epsx{ro}$);
+subthreshold key reconstruction (contradicts \Cref{lem:privacy} under ideal setup,
+else breaks A2); unsound or replayed partial contribution (charged to
+$\epsx{contrib}$); abort-biased acceptance (charged to $\epsx{withhold}$); and a
+residual case in which the simulator embeds an external ML-DSA-65 public key and
+returns $(m^\ast,\sigma^\ast)$ as a forgery against A1. The classifier's totality
+and disjointness is the content of $\epsx{classify}$.
+
+% ===========================================================================
+\section{Reference Implementation}\label{sec:implementation}
+
+\subsection{Crate architecture}
+The construction is instantiated as a single Rust crate
+(\code{lattice-aggregation}, edition~2021, \code{\#![forbid(unsafe\_code)]})
+organized around auditable boundaries: \code{transcript}, \code{collections},
+\code{protocol}, \code{aggregation}, \code{dkg}, \code{backend},
+\code{low\_level/poly}, and \code{adapter} (async actors, wire formats,
+evidence). Dependencies are deliberately spare: the RustCrypto \code{ml-dsa} crate
+(optional, feature-gated), \code{sha3}, \code{serde}, \code{tokio}, \code{zeroize}.
+\Cref{lst:transcript} implements \Cref{eq:transcript}; every byte absorbed into the
+challenge is visible in one function, and the length prefixes and canonical
+iteration order are the code-level counterpart of \Cref{lem:injective}.
+
+\begin{lstlisting}[style=rust,caption={Domain-separated challenge derivation over the canonical transcript (\code{src/transcript.rs}).},label={lst:transcript},float=t]
+const PROTOCOL_LABEL: &[u8] = b"lattice-aggregation/threshold-mldsa65";
+const PROTOCOL_VERSION: u16 = 1;
+
+fn derive_challenge(
+    session_id: SessionId, threshold: u16, validator_set: &[ValidatorId],
+    public_key: &ThresholdPublicKey, message: &[u8], commitments: &CommitmentSet,
+) -> Challenge {
+    let mut hasher = Shake256::default();
+    hasher.update(PROTOCOL_LABEL);
+    hasher.update(&PROTOCOL_VERSION.to_be_bytes());
+    hasher.update(&session_id);
+    hasher.update(&threshold.to_be_bytes());
+    hasher.update(&(validator_set.len() as u16).to_be_bytes());
+    for id in validator_set { hasher.update(&id.0.to_be_bytes()); }
+    hasher.update(&public_key.0);
+    hasher.update(&(message.len() as u64).to_be_bytes());
+    hasher.update(message);
+    hasher.update(&(commitments.len() as u16).to_be_bytes());
+    for (id, commitment) in commitments.iter() { // canonical validator order
+        hasher.update(&id.0.to_be_bytes());
+        hasher.update(&commitment.0);
+    }
+    let mut reader = hasher.finalize_xof();
+    let mut out = [0u8; 32];
+    reader.read(&mut out);
+    Challenge(out)
+}
+\end{lstlisting}
+
+\subsection{Type-state enforcement and fail-closed policy}
+The signing round structure is enforced by type-state: a session in state
+\code{Initialized} can only emit a commitment; only a session holding all bound
+commitments can derive the challenge and emit a partial signature. The
+\cbc{} discipline is therefore unrepresentable to violate in
+safe Rust, and aggregation re-checks transcript agreement before combining
+anything. Collection validation enforces A8 at the type level: a
+\code{CommitmentSet} cannot be constructed with duplicates, unknown validators,
+an invalid threshold, or fewer than $t$ entries, and \code{BTreeMap} iteration
+makes network arrival order irrelevant to the transcript, closing one
+replay/grinding surface by construction. Feature gates partition the risk surface
+explicitly (\code{protocol-sim}, \code{raw-\allowbreak real-\allowbreak mldsa},
+\code{coordinator-\allowbreak assisted},
+\code{production-\allowbreak mldsa65-\allowbreak coordinator}). A distinctive
+property: production-labeled
+configurations reject scaffold backends \emph{in code}, so research machinery
+cannot masquerade as production security---the claim boundary is enforced by the
+compiler and configuration validator, not by a README warning.
+
+\subsection{Reproducible evidence}
+Every reviewer-facing claim is regenerable. A single assessment command
+recomputes the closure verdict from checked-in evidence; deterministic exporters
+regenerate benchmark and transcript artifacts and check them against committed
+SHA-256 checksums; and documentation-manifest tests validate that every claim
+document, link, and anchor referenced by the proof ledger exists. Continuous
+checks (\code{rustfmt}, \code{clippy} with denied warnings, and the full test
+suite across all features) gate tagged releases.
+
+% ===========================================================================
+\section{Related Work and Evaluation}\label{sec:related}\label{sec:eval}
+
+\subsection{The threshold-lattice trade-space}
+Threshold lattice signing has moved fast since $2024$, and the results map the
+trade-space this construction targets (\Cref{tab:related}). The pattern is a
+three-way trade among verifier compatibility, quorum scale, and interaction cost,
+a direct consequence of obstructions O1--O4: schemes that scale
+(Raccoon~\cite{raccoon}, Ringtail~\cite{ringtail}) change the verifier to escape
+rejection sampling; schemes that keep the verifier either cap the quorum
+(six signers~\cite{reloaded}), pay heavy MPC cost per rejection
+round~\cite{quorus}, or add hardware trust~\cite{maskedlagrange}. This
+construction's bet is that the coordinator-assisted Profile~P1, with rigorously
+bounded residuals, reaches validator-scale quorums while keeping the standard verifier, and
+its Epsilon Residual Ledger is designed to reveal, rather than obscure, exactly
+what that bet costs.
+
+\begin{table}[t]
+\centering
+\caption{The threshold-lattice trade-space. No prior scheme combines
+standard-verifier compatibility, validator-scale quorums, and low round count
+without added trust assumptions or heavy MPC; rows summarize the cited works'
+reported properties.}
+\label{tab:related}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X c >{\raggedright\arraybackslash}X@{}}
+\toprule
+Scheme & Rounds & Output & Std.\ verifier & Scale \\
+\midrule
+Threshold Raccoon~\cite{raccoon}   & $3$              & ${\sim}13$\,KiB Raccoon sig  & No  & up to $1024$ \\
+Ringtail~\cite{ringtail}           & $2$ ($1$ offline)& ${\sim}13.4$\,KB             & No  & ${\sim}1024$ \\
+Thr.\ Sigs Reloaded~\cite{reloaded}& interactive      & standard ML-DSA             & Yes & up to $6$ signers \\
+Quorus (MPC)~\cite{quorus}         & many (MPC)       & standard ML-DSA             & Yes & arbitrary; honest maj.\ \\
+Trilithium~\cite{trilithium}       & $2$-party        & standard ML-DSA             & Yes & $n=2$ \\
+Masked-Lagrange~\cite{maskedlagrange} & $3$, with TEE & standard $3{,}309$\,B        & Yes & arbitrary \\
+\midrule
+\textbf{This work}                 & epoch DKG + session & \textbf{standard $3{,}309$\,B} & \textbf{Yes} & \textbf{validator scale} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Relation to Ethereum's hash-based + SNARK path}
+Ethereum's post-quantum roadmap aggregates hash-based signatures with succinct
+proofs (a lean XMSS variant plus a minimal zkVM)~\cite{ethpq,hashmultisig}, a
+fundamentally different route: prove many signatures inside a proof system versus
+produce one native signature. The approaches are complementary. The SNARK path
+buys aggregation generality at the cost of a prover/verifier stack inside
+consensus; the native path buys a minimal verification base (one standardized
+signature check) at the cost of hard distribution and soundness analysis. A robust
+ecosystem roadmap benefits from a bounded, reviewable evaluation of both. Even a
+negative result here---``the native option costs $X$ in assumptions''---directly
+informs the choice by identifying which obligations gate any native post-quantum
+aggregator.
+
+\subsection{Evaluation and comparator baseline}
+The reference implementation ships a deterministic simulation harness covering
+bounded, reproducible scenarios for $3$, $64$, $512$, and $10{,}000$ validators,
+recording per-trial threshold, abort/retry counts, bandwidth, and ML-DSA-65 size
+constants under committed SHA-256 checksums. As an external comparator for the
+proof-wrapper alternative, an Ethereum Research LaBRADOR~+~Falcon
+benchmark~\cite{labradorfalcon} aggregates $10{,}000$ Falcon-512 signatures into a
+$74.07$\,KB proof with $5.95$\,s generation and $2.65$\,s single-threaded
+verification. The comparison is architectural: LaBRADOR~+~Falcon proves many
+independent signatures behind a proof-wrapper verifier, whereas this construction's
+output is one standard $3{,}309$-byte ML-DSA-65 signature checked by a standard
+verifier in $O(1)$---a strictly smaller and standards-native verification base.
+
+% ===========================================================================
+\section{Limitations and Deployment Constraints}\label{sec:limitations}
+
+\subsection{Assumption checklist}\label{sec:assumption-checklist}
+We state plainly what the construction assumes and what remains open.
+\Cref{tab:assumptions} audits the nine assumptions of \Cref{sec:assumptions}
+against their current status: \emph{proved} in this paper, \emph{enforced} by the
+implementation, \emph{imported} as a standard cryptographic assumption, or an
+\emph{open} obligation charged to a named residual term of \Cref{tab:ledger}.
+
+\begin{table}[t]
+\centering
+\caption{Assumption checklist. ``Proved'' = established in this paper;
+``Enforced'' = guaranteed by the type-state implementation; ``Imported'' =
+standard assumption; ``Open'' = outstanding obligation (residual term).}
+\label{tab:assumptions}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}X l@{}}
+\toprule
+& Assumption & Status \\
+\midrule
+A1 & Base ML-DSA-65 EUF-CMA security & Imported (FIPS~204) \\
+A2 & Sharing soundness: $<t$ shares are uninformative & Proved, ideal VSS (\Cref{lem:privacy}) \\
+A3 & Verifiable share binding & Open ($\epsx{vss}$) \\
+A4 & Commitment binding and hiding & Imported (standard) \\
+A5 & Abort and noise-bound preservation & Open ($\epsx{mask},\epsx{rej},\epsx{withhold}$) \\
+A6 & Partial-signature correctness and extractability & Open ($\epsx{contrib}$) \\
+A7 & Transcript injectivity and domain separation & Proved, scaffold grammar (\Cref{lem:injective}) \\
+A8 & Canonical collection validation & Enforced (type-state) \\
+A9 & Constant-time implementation discipline & Open (no side-channel audit) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Scope limitations}\label{sec:scope-limits}
+Beyond the per-assumption status, four scope limitations bound the current claim.
+\emph{(i) Static corruption.} Security is analyzed against an adversary that fixes
+its corruption set of up to $t-1$ validators before key generation
+(\Cref{def:theufcma}); adaptive corruption would require erasure semantics and a
+separate state-exposure model. \emph{(ii) Coordinator trust in Profile~P1.}
+Profile~P1 assumes a coordinator inside a TEE/HSM boundary; this
+is a real trust addition relative to pure-cryptographic paths and is priced as
+such in the comparative evaluation (\Cref{sec:eval}). \emph{(iii) Backend
+maturity.} The reference implementation exercises a deterministic simulation
+backend and bounded, feature-gated real-ML-DSA experiment paths; a production
+threshold backend that closes $\epsx{mask}$ and $\epsx{rej}$ on real key material
+is not yet selected. \emph{(iv) Validation and review.} No FIPS/CAVP validation,
+constant-time audit, or independent cryptographic review has been completed;
+malicious-secure DKG realization ($\epsx{vss}$) remains a standing precondition
+beneath all criteria.
+
+\subsection{Deployment constraints}\label{sec:deploy}
+Independent of the open cryptographic obligations, an L1 that adopted the
+construction would inherit the following operational constraints; \Cref{fig:trust}
+summarizes the trust boundaries they induce.
+
+\begin{description}
+  \item[Coordinator infrastructure.] Profile~P1 requires each signing session to
+  be assisted by a coordinator running inside a TEE/HSM; the security argument
+  treats that boundary as trusted for mask assembly and rejection decisions, so
+  its attestation, key custody, and failure semantics become part of the
+  consensus trust base. A coordinator compromise degrades to the residual terms
+  $\epsx{mask}$, $\epsx{rej}$, and $\epsx{withhold}$ rather than to a silent
+  forgery, but liveness depends on it.
+  \item[Epoch DKG and key rotation.] One malicious-secure DKG per epoch is
+  required to establish the epoch threshold key and per-validator shares; its
+  cost and the epoch cadence bound how quickly the validator set can churn, and
+  key rotation must complete before the previous epoch key is retired.
+  \item[Authenticated channels and liveness.] Signing runs over authenticated P2P
+  channels; the aggregator is untrusted for safety but is a liveness bottleneck,
+  and the honest quorum of $t$ of $n$ validators must remain online for the
+  session's duration despite the ${\approx}80\%$ honest-abort rate
+  (\Cref{sec:rejection}) that forces retries.
+  \item[Round and bandwidth cost.] Each block signature costs a
+  commit/challenge/partial round trip plus expected retries; per-session
+  bandwidth scales with the quorum size even though the \emph{output} and
+  \emph{verification} are $O(1)$. Verification cost is the one quantity that is
+  unambiguously constant and standard.
+  \item[Evidence and slashing integration.] Malformed frames, equivocation, and
+  retry telemetry are emitted as evidence-shaped artifacts, but binding them to a
+  specific chain's fraud-proof or slashing logic is deployment-specific and is
+  not claimed here.
+\end{description}
+These limitations and constraints are what the roadmap of \Cref{sec:conclusion}
+is scoped to close or price.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=13mm and 17mm,
+  party/.style={rectangle, rounded corners=2pt, draw, align=center, minimum height=13mm, inner sep=3pt, text width=29mm},
+  trusted/.style={party, fill=compatfill, draw=compatc},
+  untrusted/.style={party, fill=openfill, draw=openc},
+  std/.style={party, fill=black!4, draw=black!55, minimum height=10mm},
+  tl/.style={-{Latex[length=2mm]}, thick},
+  note/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt},
+  status/.style={font=\scriptsize\itshape}
+]
+\node[trusted] (val) {Validators $1..n$\\hold shares $sk_i$\\{\itshape\color{compatc} trusted: $<t$ corruptions}};
+\node[trusted, right=of val] (coord) {Coordinator (TEE/HSM)\\{\itshape\color{compatc} trusted: liveness \&\\ accepted distribution}};
+\node[untrusted, right=of coord] (agg) {Aggregator\\{\itshape\color{openc} untrusted for safety\\ ($\epsx{classify}$)}};
+
+\node[std, below=20mm of coord] (chain) {Chain state / light clients};
+\node[std, right=of chain] (ver) {Unmodified FIPS~204 verifier};
+
+\draw[tl] (val) -- node[note, above]{shares,\\partials} (coord);
+\draw[tl] (coord) -- node[note, above]{candidate} (agg);
+\draw[tl] (agg.south) |- node[note, pos=0.25, right]{one $3{,}309$-B $\sigma$} (chain.east);
+\draw[tl] (chain) -- node[note, above]{$\sigma$} (ver);
+
+\begin{scope}[on background layer]
+  \node[fit=(val)(coord), draw=compatc, dashed, inner sep=9pt,
+    label={[compatc,font=\tiny]above:TRUST BASE (safety $+$ liveness)}] {};
+  \node[fit=(chain)(ver), draw=black!55, dashed, inner sep=7pt,
+    label={[black!55,font=\tiny]below:STANDARD, TRUSTLESS VERIFICATION}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Trust flow. The validator quorum and the Profile~P1 coordinator form the
+trust base (green): safety needs fewer than $t$ corruptions, and the coordinator
+is trusted for liveness and for preserving the accepted distribution. The
+aggregator (orange) is untrusted for safety---any unauthorized output must reduce
+to a base forgery ($\epsx{classify}$). Downstream verification is standard and
+trustless.}
+\label{fig:trust}
+\end{figure}
+
+% ===========================================================================
+\section{Roadmap and Conclusion}\label{sec:conclusion}
+
+The remaining work is closing the open residual terms rather than redesign.
+Near-term sequencing follows the proof-gap priority map: lock the production transcript
+grammar so the random-oracle, contribution, evidence, and classifier arguments
+share one canonical byte-level input language (upgrading \Cref{lem:injective} to
+its production form); render the ideal-setup route into lemma-by-lemma proof text
+(transcript injectivity, challenge binding, collection soundness first); establish
+R\'enyi-divergence bounds for $\epsx{mask}$ and real aggregate-rejection
+recomputation for $\epsx{rej}$; and complete the per-case reduction that closes
+$\epsx{classify}$. Each milestone ends with an externally checkable deliverable,
+and the reproducible assessment tooling reports progress on every residual term.
+
+Post-quantum migration will force every proof-of-stake network to answer the same
+question: when BLS aggregation goes away, what compresses a validator quorum? This
+work pursues the most conservative possible answer at the verifier---one standard
+ML-DSA-65 signature, checked by unmodified FIPS~204 code---and the most demanding
+possible answer at the prover, where masking, rejection, abort, and soundness
+distributions must all be preserved across a distributed execution. The
+construction couples an epoch DKG with a \cbc{} signing
+session and a coordinator-assisted nonce profile; its security is expressed as an
+explicit reduction to base ML-DSA-65 unforgeability plus a ledger of named,
+individually analyzed residuals; and its foundational results---transcript
+injectivity, subthreshold privacy, and conditional aggregation correctness---are
+proved unconditionally. A native aggregator removes the largest scaling penalty in
+post-quantum consensus, and its verifier-preserving design means light clients,
+bridges, and hardware wallets inherit that benefit with off-the-shelf code. We
+invite cryptographers, protocol engineers, and reviewers to engage with the proof
+ledger, challenge the boundaries, and help close the remaining residual terms.
+
+\paragraph{Availability.}
+The reference implementation, proof-route documentation, and reproducible evidence
+tooling are MIT-licensed at \url{https://github.com/exocognosis/lattice-aggregation}.
+
+\bibliographystyle{splncs04}
+\bibliography{refs}
+
+\end{document}

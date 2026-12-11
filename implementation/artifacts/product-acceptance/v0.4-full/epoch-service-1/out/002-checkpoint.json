@@ -1,0 +1,5 @@
+{
+ "request": "002-checkpoint",
+ "accepted": false,
+ "error": "height 350 is not above 400"
+}

@@ -1,0 +1,4 @@
+$ cargo build --all-features --bins
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
+
+[exit 0, 0.2s]

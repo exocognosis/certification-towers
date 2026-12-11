@@ -1,0 +1,8 @@
+$ /usr/local/bin/python3 /home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py --mpspdz /home/user/Developer/mpspdz-product --parties 3 --protocol atlas-party.x --port 37119 --report /home/user/Developer/acceptance-final-n3/audit.json --mode audit --seed 1111111111111111111111111111111111111111111111111111111111111111 --rnd 0303030303030303030303030303030303030303030303030303030303030303 --checkpoint /home/user/Developer/acceptance-final-n3/audit.checkpoint.json --certificate-out /home/user/Developer/acceptance-final-n3/audit.cert
+compiled mldsa65_sign_attempt-key-3-random-0 in 2.5s
+compiled mldsa65_sign_attempt-b-3-random-0 in 4.5s
+compiled mldsa65_sign_attempt-a-3-audit-0 in 34.3s
+attempt 0: accept=1 c~=74fbb8dd342354eb...
+{"parties": 3, "protocol": "atlas-party.x", "mode": "audit", "message": null, "signature_bytes": 3309, "python_verify": true, "rustcrypto_verify": true, "signature_matches_reference": true, "certificate_verify": true}
+
+[exit 0, 43.1s]

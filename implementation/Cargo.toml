@@ -1,0 +1,46 @@
+[package]
+name = "lattice-aggregation"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Research implementation of threshold ML-DSA-65 (FIPS 204) signing toward one standard signature per validator quorum, with fail-closed evidence gates"
+repository = "https://github.com/exocognosis/lattice-aggregation"
+homepage = "https://github.com/exocognosis/lattice-aggregation"
+readme = "README.md"
+keywords = ["post-quantum", "threshold", "mldsa", "lattice", "signatures"]
+categories = ["cryptography"]
+
+[lib]
+name = "lattice_aggregation"
+path = "src/lib.rs"
+
+[features]
+default = []
+protocol-sim = []
+raw-mldsa-internals = []
+raw-real-mldsa = ["raw-mldsa-internals", "dep:ml-dsa"]
+coordinator-assisted = []
+production-mldsa65-coordinator = ["coordinator-assisted", "raw-real-mldsa"]
+# Post-quantum checkpoint certificates: verifier, light client and CLI (no hazmat internals).
+pq-checkpoint = ["dep:ml-dsa"]
+# Dytallix tower wire formats (re-implemented, pinned by the public vectors).
+dytallix = ["pq-checkpoint"]
+
+[dependencies]
+async-trait = "0.1"
+ml-dsa = { version = "0.1.1", optional = true, default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sha3 = "0.10"
+thiserror = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+zeroize = { version = "1", features = ["derive"] }
+
+[[bin]]
+name = "latagg-checkpoint"
+path = "src/bin/latagg_checkpoint.rs"
+required-features = ["pq-checkpoint"]
+
+[dev-dependencies]
+trybuild = "1"

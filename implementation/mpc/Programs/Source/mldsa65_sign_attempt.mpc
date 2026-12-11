@@ -1,0 +1,1281 @@
+"""ML-DSA-65 signing attempt inside an honest-majority committee MPC (prototype).
+
+Compile with MP-SPDZ over the ML-DSA field, without mixed circuits:
+
+    compile.py -P 8380417 mldsa65_sign_attempt <phase> <parties> <mode> <debug> [xor]
+
+    phase   coin | keygen | key | handover | a | b
+    parties number of committee members n
+    mode    random | audit   (phase a only; audit reads y from party 0)
+    debug   0 | 1            (1 adds test-only reveals; never use it for signing)
+    xor                      (optional: Keccak's theta as XOR layers, 7 rounds per
+                              Keccak round, instead of one parity polynomial, 6)
+    binary                   (optional, semi-honest prototype: phase a's SHAKE256 on
+                              binary shares, w1 moved there with daBits, one AND layer
+                              per Keccak round; compile with -X, run with atlas-party.x;
+                              see docs/cryptography/binary-keccak.md)
+
+The public matrix A-hat is read at compile time from
+Programs/Public-Input/mldsa65_committee_public.json.
+
+Phases share secret state through MP-SPDZ persistence
+(Persistence/Transactions-P<i>.data), at fixed positions:
+
+    [0, 1280)      NTT(s1)       written by `keygen`, `key` or `handover`
+    [1280, 2816)   NTT(s2)       written by `keygen`, `key` or `handover`
+    [2816, 4352)   t = A s1 + s2 written by `keygen`, `key` or `handover` (public, but
+                                 kept as shares so phase b can check the t0 it is given)
+    [4352, 5632)   y             written by `a`, overwritten every attempt
+    [5632, 7168)   w = A y       written by `a`, overwritten every attempt
+    [7168]         fresh         1 written by `a` with y and w; phase b refuses to run
+                                 unless it is 1 and sets it to 0 before using y, so a
+                                 mask is used by at most one phase b (a second phase b
+                                 with another challenge would open (c - c') s1)
+    [7169, 7553)   c~ bits       written by `a` before c~ is opened (384 per attempt for
+                                 S > 1); phase b checks the challenge it is given against them
+    (positions for S > 1 scale y and w by S; fresh and c~ follow w)
+
+Key setup takes one of three paths. `coin` then `keygen` generate the key
+inside the MPC with no dealer: `coin` opens 256 random bits as the public seed
+rho, and `keygen` samples s1 and s2 as FIPS 204 does (a uniform nibble per
+coefficient, rejected if it is 9 or more, then eta minus the nibble), opens
+only t = A s1 + s2, and stores NTT(s1), NTT(s2). The nibble validity bits
+depend only on fresh randomness. `key` sums additive shares of (s1, s2)
+from a trusted dealer. `handover` receives a resharing of (s1', s2') from a set
+of dealers and checks it against the public t = t1 * 2^d + t0 before adopting
+it: it opens the residual A s1' + s2' - t, which is a function of the dealers'
+deviations alone, and, only if the residual is zero, RANGE_CHECKS random linear
+combinations of the range polynomials of s1' and s2', which are zero for an
+in-range key and uniform otherwise. t0 is public, as in the orchestrator.
+
+Leakage (with debug = 0): phase a opens only c~ (48 bytes). Between the phases
+the orchestrator computes c = SampleInBall(c~) and c*t0, which are public.
+Phase b opens only the accept bit, and z and h if the attempt is accepted. The
+mask y, the commitment w, w1, the low bits and every value of a rejected
+attempt stay secret-shared.
+
+Everything is computed in the arithmetic domain over Z_q. Bits are elements of
+Z_q in {0, 1}: XOR is a + b - 2ab, AND is ab. Bit decomposition is the exact
+Nishide-Ohta method (MP-SPDZ BitDecFull), so no edaBits or daBits are used and
+the per-party cost does not grow with the committee.
+
+Security model: semi-honest honest majority (for example ATLAS). With
+malicious-atlas-party (mpc/mp-spdz-malicious-atlas), which checks every product
+over an extension field before each opening, phases a and b are secure with
+abort against a malicious minority.
+"""
+
+import json
+
+from Compiler import comparison, floatingpoint, util
+from Compiler.library import for_range, if_, print_ln, runtime_error_if, while_do
+from Compiler.types import cint, longint, regint, sint
+
+program.use_edabit(False)
+
+Q = 8380417
+N = 256
+K = 6
+L = 5
+GAMMA1 = 1 << 19
+GAMMA2 = (Q - 1) // 32
+ETA = 4
+BETA = 196
+OMEGA = 55
+INV_N = 8347681  # 256^-1 mod q
+TAU = 49
+D = 13
+
+POS_S1_HAT = 0
+POS_S2_HAT = L * N
+POS_T = (L + K) * N
+POS_Y = POS_T + K * N
+
+if len(program.args) < 5:
+    raise ValueError("usage: mldsa65_sign_attempt <coin|keygen|key|handover|a|b> <parties> <random|audit> <0|1>")
+PHASE = program.args[1]
+PARTIES = int(program.args[2])
+MODE = program.args[3]
+DEBUG = program.args[4] == "1"
+THETA = program.args[5] if len(program.args) > 5 else "parity"
+assert THETA in ("parity", "xor", "binary")
+# Parallel attempts: phases a and b handle S attempts at once (S = 1 is the sequential
+# program, unchanged). Only the first accepted attempt of a batch is ever opened.
+S = int(program.args[6]) if len(program.args) > 6 else 1
+assert S >= 1 and (S == 1 or not DEBUG), "debug reveals are defined for S = 1 only"
+POS_W = POS_Y + S * L * N
+POS_FRESH = POS_W + S * K * N
+POS_CT = POS_FRESH + 1
+assert PHASE in ("coin", "keygen", "key", "handover", "a", "b") and MODE in ("random", "audit") and PARTIES >= 3
+
+
+def brv8(x):
+    return int(f"{x:08b}"[::-1], 2)
+
+
+ZETAS = [pow(1753, brv8(i), Q) for i in range(N)]
+
+
+# --- vectors ------------------------------------------------------------------
+
+def const_vec(values):
+    arr = cint.Array(len(values))
+    arr.assign([v % Q for v in values])
+    return arr.get_vector()
+
+
+def concat(parts):
+    return sint.concat(parts)
+
+
+def vec_sum(v):
+    """Sum of a sint vector, as a size-1 sint."""
+    size = len(v)
+    while size > 1:
+        half = size // 2
+        head = v.get_vector(0, half) + v.get_vector(half, half)
+        if size % 2:
+            head = concat([head, v.get_vector(2 * half, 1)])
+        v, size = head, len(head)
+    return v
+
+
+# --- NTT (FIPS 204 Algorithms 41 and 42), local on shares -----------------------
+
+def ntt(vec, npoly):
+    w, m, length = vec, 0, 128
+    while length >= 1:
+        blocks = N // (2 * length)
+        twiddles = []
+        for p in range(npoly):
+            for block in range(blocks):
+                twiddles.extend([ZETAS[m + block + 1]] * length)
+        m += blocks
+        if length == 1:
+            lo = w.get_vector(0, N // 2 * npoly, skip=2)
+            hi = w.get_vector(1, N // 2 * npoly, skip=2)
+        else:
+            lo_parts, hi_parts = [], []
+            for p in range(npoly):
+                for block in range(blocks):
+                    base = N * p + 2 * length * block
+                    lo_parts.append(w.get_vector(base, length))
+                    hi_parts.append(w.get_vector(base + length, length))
+            lo, hi = concat(lo_parts), concat(hi_parts)
+        t = hi * const_vec(twiddles)
+        new_lo, new_hi = lo + t, lo - t
+        w = interleave(new_lo, new_hi, length, npoly)
+        length //= 2
+    return w
+
+
+def intt(vec, npoly):
+    w, m, length = vec, N, 1
+    while length < N:
+        blocks = N // (2 * length)
+        twiddles = []
+        for p in range(npoly):
+            for block in range(blocks):
+                twiddles.extend([-ZETAS[m - block - 1]] * length)
+        m -= blocks
+        if length == 1:
+            lo = w.get_vector(0, N // 2 * npoly, skip=2)
+            hi = w.get_vector(1, N // 2 * npoly, skip=2)
+        else:
+            lo_parts, hi_parts = [], []
+            for p in range(npoly):
+                for block in range(blocks):
+                    base = N * p + 2 * length * block
+                    lo_parts.append(w.get_vector(base, length))
+                    hi_parts.append(w.get_vector(base + length, length))
+            lo, hi = concat(lo_parts), concat(hi_parts)
+        new_lo = lo + hi
+        new_hi = (lo - hi) * const_vec(twiddles)
+        w = interleave(new_lo, new_hi, length, npoly)
+        length *= 2
+    return w * const_vec([INV_N] * (N * npoly))
+
+
+def interleave(lo, hi, length, npoly):
+    """Inverse of the split into butterfly halves."""
+    if length == 1:
+        return sint.zip(lo, hi)
+    parts, off = [], 0
+    for _ in range(npoly * N // (2 * length)):
+        parts.append(lo.get_vector(off, length))
+        parts.append(hi.get_vector(off, length))
+        off += length
+    return concat(parts)
+
+
+def tile(values, times):
+    return const_vec(list(values) * times)
+
+
+# --- bit arithmetic ---------------------------------------------------------------
+#
+# Bit lists are LSB first; a bit is a Z_q element in {0, 1} or a public int 0 or 1.
+# The adders are carry-lookahead adders: the carries come from a Sklansky
+# parallel-prefix network over the (generate, propagate) pairs of the positions, so
+# an n-bit addition takes ceil(log2 n) multiplication rounds where a ripple-carry
+# adder takes n. The sum bits then follow locally from a + b + c_i = s_i + 2 c_{i+1}.
+
+def xor(a, b):
+    return a + b - 2 * a * b
+
+
+def mul(a, b):
+    """a * b, free when either factor is a public int."""
+    if isinstance(b, int):
+        a, b = b, a
+    if isinstance(a, int):
+        return 0 if a == 0 else b if a == 1 else a * b
+    return a * b
+
+
+def pad(bits, width):
+    return [bits[i] if i < len(bits) else 0 for i in range(width)]
+
+
+def prefix_gp(gp, full=False):
+    """(G, P, nokill) of positions 0..i for each i, from (g, p, nokill) per position.
+
+    A group generates a carry (G), or passes the incoming one on (P); nokill means
+    G + P = 1. Level t of the network joins each position in the upper half of a
+    block of 2^(t+1) positions to the last position of the lower half: (g1, p1)
+    above (g0, p0) gives (g1 + p1 g0, p1 p0), and p1 p0 = p1 - p1 g0 when the lower
+    group cannot kill. The P of a group starting at position 0 is computed only if
+    full is set; with carry-in 0 it is not needed.
+    """
+    pre = list(gp)
+    step = 1
+    while step < len(pre):
+        for i in range(len(pre)):
+            if i // step % 2:
+                (g1, p1, k1), (g0, p0, k0) = pre[i], pre[i // step * step - 1]
+                t = mul(p1, g0)
+                if k0:
+                    p = p1 - t
+                elif full or i >= 2 * step:
+                    p = mul(p1, p0)
+                else:
+                    p = None
+                pre[i] = (g1 + t, p, k1 and k0)
+        step *= 2
+    return pre
+
+
+def sum_bits(a, b, pre, carry_in=0):
+    """Sum bits of a + b + carry_in from the prefix pairs of the positions."""
+    c = [carry_in] + [g + mul(p, carry_in) for g, p, _ in pre]
+    return [x + y + c[i] - 2 * c[i + 1] for i, (x, y) in enumerate(zip(a, b))]
+
+
+def half_adders(a, b):
+    """(g, p, nokill) of each position of a + b for secret bit lists a and b."""
+    out = []
+    for x, y in zip(a, b):
+        t = mul(x, y)
+        out.append((t, x + y - 2 * t, False))
+    return out
+
+
+def add_public(bits, k, width):
+    """Bits (LSB first) of value + k for a public constant k; the pairs are local."""
+    a = pad(bits, width)
+    kb = [(k >> i) & 1 for i in range(width)]
+    gp = [(x, 1 - x, True) if ki else (0, x, False) for x, ki in zip(a, kb)]
+    return sum_bits(a, kb, prefix_gp(gp))
+
+
+def add_bit(bits, e):
+    """Bits of value + e mod 2^len(bits) for a secret bit e.
+
+    The carry into position i + 1 is e times the prefix product bits[0] ... bits[i];
+    the products do not depend on e, so only one round follows e.
+    """
+    pre = prefix_gp([(0, x, False) for x in bits], full=True)
+    return sum_bits(bits, [0] * len(bits), pre, carry_in=e)
+
+
+def less_than(bits, k):
+    """[value < k] for public k, value given by its bits."""
+    return floatingpoint.BITLT(bits, util.bit_decompose(k, len(bits)), len(bits))
+
+
+SPARE_CANDIDATES = 64
+
+
+def first_valid(valid, total, size):
+    """Indices of the first size candidates whose (opened) validity bit is set."""
+    chosen = regint.Array(size)
+    count = regint.Array(1)
+    count[0] = 0
+
+    @for_range(total)
+    def _(i):
+        @if_((valid[i] != 0) * (count[0] < size))
+        def _():
+            chosen[count[0]] = i
+            count[0] = count[0] + 1
+
+    return chosen, count
+
+
+def random_masks(size):
+    """Bits (LSB first) of size uniform random elements r < q, as 23 sint arrays.
+
+    This is the rejection sampling of MP-SPDZ's BitDecFull (Nishide-Ohta),
+    vectorized. BitDecFull tests one element per round; here all candidates, plus
+    SPARE_CANDIDATES spares, are tested at once, and the first valid ones are
+    selected by clear indexing. The validity bits depend only on the fresh r, so
+    opening them reveals nothing. Each candidate fails with probability
+    (2^23 - q) / 2^23 < 0.001. Masks for several decompositions can be drawn at
+    once, before their values exist.
+    """
+    total = size + SPARE_CANDIDATES
+    candidates = [sint.get_random_bit(size=total) for _ in range(23)]
+    valid = cint.Array(total)
+    valid.assign(floatingpoint.BITLT(candidates, util.bit_decompose(Q, 23), 23).reveal())
+    chosen, count = first_valid(valid, total, size)
+    runtime_error_if(count[0] != size, "bad luck in bit decomposition")
+    sources = []
+    for bit in candidates:
+        arr = sint.Array(total)
+        arr.assign(bit)
+        sources.append(arr)
+    picked = [sint.Array(size) for _ in range(23)]
+
+    @for_range(size)
+    def _(j):
+        for bit in range(23):
+            picked[bit][j] = sources[bit][chosen[j]]
+
+    return picked
+
+
+# Compile-time record of which mask positions each decomposition uses. The security
+# argument (paper Lemma lem:otheropen) needs every mask in at most one masked opening.
+_MASK_USES = {}
+
+
+def _claim_masks(masks, base, size):
+    used = _MASK_USES.setdefault(id(masks), [])
+    for b0, s0 in used:
+        assert base + size <= b0 or b0 + s0 <= base, \
+            f"mask positions {base}..{base + size - 1} reused (already {b0}..{b0 + s0 - 1})"
+    assert base + size <= len(masks[0]), "decomposition runs past its masks"
+    used.append((base, size))
+
+
+def bit_decompose(value, masks=None, base=0):
+    """Exact bits (LSB first) of a vector of Z_q elements (MP-SPDZ BitDecFull).
+
+    Uses the masks from random_masks starting at position base, or fresh ones.
+    Each mask position is used at most once (checked at compile time).
+    """
+    size = len(value)
+    if masks is None:
+        masks = random_masks(size)
+    _claim_masks(masks, base, size)
+    bbits = [arr.get_vector(base, size) for arr in masks]
+    # From here on, exactly the tail of MP-SPDZ's BitDecFull.
+    b = sint.bit_compose(bbits)
+    c = (value - b).reveal(False)
+    cmodp = c
+    t = bbits[0].bit_decompose_clear(Q - c, 23)
+    c = longint(c, 23)
+    czero = c == 0
+    lt = bbits[0].long_one() - comparison.BitLTL_raw(bbits, t)
+    fbar = [bbits[0].clear_type.conv(cint(x)) for x in ((1 << 23) + c - Q).bit_decompose(23)]
+    fbard = bbits[0].bit_decompose_clear(cmodp, 23)
+    g = [lt.if_else(fbar[i], fbard[i]) for i in range(23)]
+    h = bbits[0].bit_adder(bbits, g)
+    abits = [bbits[0].clear_type(cint(czero)).if_else(bbits[i], h[i]) for i in range(23)]
+    return [sint.conv(bit) for bit in abits]
+
+
+def decompose(r, low=True):
+    """FIPS 204 Decompose on shares, by the formula of check_decompose_formula.py.
+
+    Returns the 4 bits of r1 = HighBits(r), the wrap bit, and the 19 bits of
+    u = (r + gamma2 - 1) mod 2 gamma2, from which LowBits(r) = u - gamma2 + 1 - wrap.
+    With low unset, u is not computed and None is returned in its place.
+    """
+    return decompose_bits(bit_decompose(r), low)
+
+
+def decompose_bits(bits, low=True):
+    """decompose, from the bits of r."""
+    x = add_public(bits, GAMMA2 - 1, 24)
+    a, b = pad(x[19:24], 10), x[9:19]
+    pre = prefix_gp(half_adders(a, b), full=True)
+    s = sum_bits(a, b, pre)  # s mod 1024; s = a + b < 2048
+    # e = [s >= 1023] is the carry out of a + b + 1, so the same network gives it.
+    e = pre[-1][0] + pre[-1][1]
+    m = add_bit(x[19:24], e)
+    if not low:
+        return m[0:4], m[4], None
+    return m[0:4], m[4], x[0:9] + add_bit(s, e)
+
+
+def low_bits_ok(u, wrap):
+    """[|LowBits(r)| < gamma2 - beta] from u and wrap."""
+    ge_b = 1 - less_than(u, BETA)
+    ge_b1 = 1 - less_than(u, BETA + 1)
+    le = less_than(u, 2 * GAMMA2 - BETA - 1)
+    return (ge_b - wrap * (ge_b - ge_b1)) * le
+
+
+# --- Keccak-f[1600] and SHAKE256 on arithmetic bits ---------------------------------
+
+ROUND_CONSTANTS = (
+    0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+    0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+    0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+    0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+    0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
+)
+ROTATION_OFFSETS = (
+    (0, 36, 3, 41, 18),
+    (1, 44, 10, 45, 2),
+    (62, 6, 43, 15, 61),
+    (28, 55, 25, 21, 56),
+    (27, 20, 39, 8, 14),
+)
+RATE_BITS = 1088
+# KS independent Keccak states share one vector, interleaved: element z * KS + s holds
+# bit z of state s. Every Keccak operation is bitwise or a rotation, so it acts on all KS
+# states at once, in the rounds of one. KS = 1 is the single-state layout.
+KS = 1
+
+
+def interleave_states(vecs):
+    """Element i * len(vecs) + s of the result is element i of vecs[s]; len(vecs) a power of 2."""
+    if len(vecs) == 1:
+        return vecs[0]
+    assert len(vecs) & (len(vecs) - 1) == 0
+    return sint.zip(interleave_states(vecs[0::2]), interleave_states(vecs[1::2]))
+
+
+def lane(state, x, y):
+    return state.get_vector(64 * KS * (x + 5 * y), 64 * KS)
+
+
+def rotate(v, r):
+    """Lane rotated left by r: bit z of the result is bit z - r of v."""
+    r %= 64
+    if r == 0:
+        return v
+    return concat([v.get_vector((64 - r) * KS, r * KS), v.get_vector(0, (64 - r) * KS)])
+
+
+def parity_coefficients(top):
+    """Coefficients over Z_q of the polynomial of degree top that maps k to k mod 2 on 0 .. top."""
+    coeffs = [0] * (top + 1)
+    for i in range(top + 1):
+        basis, denom = [1], 1
+        for j in range(top + 1):
+            if j != i:
+                basis = [((basis[k - 1] if k else 0) - j * (basis[k] if k < len(basis) else 0)) % Q
+                         for k in range(len(basis) + 1)]
+                denom = denom * (i - j) % Q
+        scale = (i % 2) * pow(denom, Q - 2, Q)
+        coeffs = [(c + scale * b) % Q for c, b in zip(coeffs, basis)]
+    return coeffs
+
+
+PARITY11 = parity_coefficients(11)
+
+
+def parity11(t):
+    """k mod 2 for elements k in 0 .. 11: depth 4, six products (Paterson-Stockmeyer).
+
+    P = q0 + q1 t^4 + q2 t^8, where q_j holds the coefficients 4j .. 4j + 3 of P.
+    """
+    a = PARITY11
+    t2 = t * t
+    t3 = t2 * t
+    t4 = t2 * t2
+    t8 = t4 * t4
+    q = [a[4 * j] + a[4 * j + 1] * t + a[4 * j + 2] * t2 + a[4 * j + 3] * t3 for j in range(3)]
+    return q[0] + q[1] * t4 + q[2] * t8
+
+
+assert all(sum(c * k ** e for e, c in enumerate(PARITY11)) % Q == k % 2 for k in range(12))
+
+
+def theta_parity(state):
+    # Each bit becomes the parity of 11 bits. Their sum, in 0 .. 11, is local, and
+    # parity11 takes 4 multiplication rounds (6 products per bit).
+    rows = [state.get_vector(320 * KS * y, 320 * KS) for y in range(5)]
+    s = rows[0] + rows[1] + rows[2] + rows[3] + rows[4]  # column sums, 0 .. 5
+    lanes_s = [s.get_vector(64 * KS * x, 64 * KS) for x in range(5)]
+    left = concat([lanes_s[(x - 1) % 5] for x in range(5)])
+    right = concat([rotate(lanes_s[(x + 1) % 5], 1) for x in range(5)])
+    return parity11(state + concat([left + right] * 5))
+
+
+def theta_xor(state):
+    # Three levels of XOR for the column parities, then two more: 5 rounds, with
+    # 2 products per bit.
+    rows = [state.get_vector(320 * KS * y, 320 * KS) for y in range(5)]
+    c = xor(xor(rows[0], rows[1]), xor(rows[2], rows[3]))
+    c = xor(c, rows[4])
+    lanes_c = [c.get_vector(64 * KS * x, 64 * KS) for x in range(5)]
+    left = concat([lanes_c[(x - 1) % 5] for x in range(5)])
+    right = concat([rotate(lanes_c[(x + 1) % 5], 1) for x in range(5)])
+    d = xor(left, right)
+    return xor(state, concat([d] * 5))
+
+
+def keccak_round(state, rc):
+    state = theta_parity(state) if THETA == "parity" else theta_xor(state)
+    dest = {}
+    for x in range(5):
+        for y in range(5):
+            dest[(y, (2 * x + 3 * y) % 5)] = rotate(lane(state, x, y), ROTATION_OFFSETS[x][y])
+    b = [dest[(x, y)] for y in range(5) for x in range(5)]
+    b_all = concat(b)
+    b1 = concat([b[((x + 1) % 5) + 5 * y] for y in range(5) for x in range(5)])
+    b2 = concat([b[((x + 2) % 5) + 5 * y] for y in range(5) for x in range(5)])
+    state = xor(b_all, (1 - b1) * b2)
+    rc_bits = [(rc >> z) & 1 for z in range(64) for _ in range(KS)]
+    first = state.get_vector(0, 64 * KS)
+    k = const_vec(rc_bits)
+    first = first + k - 2 * first * k
+    return concat([first, state.get_vector(64 * KS, (1600 - 64) * KS)])
+
+
+def keccak_f(state):
+    for rc in ROUND_CONSTANTS:
+        state = keccak_round(state, rc)
+    return state
+
+
+def shake256_bits(pieces, total_bits, out_bits):
+    """SHAKE256 of a message given as pieces (sint bit vectors or public bit lists)."""
+    assert total_bits % 8 == 0
+    msg_bytes = total_bits // 8
+    padded_bytes = -(-(msg_bytes + 1) // 136) * 136
+    pad = [0] * ((padded_bytes - msg_bytes) * 8)
+    pad[0:8] = [(0x1F >> i) & 1 for i in range(8)]
+    pad[-1] ^= 1
+    pieces = list(pieces) + [pad]
+    flat = []  # list of (kind, value): ("s", sint vector) or ("p", list of bits), in elements
+    for piece in pieces:
+        flat.append(("p", [b for b in piece for _ in range(KS)]) if isinstance(piece, list)
+                    else ("s", piece))
+
+    def take(n):
+        taken, got = [], 0
+        while got < n:
+            kind, value = flat[0]
+            size = len(value)
+            need = n - got
+            if size <= need:
+                taken.append((kind, value))
+                flat.pop(0)
+                got += size
+            else:
+                if kind == "p":
+                    taken.append(("p", value[:need]))
+                    flat[0] = ("p", value[need:])
+                else:
+                    taken.append(("s", value.get_vector(0, need)))
+                    flat[0] = ("s", value.get_vector(need, size - need))
+                got += need
+        return taken
+
+    state = None
+    for block in range(padded_bytes // 136):
+        parts = take(RATE_BITS * KS)
+        if state is None:
+            vecs = [v if kind == "s" else const_vec(v) + sint(0, size=len(v))
+                    for kind, v in parts]
+            state = concat(vecs + [sint(0, size=(1600 - RATE_BITS) * KS)])
+        else:
+            out, off = [], 0
+            for kind, v in parts:
+                cur = state.get_vector(off, len(v))
+                if kind == "s":
+                    out.append(xor(cur, v))
+                else:
+                    kv = const_vec(v)
+                    out.append(cur + kv - 2 * cur * kv)
+                off += len(v)
+            state = concat(out + [state.get_vector(RATE_BITS * KS, (1600 - RATE_BITS) * KS)])
+        state = keccak_f(state)
+    assert out_bits <= RATE_BITS
+    return state.get_vector(0, out_bits * KS)
+
+
+# --- the challenge in the clear, for phase b's binding check -----------------------
+# Each party computes these from public values alone (no communication): an exact
+# Keccak-f[1600], SHAKE256 of the 48-byte c~, and FIPS 204 SampleInBall (Algorithm 29),
+# as in mldsa65_ref.sample_in_ball. MP-SPDZ computes regint XOR/AND/OR through the prime
+# field, which is exact only below q (about 2^23), so a 64-bit lane is held as four 16-bit
+# limbs (limb 0 lowest) and every bitwise operand stays below 2^16; shifts are native.
+
+LIMB = 16
+LIMB_MASK = (1 << LIMB) - 1
+
+
+def _limbs_of(v):
+    return [(v >> (LIMB * i)) & LIMB_MASK for i in range(4)]
+
+
+def _xor(a, b):
+    return [x ^ y for x, y in zip(a, b)]
+
+
+def _rot_lane(v, r):
+    """Lane v (4 limbs) rotated left by r bits; operands of & stay below 2^16."""
+    r %= 64
+    if r == 0:
+        return list(v)
+    qq, sh = divmod(r, LIMB)
+    moved = [v[(i - qq) % 4] for i in range(4)]
+    if sh == 0:
+        return moved
+    keep = regint((1 << (LIMB - sh)) - 1)
+    return [((moved[i] & keep) << sh) | (moved[(i - 1) % 4] >> (LIMB - sh)) for i in range(4)]
+
+
+def clear_keccak_f(lanes):
+    a = [list(l) for l in lanes]  # index x + 5 y, each 4 limbs
+    ones = regint(LIMB_MASK)
+    for rc in ROUND_CONSTANTS:
+        c = [_xor(_xor(_xor(_xor(a[x], a[x + 5]), a[x + 10]), a[x + 15]), a[x + 20]) for x in range(5)]
+        d = [_xor(c[(x - 1) % 5], _rot_lane(c[(x + 1) % 5], 1)) for x in range(5)]
+        a = [_xor(a[i], d[i % 5]) for i in range(25)]
+        b = [None] * 25
+        for x in range(5):
+            for y in range(5):
+                b[y + 5 * ((2 * x + 3 * y) % 5)] = _rot_lane(a[x + 5 * y], ROTATION_OFFSETS[x][y])
+        a = [[b[i][k] ^ ((b[(i % 5 + 1) % 5 + 5 * (i // 5)][k] ^ ones) & b[(i % 5 + 2) % 5 + 5 * (i // 5)][k])
+              for k in range(4)] for i in range(25)]
+        a[0] = [a[0][k] ^ regint(limb) for k, limb in enumerate(_limbs_of(rc))]
+    return a
+
+
+STREAM_BYTES = 4 * 136  # SampleInBall needs 8 + 49 accepted bytes; the rest is slack
+
+
+def clear_sample_in_ball(ct_bits):
+    """c = SampleInBall(c~) as a cint vector, from the 384 public bits of c~ (LSB first)."""
+    lanes = [[regint(0) for _ in range(4)] for _ in range(25)]
+    for k in range(6):
+        for limb in range(4):
+            v = regint(0)
+            for z in range(LIMB):
+                v = v + (regint(ct_bits[64 * k + LIMB * limb + z]) << z)
+            lanes[k][limb] = v
+    lanes[6][0] = lanes[6][0] ^ regint(0x1F)
+    lanes[16][3] = lanes[16][3] ^ regint(0x8000)
+    stream = regint.Array(STREAM_BYTES)
+    for block in range(STREAM_BYTES // 136):
+        lanes = clear_keccak_f(lanes)
+        for k in range(136):
+            limb = lanes[k // 8][(k % 8) // 2]
+            stream[136 * block + k] = (limb >> (8 * (k % 2))) & regint(0xFF)
+    c = regint.Array(N)
+    c.assign_all(0)
+    pos = regint.Array(1)
+    pos[0] = 8
+    for i in range(N - TAU, N):
+        @while_do(lambda: stream[pos[0]] > i)
+        def _():
+            pos[0] = pos[0] + 1
+            runtime_error_if(pos[0] >= STREAM_BYTES - 1, "SampleInBall ran out of stream")
+        j = stream[pos[0]]
+        pos[0] = pos[0] + 1
+        k = i + TAU - N  # sign bit k of the first 8 bytes
+        sign = (stream[k // 8] >> (k % 8)) & regint(1)
+        c[i] = c[j]
+        c[j] = 1 + (Q - 2) * sign  # 1 or q - 1 (= -1), kept positive
+    out = cint.Array(N)
+
+    @for_range(N)
+    def _(idx):
+        out[idx] = cint(c[idx])
+
+    return out.get_vector()
+
+
+def count_nonzero(vec, n):
+    arr = cint.Array(n)
+    arr.assign(vec)
+    count = regint.Array(1)
+    count[0] = 0
+
+    @for_range(n)
+    def _(i):
+        @if_(arr[i] != 0)
+        def _():
+            count[0] = count[0] + 1
+
+    return count[0]
+
+# --- Keccak-f[1600] and SHAKE256 on binary shares (THETA == "binary") --------------
+#
+# Lanes are 64-bit binary registers. Theta, rho, pi and iota are local; chi is one AND
+# of 1600 * (number of states) bits per Keccak round. Several states run side by side,
+# their chi ANDs in one register, so S parallel attempts take the rounds of one.
+
+def sb(n):
+    return sbits.get_type(n)
+
+
+def arith_to_binary(b):
+    """Arithmetic bits (sint vector) to one binary register of len(b) bits, with daBits:
+    open b xor r = b + r - 2br, uniform given a uniform daBit (r, r'), and XOR it into r'.
+
+    MP-SPDZ makes these daBits without a check (each party's contribution XORed in both
+    domains), so both halves are checked here.
+
+    - Arithmetic half. With phi(x) = 1 - 2x, phi(x xor y) = phi(x) phi(y), so the opened
+      c = b + r - 2br satisfies phi(c) = phi(a) (-1)^(b xor H) for the corrupt contribution a
+      and the honest bits' XOR H: c is a or 1 - a. If a is not a bit, c is not a bit either,
+      and conv_regint_by_bit keeps only the lowest bit of c, which is the same for a and
+      1 - a (q + 1 is even): the bit entering SHAKE256 would not depend on b. So c must be
+      0 or 1: c (c - 1) = 0, a public test on public values, which fails exactly when
+      phi(a) is not +-1, independently of honest data.
+    - Binary half. A non-bit would carry a field element through SHAKE256, so r'^2 + r' is
+      opened: it is zero exactly for bits of GF(2^k), and for honest contributions it
+      depends on the corrupt ones alone. One AND layer, beside the opening of c.
+
+    Both halves being bits but different is not caught here (see binary-keccak.md)."""
+    n = len(b)
+    r, r2 = sint.get_dabit(size=n)
+    c = (b + r - 2 * b * r).reveal()
+    c_arr = cint.Array(n)
+    c_arr.assign(c * (c - 1))
+    n_nonbit = regint.Array(1)
+    n_nonbit[0] = 0
+
+    @for_range(n)
+    def _(i):
+        @if_(c_arr[i] != 0)
+        def _():
+            n_nonbit[0] = n_nonbit[0] + 1
+
+    runtime_error_if(n_nonbit[0] != 0, "daBit arithmetic half is not a bit")
+    bad = ((r2 & r2) ^ r2).reveal().to_regint_by_bit()
+    bad_arr = regint.Array(n)
+    bad_arr.assign(bad)
+    n_bad = regint.Array(1)
+    n_bad[0] = 0
+
+    @for_range(n)
+    def _(i):
+        n_bad[0] += bad_arr[i]
+
+    runtime_error_if(n_bad[0] != 0, "daBit binary half is not a bit")
+    cb = cbits.get_type(n)()
+    cbits.conv_regint_by_bit(n, cb, c)
+    return r2 ^ cb
+
+
+def binary_to_arith(x, n):
+    """One binary register of n bits to arithmetic bits (sint vector), with daBits: open
+    d = x xor r' in the binary domain (uniform given a uniform daBit (r, r')) and return
+    d + r - 2 d r, which is x when both halves of the daBit are the same bit.
+
+    Used for c~ under theta = binary, so that phase a stores arithmetic shares of c~ and phase
+    b's binding check compares the coordinator's c~ against them, as for theta = parity. A
+    daBit with different halves would shift the stored c~ by a chosen bit; the malicious
+    binary machine (malicious-atlas-party-binchk.x) checks every daBit it hands out for
+    consistency (2^-lambda), and its binary openings are checked before d is used.
+    malicious-atlas-party-gf128.x has no such check and is not covered."""
+    r, r2 = sint.get_dabit(size=n)
+    d = cint((x ^ r2).reveal().to_regint_by_bit())
+    return d + r - 2 * d * r
+
+
+def public_to_binary(v):
+    """Public bits (cint vector) to a binary register."""
+    n = len(v)
+    cb = cbits.get_type(n)()
+    cbits.conv_regint_by_bit(n, cb, v)
+    return sb(n)(cb)
+
+
+def brot(lane, r):
+    """Lane rotated left by r: bit z of the result is bit z - r of lane."""
+    r %= 64
+    if r == 0:
+        return lane
+    bits = lane.bit_decompose(64)
+    return sb(64).bit_compose(bits[64 - r:] + bits[:64 - r])
+
+
+def bkeccak_f(states):
+    """states: list of A[x][y] (64-bit lanes); all permuted together."""
+    order = [(x, y) for y in range(5) for x in range(5)]
+    for rc in ROUND_CONSTANTS:
+        Bs = []
+        for A in states:
+            C = [A[x][0] ^ A[x][1] ^ A[x][2] ^ A[x][3] ^ A[x][4] for x in range(5)]
+            D = [C[(x - 1) % 5] ^ brot(C[(x + 1) % 5], 1) for x in range(5)]
+            A = [[A[x][y] ^ D[x] for y in range(5)] for x in range(5)]
+            B = [[None] * 5 for _ in range(5)]
+            for x in range(5):
+                for y in range(5):
+                    B[y][(2 * x + 3 * y) % 5] = brot(A[x][y], ROTATION_OFFSETS[x][y])
+            Bs.append(B)
+        # chi: B[x] ^ (~B[x+1] & B[x+2]) for every lane of every state, in one AND
+        width = 1600 * len(states)
+        left = sb(width).bit_compose(sum((
+            (~B[(x + 1) % 5][y]).bit_decompose(64) for B in Bs for x, y in order), []))
+        right = sb(width).bit_compose(sum((
+            B[(x + 2) % 5][y].bit_decompose(64) for B in Bs for x, y in order), []))
+        prod = (left & right).bit_decompose(width)
+        states = []
+        for si, B in enumerate(Bs):
+            A = [[None] * 5 for _ in range(5)]
+            for i, (x, y) in enumerate(order):
+                off = 64 * (25 * si + i)
+                A[x][y] = B[x][y] ^ sb(64).bit_compose(prod[off:off + 64])
+            A[0][0] = A[0][0] ^ sb(64)(rc)
+            states.append(A)
+    return states
+
+
+def bshake256(msgs, out_bits):
+    """SHAKE256 of each message (a list of single binary bits, LSB first per byte, as
+    FIPS 202), all of one length; returns out_bits binary bits per message."""
+    length = len(msgs[0])
+    assert all(len(m) == length for m in msgs) and length % 8 == 0 and out_bits <= RATE_BITS
+    n_bytes = length // 8
+    padded = -(-(n_bytes + 1) // 136) * 136
+    pad = [(0x1F >> i) & 1 for i in range(8)] + [0] * ((padded - n_bytes - 1) * 8)
+    pad[-1] ^= 1
+    states = [[[sb(64)(0) for y in range(5)] for x in range(5)] for _ in msgs]
+    for blk in range(padded // 136):
+        lo = blk * RATE_BITS
+        for A, msg in zip(states, msgs):
+            for i in range(RATE_BITS // 64):
+                x, y = i % 5, i // 5
+                lane_bits, const = [], 0
+                for z in range(64):
+                    j = lo + 64 * i + z
+                    if j < length:
+                        lane_bits.append(msg[j])
+                    else:
+                        lane_bits.append(sbit(0))
+                        const |= pad[j - length] << z
+                A[x][y] = A[x][y] ^ sb(64).bit_compose(lane_bits) ^ sb(64)(const)
+        states = bkeccak_f(states)
+    outs = []
+    for A in states:
+        out = []
+        for i in range(-(-out_bits // 64)):
+            out += A[i % 5][i // 5].bit_decompose(64)
+        outs.append(out[:out_bits])
+    return outs
+
+
+def bind_t0():
+    """Read the public t0 and check it against the stored shares of t: t - t0 is a multiple
+    of 2^d and t0 lies in (-2^(d-1), 2^(d-1)], so it is the true t0 (Power2Round is unique)."""
+    t0_in = read_public_vector(K * N)
+    _, (t_stored,) = sint.read_from_file(POS_T, size=K * N)
+    t1_scaled = cint.Array(K * N)
+    t1_scaled.assign((t_stored - t0_in).reveal())
+    t0_arr = cint.Array(K * N)
+    t0_arr.assign(t0_in)
+    t0_bad = regint.Array(1)
+    t0_bad[0] = 0
+
+    @for_range(K * N)
+    def _(i):
+        r0 = regint(t0_arr[i])
+        in_range = (r0 <= (1 << (D - 1))) + (r0 >= Q - (1 << (D - 1)) + 1)
+        multiple = (regint(t1_scaled[i]) & regint((1 << D) - 1)) == 0
+        t0_bad[0] = t0_bad[0] + (1 - in_range * multiple)
+
+    runtime_error_if(t0_bad[0] != 0, "phase b was given a t0 that does not match the stored t")
+    return t0_in
+
+
+def bound_challenge(s, t0_in):
+    """Read attempt s's public c~ (384 bits), c_hat and c t0, and check them, by opening
+    differences of public values that are zero when the coordinator is honest:
+    1. c~ is the one phase a computed and stored (for theta = binary, phase a converts its
+       binary c~ to arithmetic shares with daBits before storing them; binary_to_arith);
+    2. c_hat = NTT(SampleInBall(c~)), recomputed by every party from the public c~;
+    3. c t0 is the product of the bound c and t0.
+    Returns (c_hat, c t0, [||c t0|| < gamma2]), the last computed here."""
+    ct_in = read_public_vector(384)
+    c_hat = read_public_vector(N)
+    ct0 = read_public_vector(K * N)
+    _, (ct_stored,) = sint.read_from_file(POS_CT + 384 * s, size=384)
+    runtime_error_if(count_nonzero((ct_stored - ct_in).reveal(), 384) != 0,
+                     "phase b was given another c~ than phase a computed")
+    ct_arr = cint.Array(384)
+    ct_arr.assign(ct_in)
+    c_mine = clear_sample_in_ball([ct_arr[i] for i in range(384)])
+    runtime_error_if(count_nonzero((ntt(c_mine + sint(0, size=N), 1) - c_hat).reveal(), N) != 0,
+                     "phase b was given a challenge that is not SampleInBall(c~)")
+    t0_hat = ntt(t0_in + sint(0, size=K * N), K)
+    ct0_mine = intt(concat([t0_hat.get_vector(N * p, N) * c_hat for p in range(K)]), K)
+    runtime_error_if(count_nonzero((ct0_mine - ct0).reveal(), K * N) != 0,
+                     "phase b was given a c t0 that does not match c and t0")
+    ct0_arr = cint.Array(K * N)
+    ct0_arr.assign(ct0)
+    ct0_big = regint.Array(1)
+    ct0_big[0] = 0
+
+    @for_range(K * N)
+    def _(i):
+        v = regint(ct0_arr[i])
+        mag = (v <= (Q - 1) // 2) * v + (v > (Q - 1) // 2) * (Q - v)
+        ct0_big[0] = ct0_big[0] + (mag >= GAMMA2)
+
+    return c_hat, ct0, cint(ct0_big[0] == 0)
+
+
+# --- phases -----------------------------------------------------------------------
+
+def read_public_vector(n):
+    arr = cint.Array(n)
+    for i in range(n):
+        arr[i] = public_input()
+    return arr.get_vector()
+
+
+def reveal_print(label, vec):
+    print_ln(label + " %s", vec.reveal())
+
+
+def member_key_inputs():
+    """Sum of the members' additive shares of (s1, s2)."""
+    s1 = sint.get_input_from(0, size=L * N)
+    s2 = sint.get_input_from(0, size=K * N)
+    for player in range(1, PARTIES):
+        s1 = s1 + sint.get_input_from(player, size=L * N)
+        s2 = s2 + sint.get_input_from(player, size=K * N)
+    return s1, s2
+
+
+def mat_vec(a_hat, v_hat):
+    """A v for v given in the NTT domain; the result is in the normal domain."""
+    tiled = concat([v_hat] * K)
+    prod = tiled * const_vec([c for r in range(K) for s in range(L) for c in a_hat[r][s]])
+    rows = []
+    for r in range(K):
+        acc = prod.get_vector(N * (L * r), N)
+        for s in range(1, L):
+            acc = acc + prod.get_vector(N * (L * r + s), N)
+        rows.append(acc)
+    return intt(concat(rows), K)
+
+
+KEYGEN_CANDIDATES = 5800  # nibbles; 9/16 are valid, so about 3,262 for the 2,816 needed
+RANGE_CHECKS = 6  # a nonzero range polynomial passes each with probability 1/q
+
+
+def range_polynomial(x):
+    """x (x^2 - 1) ... (x^2 - eta^2), which is zero exactly when |x| <= eta."""
+    x2 = x * x
+    out = x
+    for v in range(1, ETA + 1):
+        out = out * (x2 - v * v)
+    return out
+
+
+if PHASE == "coin":
+    print_ln("coin_bits %s", sint.get_random_bit(size=256).reveal())
+    print_ln("mldsa65_committee_coin_complete")
+
+elif PHASE == "keygen":
+    public = json.load(open("Programs/Public-Input/mldsa65_committee_public.json"))
+    total, size = KEYGEN_CANDIDATES, (L + K) * N
+    nibble = [sint.get_random_bit(size=total) for _ in range(4)]
+    above_eight = nibble[3] * (1 - (1 - nibble[0]) * (1 - nibble[1]) * (1 - nibble[2]))
+    valid = cint.Array(total)
+    valid.assign((1 - above_eight).reveal())  # nibble < 9: a function of fresh randomness only
+    chosen, count = first_valid(valid, total, size)
+    runtime_error_if(count[0] != size, "bad luck in key sampling")
+    values = sint.Array(total)
+    values.assign(nibble[0] + 2 * nibble[1] + 4 * nibble[2] + 8 * nibble[3])
+    picked = sint.Array(size)
+
+    @for_range(size)
+    def _(j):
+        picked[j] = values[chosen[j]]
+
+    coefficients = ETA - picked.get_vector()
+    s1 = coefficients.get_vector(0, L * N)
+    s2 = coefficients.get_vector(L * N, K * N)
+    s1_hat = ntt(s1, L)
+    t_shares = mat_vec(public["a_hat"], s1_hat) + s2
+    sint.write_to_file(t_shares, position=POS_T)
+    print_ln("keygen_t %s", t_shares.reveal())
+    sint.write_to_file(s1_hat, position=POS_S1_HAT)
+    sint.write_to_file(ntt(s2, K), position=POS_S2_HAT)
+    if DEBUG:
+        reveal_print("debug_s1", s1)
+        reveal_print("debug_s2", s2)
+    print_ln("mldsa65_committee_keygen_complete parties=%s", PARTIES)
+
+elif PHASE == "key":
+    public = json.load(open("Programs/Public-Input/mldsa65_committee_public.json"))
+    s1, s2 = member_key_inputs()
+    sint.write_to_file(ntt(s1, L), position=POS_S1_HAT)
+    sint.write_to_file(mat_vec(public["a_hat"], ntt(s1, L)) + s2, position=POS_T)
+    sint.write_to_file(ntt(s2, K), position=POS_S2_HAT)
+    if DEBUG:
+        reveal_print("debug_s1_hat", ntt(s1, L))
+    print_ln("mldsa65_committee_key_complete parties=%s", PARTIES)
+
+elif PHASE == "handover":
+    public = json.load(open("Programs/Public-Input/mldsa65_committee_public.json"))
+    s1, s2 = member_key_inputs()
+    t = read_public_vector(K * N)
+    s1_hat = ntt(s1, L)
+    s2_hat = ntt(s2, K)
+    # Linear check: the residual is A (s1' - s1) + (s2' - s2), a function of the
+    # dealers' deviations alone, so it is opened in full.
+    residual = (mat_vec(public["a_hat"], s1_hat) + s2 - t).reveal()
+    print_ln("handover_residual %s", residual)
+    stored = cint.Array(K * N)
+    stored.assign(residual)
+    nonzero = regint.Array(1)
+    nonzero[0] = 0
+
+    @for_range(K * N)
+    def _(i):
+        @if_(stored[i] != 0)
+        def _():
+            nonzero[0] = nonzero[0] + 1
+
+    print_ln("handover_residual_nonzero %s", nonzero[0])
+    # Range check: random combinations of the range polynomials are zero for an
+    # in-range key and uniform otherwise. They are opened only if the residual is 0.
+    in_range = range_polynomial(concat([s1, s2]))
+    sums = [vec_sum(sint.get_random(size=(L + K) * N) * in_range) for _ in range(RANGE_CHECKS)]
+    accept = cint.Array(1)
+    accept[0] = 0
+
+    @if_(nonzero[0] == 0)
+    def _():
+        opened = [s.reveal() for s in sums]
+        ok = cint(1)
+        for s in opened:
+            print_ln("handover_range_sum %s", s)
+            ok = ok * (s == 0)
+        accept[0] = ok
+
+    print_ln("handover_accept %s", accept[0])
+
+    @if_(accept[0])
+    def _():
+        sint.write_to_file(s1_hat, position=POS_S1_HAT)
+        sint.write_to_file(s2_hat, position=POS_S2_HAT)
+        sint.write_to_file(mat_vec(public["a_hat"], s1_hat) + s2, position=POS_T)
+
+    print_ln("mldsa65_committee_handover_complete parties=%s", PARTIES)
+
+elif PHASE == "a":
+    public = json.load(open("Programs/Public-Input/mldsa65_committee_public.json"))
+    a_hat = public["a_hat"]  # [K][L][N]
+    if MODE == "audit":
+        y = sint.get_input_from(0, size=S * L * N)
+    else:
+        y = sint(0, size=S * L * N)
+        for j in range(20):
+            y = y + sint.get_random_bit(size=S * L * N) * (1 << j)
+        y = y - (GAMMA1 - 1)
+    # A y is linear (local); the decomposition runs once over all S attempts.
+    w = concat([mat_vec(a_hat, ntt(y.get_vector(s * L * N, L * N), L)) for s in range(S)])
+    r1_bits, _, _ = decompose(w, low=False)
+    # w1Encode: coefficient j of poly i gives bits 4(256 i + j) .. + 3
+    # zip(zip(b0, b2), zip(b1, b3)) gives b0, b1, b2, b3 per coefficient
+    w1_bits_s = []
+    for s in range(S):
+        rb = [bit.get_vector(s * K * N, K * N) for bit in r1_bits]
+        w1_bits_s.append(sint.zip(sint.zip(rb[0], rb[2]), sint.zip(rb[1], rb[3])))
+    # mu: every member enters the message representative it derived on its own, after its
+    # own finality check. All are opened (mu is public) and must agree coordinate by
+    # coordinate, or the attempt aborts here, before c~ is computed or opened. An exact
+    # comparison, not a sum of squared differences: a corrupt member's non-bit values could
+    # make such a sum vanish mod q.
+    mu_arr = cint.Array(512)
+    mu_arr.assign(sint.get_input_from(0, size=512).reveal())
+    mismatches = cint.Array(1)
+    mismatches[0] = 0
+    for member in range(1, PARTIES):
+        other = cint.Array(512)
+        other.assign(sint.get_input_from(member, size=512).reveal())
+
+        @for_range(512)
+        def _(i):
+            mismatches[0] += other[i] != mu_arr[i]
+
+    runtime_error_if(mismatches[0] != 0, "committee members disagree on the message")
+    mu = mu_arr.get_vector()
+    mu_sint = mu + sint(0, size=512)
+    if THETA == "binary":
+        # SHAKE256 on binary shares: mu is public; the w1 bits of all S attempts move to
+        # the binary circuit in one batch of daBits.
+        mu_b = public_to_binary(mu).bit_decompose(512)
+        w1_b = arith_to_binary(concat(w1_bits_s)).bit_decompose(6144 * S)
+        digests = bshake256([mu_b + w1_b[6144 * s:6144 * (s + 1)] for s in range(S)], 384)
+    else:
+        # One SHAKE256 over S interleaved states: the rounds of one, the instructions of one.
+        KS = S
+        ctilde_all = shake256_bits([interleave_states([mu_sint] * S), interleave_states(w1_bits_s)], 512 + 6144, 384)
+        ctilde_s = [ctilde_all if S == 1 else ctilde_all.get_vector(s, 384, skip=S) for s in range(S)]
+        KS = 1
+    if THETA == "binary":
+        # c~ back to arithmetic shares (all S attempts in one batch of daBits), stored and
+        # opened as for theta = parity, so phase b's binding check covers it too.
+        ct_arith = binary_to_arith(sb(384 * S).bit_compose([bit for digest in digests for bit in digest]), 384 * S)
+        ctilde_s = [ct_arith.get_vector(384 * s, 384) for s in range(S)]
+    for s in range(S):
+        label = "ctilde_byte" if S == 1 else f"ctilde_byte_{s}"
+        ctilde_bits = ctilde_s[s]
+        revealed = cint.Array(384)
+        revealed.assign(ctilde_bits.reveal())
+        for byte in range(48):
+            value = revealed[8 * byte]
+            for bit in range(1, 8):
+                value = value + revealed[8 * byte + bit] * (1 << bit)
+            print_ln(label + " %s", value)
+    # Persist only now: the reveals above are preceded and followed by check() (POpen), and
+    # nothing after them multiplies, so what is written carries no undetected product or
+    # opening error. A phase a that aborts at those checks writes nothing, and phase b never
+    # sees its y (the old order wrote y, w and the flag first; then a phase b run after an
+    # aborted phase a needed the coordinator to refuse it). break_point() keeps the compiler
+    # from moving the writes before the reveals.
+    break_point()
+    sint.write_to_file(y, position=POS_Y)
+    sint.write_to_file(w, position=POS_W)
+    for s in range(S):
+        sint.write_to_file(ctilde_s[s], position=POS_CT + 384 * s)
+    sint.write_to_file(sint(1), position=POS_FRESH)
+    if DEBUG:
+        reveal_print("debug_w", w)
+        reveal_print("debug_w1_bit0", r1_bits[0])
+    print_ln("mldsa65_attempt_a_complete")
+
+elif S == 1:
+    # One phase b per phase a: the stored mask must be fresh, and is marked used before
+    # anything depends on it. fresh is public (1 after phase a, 0 after phase b).
+    _, (fresh,) = sint.read_from_file(POS_FRESH, size=1)
+    runtime_error_if(fresh.reveal() != 1, "the stored mask was already used by a phase b")
+    sint.write_to_file(sint(0), position=POS_FRESH)
+    _, (s1_hat,) = sint.read_from_file(POS_S1_HAT, size=L * N)
+    _, (s2_hat,) = sint.read_from_file(POS_S2_HAT, size=K * N)
+    _, (y,) = sint.read_from_file(POS_Y, size=L * N)
+    _, (w,) = sint.read_from_file(POS_W, size=K * N)
+    # The challenge, t0 and c t0 are bound inside the MPC (see bind_t0, bound_challenge).
+    t0_in = bind_t0()
+    c_hat, ct0, ct0_ok = bound_challenge(0, t0_in)
+    cs1 = intt(concat([s1_hat.get_vector(N * p, N) * c_hat for p in range(L)]), L)
+    cs2 = intt(concat([s2_hat.get_vector(N * p, N) * c_hat for p in range(K)]), K)
+    z = y + cs1
+    v = w - cs2           # r0 = LowBits(w - c s2)
+    v2 = v + ct0          # h = MakeHint(-c t0, w - c s2 + c t0)
+    # One bit decomposition for z, v and v2, and one for the two counts; the masks
+    # for both are drawn together up front, so their rejection sampling costs one
+    # set of rounds.
+    checked = concat([z + (GAMMA1 - BETA - 1), v, v2])
+    masks = random_masks(len(checked) + 2)
+    bits = bit_decompose(checked, masks)
+
+    def part(bit_list, base, size):
+        return [bit.get_vector(base, size) for bit in bit_list]
+
+    z_ok = less_than(part(bits, 0, L * N), 2 * (GAMMA1 - BETA) - 1)
+    r1_v, wrap_v, u_v = decompose_bits(part(bits, L * N, K * N))
+    lo_ok = low_bits_ok(u_v, wrap_v)
+    r1_v2, _, _ = decompose_bits(part(bits, (L + K) * N, K * N), low=False)
+    d = [xor(p, q) for p, q in zip(r1_v, r1_v2)]
+    h = 1 - (1 - d[0]) * (1 - d[1]) * (1 - d[2]) * (1 - d[3])
+    failures = vec_sum(1 - z_ok) + vec_sum(1 - lo_ok)
+    weight = vec_sum(h)
+    counts = bit_decompose(concat([failures, weight]), masks, len(checked))
+    no_failure = less_than(part(counts, 0, 1), 1)
+    weight_ok = less_than(part(counts, 1, 1), OMEGA + 1)
+    accept = (no_failure * weight_ok * ct0_ok).reveal()
+    print_ln("accept %s", accept)
+
+    @if_(accept)
+    def _():
+        reveal_print("z", z)
+        reveal_print("h", h)
+
+    if DEBUG:
+        reveal_print("debug_z", z)
+        reveal_print("debug_z_ok", z_ok)
+        reveal_print("debug_lo_ok", lo_ok)
+        reveal_print("debug_h", h)
+        print_ln("debug_weight %s", weight.reveal())
+    print_ln("mldsa65_attempt_b_complete")
+
+else:
+    # Phase b for a batch of S attempts. Every check runs once over all S candidates. Inside
+    # the MPC, first_s = accept_s * prod_{j<s} (1 - accept_j) marks the first accepted one,
+    # and only its 1-based index (0: none) is opened, then z and h of that attempt alone.
+    # One phase b per phase a: the stored mask must be fresh, and is marked used before
+    # anything depends on it. fresh is public (1 after phase a, 0 after phase b).
+    _, (fresh,) = sint.read_from_file(POS_FRESH, size=1)
+    runtime_error_if(fresh.reveal() != 1, "the stored mask was already used by a phase b")
+    sint.write_to_file(sint(0), position=POS_FRESH)
+    _, (s1_hat,) = sint.read_from_file(POS_S1_HAT, size=L * N)
+    _, (s2_hat,) = sint.read_from_file(POS_S2_HAT, size=K * N)
+    _, (y,) = sint.read_from_file(POS_Y, size=S * L * N)
+    _, (w,) = sint.read_from_file(POS_W, size=S * K * N)
+    ct0_oks = cint.Array(S)
+    t0_in = bind_t0()
+    # All binding checks first: they create runtime loops, after which the compiler refuses
+    # to extend Python lists from the enclosing scope.
+    bound = tuple(bound_challenge(s, t0_in) for s in range(S))
+    zs, vs, v2s = [], [], []
+    for s in range(S):
+        c_hat, ct0, ct0_oks[s] = bound[s]
+        cs1 = intt(concat([s1_hat.get_vector(N * p, N) * c_hat for p in range(L)]), L)
+        cs2 = intt(concat([s2_hat.get_vector(N * p, N) * c_hat for p in range(K)]), K)
+        zs.append(y.get_vector(s * L * N, L * N) + cs1)
+        vs.append(w.get_vector(s * K * N, K * N) - cs2)
+        v2s.append(vs[-1] + ct0)
+    z = concat(zs)
+    checked = concat([z + (GAMMA1 - BETA - 1), concat(vs), concat(v2s)])
+    masks = random_masks(len(checked) + 2 * S)
+    bits = bit_decompose(checked, masks)
+
+    def part(bit_list, base, size):
+        return [bit.get_vector(base, size) for bit in bit_list]
+
+    z_ok = less_than(part(bits, 0, S * L * N), 2 * (GAMMA1 - BETA) - 1)
+    r1_v, wrap_v, u_v = decompose_bits(part(bits, S * L * N, S * K * N))
+    lo_ok = low_bits_ok(u_v, wrap_v)
+    r1_v2, _, _ = decompose_bits(part(bits, S * (L + K) * N, S * K * N), low=False)
+    d = [xor(p, q) for p, q in zip(r1_v, r1_v2)]
+    h = 1 - (1 - d[0]) * (1 - d[1]) * (1 - d[2]) * (1 - d[3])
+    failures = [vec_sum(1 - z_ok.get_vector(s * L * N, L * N)) + vec_sum(1 - lo_ok.get_vector(s * K * N, K * N))
+                for s in range(S)]
+    weights = [vec_sum(h.get_vector(s * K * N, K * N)) for s in range(S)]
+    counts = bit_decompose(concat(failures + weights), masks, len(checked))
+    no_failure = less_than(part(counts, 0, S), 1)
+    weight_ok = less_than(part(counts, S, S), OMEGA + 1)
+    ok = no_failure * weight_ok * ct0_oks.get_vector()  # per attempt, secret
+    oks = [ok[s] for s in range(S)]
+    none_before = [sint(1)]
+    for s in range(S - 1):
+        none_before.append(none_before[-1] * (1 - oks[s]))
+    first = [oks[s] * none_before[s] for s in range(S)]
+    first_accept_index = sum((s + 1) * first[s] for s in range(S))
+    accept = first_accept_index.reveal()
+    print_ln("accept_index %s", accept)
+
+    @if_(accept)
+    def _():
+        reveal_print("z", sum(first[s].expand_to_vector(L * N) * zs[s] for s in range(S)))
+        reveal_print("h", sum(first[s].expand_to_vector(K * N) * h.get_vector(s * K * N, K * N)
+                              for s in range(S)))
+    print_ln("mldsa65_attempt_b_complete")

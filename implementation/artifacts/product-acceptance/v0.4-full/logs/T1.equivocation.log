@@ -1,0 +1,26 @@
+$ /usr/local/bin/python3 /home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py --mpspdz /home/user/Developer/mpspdz-product --parties 3 --protocol malicious-atlas-party.x --port 40390 --message equivocation test --test-equivocate-member 1 --report /home/user/Developer/acceptance-v04/equivocation.json
+compiled mldsa65_sign_attempt-key-3-random-0 in 3.3s
+compiled mldsa65_sign_attempt-b-3-random-0 in 5.2s
+compiled mldsa65_sign_attempt-a-3-random-0 in 39.9s
+Traceback (most recent call last):
+  File "/home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py", line 751, in <module>
+    main()
+  File "/home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py", line 354, in main
+    return sign_and_report(committee, args, key, message, rnd, dealt, None)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py", line 583, in sign_and_report
+    signature, report["attempts"] = sign_message(committee, args, key, message, rnd, dealt,
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py", line 422, in sign_message
+    out_a = committee.run("a", args.mode,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py", line 157, in run
+    raise RuntimeError(f"{prog} failed with {codes}; party {worst}: {said}{detail[-1500:]}")
+RuntimeError: mldsa65_sign_attempt-a-3-random-0 failed with [1, 1, 1]; party 0: committee members disagree on the message
+Using statistical security parameter 40
+Trying to run 23-bit computation (64-bit representation)
+Fatal error at mldsa65_sign_attempt-a-3-random-0-0:50296 (CRASH): Crash requested by program
+        2.38 real         2.02 user         0.32 sys
+
+
+[exit 1, 51.0s]

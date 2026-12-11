@@ -1,0 +1,12 @@
+$ /usr/local/bin/python3 /home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py --mpspdz /home/user/Developer/mpspdz-product --parties 3 --protocol malicious-atlas-party.x --port 40238 --report /home/user/Developer/acceptance-v04/dealerless.json --dealerless --checkpoint /home/user/Developer/acceptance-v04/dealerless.checkpoint.json --certificate-out /home/user/Developer/acceptance-v04/dealerless.cert
+compiled mldsa65_sign_attempt-coin-3-random-0 in 0.1s
+compiled mldsa65_sign_attempt-keygen-3-random-0 in 35.8s
+compiled mldsa65_sign_attempt-b-3-random-0 in 4.5s
+compiled mldsa65_sign_attempt-a-3-random-0 in 35.9s
+keygen: rho=abc2aa5dc9eb8fcc... public key 1952 bytes
+attempt 0: accept=0 c~=cc9d6bfb9e2092a3...
+attempt 1: accept=0 c~=cf9c6c4e1b4949ea...
+attempt 2: accept=1 c~=4422be024a06ee8c...
+{"parties": 3, "protocol": "malicious-atlas-party.x", "mode": "random", "message": null, "keygen": {"key_setup": "dealerless", "rho": "abc2aa5dc9eb8fcc8bb259fbad0f29a2377586273f61ab6a44a748ae348b7ace"}, "signature_bytes": 3309, "python_verify": true, "rustcrypto_verify": true, "certificate_verify": true}
+
+[exit 0, 110.7s]

@@ -1,0 +1,355 @@
+{
+ "parties": 3,
+ "protocol": "malicious-atlas-party.x",
+ "chain_id": "chain-CsMXxj",
+ "epoch": 1,
+ "served": [
+  {
+   "request": "000-checkpoint",
+   "type": "checkpoint",
+   "attempts": 2,
+   "seconds": 31.3,
+   "accepted": true,
+   "certificate_verify": true
+  },
+  {
+   "request": "001-checkpoint",
+   "type": "checkpoint",
+   "attempts": 17,
+   "seconds": 238.9,
+   "accepted": true,
+   "certificate_verify": true
+  }
+ ],
+ "keygen": {
+  "key_setup": "dealerless",
+  "rho": "a3eab1135541a0c04cf8e7c11f06014edeb513e82f15e5cb32674e39f92778c1"
+ },
+ "finality": "cometbft",
+ "validator_set_hash": "8d7583c48be624661ec004adbd71718ac8fedecc3eb49ca5300a32b582020ad2",
+ "ended_by": "stop",
+ "measurements": [
+  {
+   "phase": "coin",
+   "mode": "random",
+   "wall_s": 0.1,
+   "rounds": 33,
+   "per_party_mb": 0.142736,
+   "max_rss_mb": 13.7
+  },
+  {
+   "phase": "keygen",
+   "mode": "random",
+   "wall_s": 0.5,
+   "rounds": 70,
+   "per_party_mb": 0.8532633333333334,
+   "max_rss_mb": 26.6
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.7,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 113.3
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 7.2,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 113.8
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 8.9,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 116.2
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 7.5,
+   "rounds": 565,
+   "per_party_mb": 17.830333333333332,
+   "max_rss_mb": 115.6
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.1,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 115.4
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.4,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 115.8
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.5,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 113.3
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 116.2
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.7,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 115.2
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 116.5
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.5,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 115.8
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 113.9
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.6,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 114.7
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.7,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 118.7
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.1,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 114.7
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.4,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 114.2
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.3,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 116.6
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.5,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 116.6
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.1,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 114.0
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.6,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 114.8
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.3,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 113.3
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.9,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 116.9
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.3,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 116.5
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.9,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 116.1
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.6,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 113.4
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 115.9
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.2,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 115.4
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.9,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 116.1
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.4,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 114.0
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 115.8
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.3,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 114.8
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.9,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 114.2
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.1,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 113.3
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.6,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 114.2
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 115.0
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 7.1,
+   "rounds": 557,
+   "per_party_mb": 17.807433333333332,
+   "max_rss_mb": 115.3
+  },
+  {
+   "phase": "a",
+   "mode": "random",
+   "wall_s": 7.3,
+   "rounds": 2876,
+   "per_party_mb": 17.9094,
+   "max_rss_mb": 113.9
+  },
+  {
+   "phase": "b",
+   "mode": "random",
+   "wall_s": 6.8,
+   "rounds": 565,
+   "per_party_mb": 17.830333333333332,
+   "max_rss_mb": 115.4
+  }
+ ],
+ "public_key": "a3eab1135541a0c04cf8e7c11f06014edeb513e82f15e5cb32674e39f92778c1fcffbd5f0de8a92cee4a1941960ee83efee99c591e5941d756f1f4847f1a9d3068d7ae1f358e4441e2b22abc360bba9c4fc21bc189b72508dd4eb9fa4b8911d7610dde739cb2140343f85842ced20ddc0a3651b032d0bbe2f88db857482fcb978f33bdcbb1f60246c236ac586ec9002a8ccdbadf5ddb2b23adef175286971ac7c06fe1b7f6b772b7e061de0f894e2b2e790fb9594d75ecb6ea11b09c931c0c22fd7746b9aaca8ce0dfdef57fa105457af69adf29c4b83467527430c8a800b960842b72c918adf362ad0a57bf174b2934a07d200e5d623de5ef8b47a57d18eb333eab585e5051192763f70f036f58b4bf9596cb0d6ef7920df41105bd6374fc20c24fd5c55067c390b40c10777dfdba59f79b7fe377b701c0fcb19ff2f7ac1b64b9a70b6b957e24df9ab1ec21190f5fb236af6a40daba235df1fde3170ea22d32ae8a68a6877f967932251984902449802a80f6ac5bc21fac99acdfcf9bf1463f1ace3a8c5d01e1870ac71592d7df50a34d06b9ed261e4968fc0bcbb2e0223314ebcddc0ca27719cdc10b018d9786e13e9bd02c7c40556609bba516a5f84a6d31c9bc5ebd67222028a34804366a67bfca31384e5171a3dc328033c7c48ee8e19b3aad68bb60454458965261bdad698530955d62bdbe2bb30888494fd7c99cfbd7508a4dc8a129837c76b5d31aa43ba8bd7d62ca30410efd03930b27bb2b16eda5c5d083f155ac8a97ae99cc4039912d60ce149fe11221ac58d05b28674ba38c5162f2b9fd541bb5d1f2572359f49df5c17c3cfb453b572bd477466e7ced58eb74abab4226211142505d7ff5e1f43fd0817ab391ad70a27f63a0a700e46e4113da98dd37c2013afcb897909026e8b4487642455d83d7a911fa8b0a76245bf1d44ba8bd186c2b216819f016f7f8acd85018060190ce5fae776f0f7fead83cd42e91bec7e253d91a3267b4296a0eb6373515487e7010d388a98a722ed530fbaba04c51fda93cb18b03afe2f6ed3522d43540aee8479af0fc27f5b1c41443d94b9a1cda477c9af32853e81ea097e5b005ae91436aa2e9c4446e98d13f704d7cbfa80dbb79aac3fa0c1173c4cdd8dc6f7f3c7742e1a9580af4959640d3c42195525616fb8e01c149d24ee8e8d3ce68ed3f0db337cad27c6417fb522d1df54c731297569a76db92c93475d0a86a1d7fd4502a4ae4b36606011334c981659bd2dad74319fd861bbe4ace4a0104046a07b50b970b3d2fc1cec6f5689b2258eabd8ad425d51d0775fe6fd5652a93522c36806d8f98fad09e8b50148dfd3264dac5c7a45a4e22bb7c7169b3bd3e00ab0a6dd3b1b2797569ecbe6c4683703c59fce0886fc974e698015b7c0d433af13133a492256e9e3864143a653bc5d3c1220caf5cf794c892ef2a94768687bae81c7fa2b34b43b9938a9225e2f7880a29b57089f45fea8783c10769e1f262c4e191b70860c80be4408c7c313f4615153b1dcd2ae67ce6354742d045573be758d315cc5f5cb212bbcc0d3297a1e40849383c3355eeb8cfc3796e3e045c495598ab7d84c784667f49871f50cc4affa7f476f55fbc8eb478c016f349919cdff8f086d2f09369f4a7b930abdfc3f6e35a463a46af1255908c29d6bca4c4ca910c7ce5364c235cd68662f3e1295075cf89e01794d045300cfd976c97d15988cea8f9ca9c662b3681c438915c405fefdcdc953a7e829e64a33f6e3e52ba5f823c0ba12e9d14c9d7d2d11eca5bb89b3f3b731903e8b0e40d22505e042de230c0d6ff5b08a005ea5c35ce43ee11498e9305091245ab1c36c5df619d2bea51a4185f626b0714fac7ad17e3152659ebc7d9ef8541f0c1275f6a2b8f2ea12fbe2d5be13d232b611a6f36b94025f958a9b992653271ac4eefda4371e191293c5a7ebd6c1a1a31dac9b22405c63cd49ced49fcd6f5e15bd2c8f5fd3acfa32ccbb3befbd6a4fdb2ed63d1ddc604fcbc8ceb9f3f9e16eb9063d622c8628370746b444c7523d7e2525fe888c5a4c3f5890487b498684b628069108d475582602e864dc095e745d1805c14f3cd105f62d356b7ac6424e4ec3ec892d28bbd670020fd629d2aa9381851a5ff7b4616d8c0dc3e5be4a1a9b67d9c3248a06de33c11416d9ebcd1e55491203be6417f53dd6550d4f6e952dc829a83d422b7f7b900ab111f406cf3c35dcfc831fdf08b1c3c81d75c345e2d0583a5524e978c36d330641df0232f54bcc7820905ab76374d2857cca6979cf042b860be916f476b1dd2880fab4a8225812d9343db97128af7906597b8813903d7f25d43a6508f7e3ebc740bd8f7b580555a6c35d50e8fe5ae581d5301c7d5f62993d13bbec5db7356e786d75568013d7ed2a54b3072d656187833272a2f7a6ed701a6fd268c8bfcec592f3d2b27f0d193e4103d446ca52f3130f5a423b2e6b0acd3f84070d1eb434b5c4da21bdb4b3f9a144231a1b440a9d9dca38c9331b7b4eff5819c1b8f5050cf0a13d10cf8b557ce707d4817c22819c85488ff83f807e10c2d9de3514fd8bcbf01ac9d270fd1fd81af8af2c493de2621f8dbb74e7d81b7a50b76c51ae4c82febddf8fd16c98d4085e4b923bc23882f536c45781f8d5454efeb113d97932e00ee1663e1278ab57cde45ec4ce86db06c1ee7927549c9bd584d0c296aa8ac0385c1bd4a4724c762b17436f7f6b57774081f70a3e08e939777146e2aad6db9191c8e7f3c",
+ "ok": true
+}

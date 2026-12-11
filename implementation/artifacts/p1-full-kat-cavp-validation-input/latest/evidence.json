@@ -1,0 +1,99 @@
+{
+  "backend_capture_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+  "backend_manifest_sha256": "fc3eb6201e7cfc8e80882e00e24953c6d60e96f9870fbbffcbf7f52c440b8dbe",
+  "campaign": {
+    "demo_acvts_transcript_present": true,
+    "lab_reviewed_equivalent": true,
+    "modes": [
+      "keyGen",
+      "sigGen",
+      "sigVer"
+    ],
+    "official_cavp_certificate_present": false,
+    "parameter_set": "ML-DSA-65",
+    "revision": "FIPS204",
+    "route": "lab-reviewed-acvts-style-transcript",
+    "transcript_digest_hex": "ba62d4b1f998ca7242e1b31b239b1f0a9fedecea0ccbf03e9deca60571dad462"
+  },
+  "checks": {
+    "acvts_or_cavp_campaign_reviewed": true,
+    "fips204_mldsa65_kat_passed": true,
+    "mutation_negative_vectors_reviewed": true,
+    "provider_kat_vectors_passed": true,
+    "public_key_signature_length_vectors_reviewed": true,
+    "signing_verification_vectors_reviewed": true
+  },
+  "claim_flags": {
+    "claims_cavp_acvts_validation": false,
+    "claims_criterion_met": false,
+    "claims_fips_validation": false,
+    "claims_production_threshold_mldsa_security": false,
+    "claims_rejection_distribution_preservation": false,
+    "claims_selected_backend_proof_closure": false,
+    "claims_standard_verifier_compatibility_complete": false,
+    "claims_theorem_closure": false
+  },
+  "external_reviewer_digest_hex": "6e35fd8bc1d51e584b02b729084d47d05535a81d975bc07b1e4c7d3c2cb317e6",
+  "generated_at": "2026-07-07T00:00:00Z",
+  "implementation_digest_sha256": "6941061407feb36e88e1addb3ecc46f674dbe688e93d906d728e55b125fbfa14",
+  "input_status": "external_validation_reviewed",
+  "name": "p1-full-kat-cavp-validation-external-review-package",
+  "note": "Reviewed validation input for the exact ML-DSA-65 provider/backend path. It binds the current backend capture and manifest, provider implementation/source digests, provider KATs, FIPS 204 ML-DSA-65 KATs, ACVTS/CAVP-style campaign transcript or lab-reviewed equivalent, keyGen/sigGen/sigVer coverage, and reviewer signoff digest while keeping theorem, FIPS, and CAVP/ACVTS certification claim flags false.",
+  "schema": "external-review:p1-full-kat-cavp-validation:v1",
+  "schema_version": 1,
+  "selected_profile": "ML-DSA-65 coordinator-assisted Shamir nonce DKG P1",
+  "source_digest_sha256": "83d91c59fd958dd6db5379d952578ea8f7c3f12598bf71ed7532a3b6c6792539",
+  "validation_package": {
+    "acvts_cavp_campaign_transcript": {
+      "campaign_modes": [
+        "keyGen",
+        "sigGen",
+        "sigVer"
+      ],
+      "campaign_route": "lab-reviewed-acvts-style-transcript",
+      "lab_reviewed_equivalent": true,
+      "official_cavp_certificate_present": false,
+      "parameter_set": "ML-DSA-65",
+      "reviewed": true,
+      "transcript_digest_hex": "ba62d4b1f998ca7242e1b31b239b1f0a9fedecea0ccbf03e9deca60571dad462"
+    },
+    "fips204_mldsa65_kat_vectors": {
+      "keyGen": true,
+      "parameter_set": "ML-DSA-65",
+      "passed": true,
+      "reviewed": true,
+      "revision": "FIPS204",
+      "sigGen": true,
+      "sigVer": true
+    },
+    "keygen_siggen_sigver_coverage": {
+      "keyGen": true,
+      "reviewed": true,
+      "sigGen": true,
+      "sigVer": true
+    },
+    "provider_kat_vectors": {
+      "backend_capture_sha256": "b0de933f3e64013c84b6452bfca2020669b65c856fadb3c7fde446f5bfdc8704",
+      "backend_manifest_sha256": "898c5ddb7ae70d049a3cbff5f799501d53a574279770f04d79f34fa5dfacbbd7",
+      "implementation_digest_sha256": "6941061407feb36e88e1addb3ecc46f674dbe688e93d906d728e55b125fbfa14",
+      "parameter_set": "ML-DSA-65",
+      "passed": true,
+      "provider": "ml-dsa crate MlDsa65",
+      "reviewed": true,
+      "source_digest_sha256": "83d91c59fd958dd6db5379d952578ea8f7c3f12598bf71ed7532a3b6c6792539"
+    },
+    "reviewer_signoff_digest": {
+      "digest_domain": "external-review-signoff:p1-full-kat-cavp-validation:v1",
+      "digest_hex": "6e35fd8bc1d51e584b02b729084d47d05535a81d975bc07b1e4c7d3c2cb317e6",
+      "review_material": [
+        "provider KAT vectors passed",
+        "FIPS 204 ML-DSA-65 KAT vectors passed",
+        "ACVTS/CAVP-style campaign transcript or lab-reviewed equivalent",
+        "keyGen coverage",
+        "sigGen coverage",
+        "sigVer coverage"
+      ],
+      "reviewed": true
+    }
+  }
+}

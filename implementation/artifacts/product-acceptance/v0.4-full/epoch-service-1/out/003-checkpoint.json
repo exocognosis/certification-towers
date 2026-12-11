@@ -1,0 +1,5 @@
+{
+ "request": "003-checkpoint",
+ "accepted": false,
+ "error": "member 0 refuses: refusing to sign: votes carry 2 of 4 voting power; more than 2/3 is required"
+}

@@ -1,0 +1,5 @@
+{
+ "request": "005-forged",
+ "accepted": false,
+ "error": "member 0 refuses: {\"ok\":false,\"error\":\"block 161 hashes to 35BBC700EA693B153788B22753863EA2DA74528D96C1F1ABC9A00F48E4DA7D20, not 05BBC700EA693B153788B22753863EA2DA74528D96C1F1ABC9A00F48E4DA7D20\"}"
+}

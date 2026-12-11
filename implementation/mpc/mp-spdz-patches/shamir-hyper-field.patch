@@ -1,0 +1,45 @@
+--- a/Protocols/Shamir.hpp	2026-10-16 15:17:32
++++ b/Protocols/Shamir.hpp	2026-10-16 15:17:32
+@@ -231,12 +231,25 @@
+ #endif
+     }
+ 
+-    map<int, U> inverses, dividends;
+-    for (int i = -n; i < n; i++)
+-        if (i != 0)
+-            inverses[i] = U(i).invert();
+-    for (int i = 0; i < 2 * n; i++)
+-        dividends[i] = i;
++    // Lagrange basis on the nodes U(0), ..., U(n - 1), evaluated at the points
++    // U(n), ..., U(2n - t - 1), with the differences taken in the field. (Taking
++    // them in the integers, U(a - b), agrees over a large prime field but not in
++    // characteristic 2, where the matrix is then not hyper-invertible.) Every
++    // square submatrix is invertible if the 2n - t points are distinct.
++    vector<U> points(2 * n - t);
++    for (int i = 0; i < 2 * n - t; i++)
++    {
++        points[i] = i;
++        for (int j = 0; j < i; j++)
++            if (points[j] == points[i])
++                throw runtime_error("field too small for hyper-invertible "
++                        "extraction with " + to_string(n) + " parties");
++    }
++    map<pair<int, int>, U> inverses;
++    for (int j = 0; j < n; j++)
++        for (int k = 0; k < n; k++)
++            if (k != j)
++                inverses[{j, k}] = (points[j] - points[k]).invert();
+     for (int i = 0; i < n - t; i++)
+     {
+         hyper.push_back({});
+@@ -245,8 +258,8 @@
+             hyper.back().push_back({1});
+             for (int k = 0; k < n; k++)
+                 if (k != j)
+-                    hyper.back().back() *= dividends.at(n + i - k)
+-                    * inverses.at(j - k);
++                    hyper.back().back() *= (points[n + i] - points[k])
++                    * inverses.at({j, k});
+         }
+     }
+ }

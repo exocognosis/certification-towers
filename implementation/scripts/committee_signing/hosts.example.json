@@ -1,0 +1,5 @@
+{"hosts": [
+  {"root": "/opt/mp-spdz", "address": "10.0.0.2", "ssh": "member@10.0.0.2", "parties": "0-20"},
+  {"root": "/opt/mp-spdz", "address": "10.0.0.3", "ssh": "member@10.0.0.3", "parties": "21-41"},
+  {"root": "/opt/mp-spdz", "address": "10.0.0.4", "ssh": "member@10.0.0.4", "parties": "42-62"}
+]}

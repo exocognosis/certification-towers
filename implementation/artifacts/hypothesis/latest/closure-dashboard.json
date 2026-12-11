@@ -1,0 +1,169 @@
+{
+  "branch": "epsilon-mask-exact-route",
+  "claim_boundary": "closure-run implementation track",
+  "commit": "279297fa8d70aac331b295e796139458a3022f6d",
+  "criteria": [
+    {
+      "blocker_count": 5,
+      "id": "aggregate_mask_distribution",
+      "observed_evidence_count": 8,
+      "status": "partially_met"
+    },
+    {
+      "blocker_count": 13,
+      "id": "aggregate_rejection_equivalence",
+      "observed_evidence_count": 32,
+      "status": "partially_met"
+    },
+    {
+      "blocker_count": 3,
+      "id": "abort_retry_bias",
+      "observed_evidence_count": 5,
+      "status": "partially_met"
+    },
+    {
+      "blocker_count": 3,
+      "id": "partial_contribution_soundness",
+      "observed_evidence_count": 6,
+      "status": "partially_met"
+    },
+    {
+      "blocker_count": 3,
+      "id": "unauthorized_aggregate_reduction",
+      "observed_evidence_count": 4,
+      "status": "partially_met"
+    }
+  ],
+  "external_capture_provenance_requirements": {
+    "claim_boundary": "conformance/proof-review evidence",
+    "metadata_fields": [
+      "commit",
+      "branch",
+      "dirty",
+      "cargo_version",
+      "rustc_version",
+      "os",
+      "python_version",
+      "cargo_lock_sha256"
+    ],
+    "required_fields": [
+      "request_schema",
+      "request_name",
+      "request_sha256",
+      "capture_schema",
+      "capture_sha256",
+      "backend_command_sha256",
+      "evidence_class",
+      "runner_status",
+      "claim_boundary",
+      "expected_digest_fields",
+      "metadata_fields"
+    ],
+    "schema": "lattice-aggregation:external-capture-provenance:v1",
+    "status": "evidence_present_unclosed"
+  },
+  "non_closure_guards": [
+    "pending theorem-closure review",
+    "requires selected-backend proof closure evidence",
+    "requires production threshold ml-dsa security evidence",
+    "requires cavp/acvts validation evidence",
+    "requires fips validation evidence",
+    "requires rejection-distribution preservation proof"
+  ],
+  "overall_verdict": "partially_proven",
+  "post_119_crypto_evidence": {
+    "claim_boundary": "evidence_present_unclosed; not theorem closure",
+    "claim_flags": {
+      "claims_cavp_acvts_validation": false,
+      "claims_criterion_met": false,
+      "claims_epsilon_mask_closed": false,
+      "claims_fips_validation": false,
+      "claims_mask_distribution_proven": false,
+      "claims_production_threshold_mldsa_security": false,
+      "claims_rejection_distribution_preservation": false,
+      "claims_selected_backend_proof_closure": false,
+      "claims_standard_verifier_compatibility_complete": false,
+      "claims_theorem_closure": false
+    },
+    "components": {
+      "design_space_boundary_gate": true,
+      "distributed_mask_mpc_feasibility_gate": true,
+      "distributed_nonce_epsilon_mask_gate": true,
+      "exact_mpc_mask_gate": true,
+      "mldsa_primitive_gate": true,
+      "partial_local_validity_gate": true,
+      "real_dkg_vss_stack_a_gate": true,
+      "two_stack_adr_gate": true
+    },
+    "criterion_status_preserved": {
+      "abort_retry_bias": "partially_met",
+      "aggregate_mask_distribution": "partially_met",
+      "aggregate_rejection_equivalence": "partially_met",
+      "partial_contribution_soundness": "partially_met",
+      "unauthorized_aggregate_reduction": "partially_met"
+    },
+    "evidence_status": "evidence_present_unclosed",
+    "overall_verdict_preserved": "partially_proven",
+    "schema": "lattice-aggregation:post-119-crypto-evidence-index:v1",
+    "status": "post_119_crypto_substrate_indexed"
+  },
+  "proof_artifact_slots": {
+    "criterion_1": {
+      "artifact_slot_statuses": {
+        "required_unclosed": [
+          "aggregate_distribution_artifact_digest",
+          "centralized_distribution_artifact_digest",
+          "external_review_digest",
+          "min_entropy_review_digest",
+          "parameter_selection_digest",
+          "renyi_bound_proof_digest",
+          "selected_mask_construction_digest"
+        ]
+      },
+      "criterion_id": "aggregate_mask_distribution",
+      "status": "criterion1_proof_payload_formalized"
+    },
+    "criterion_2": {
+      "artifact_slot_statuses": {
+        "blocker_inputs_satisfied": [
+          "theorem_closure_blocker_requests"
+        ],
+        "evidence_present_unclosed": [
+          "challenge_bound_artifact_digest",
+          "distributed_nonce_producer_artifact_digest",
+          "external_backend_cryptographic_closure_candidate",
+          "external_backend_evidence_attempt",
+          "external_review_digest",
+          "full_kat_validation_artifact_digest",
+          "hint_bound_artifact_digest",
+          "norm_bound_artifact_digest",
+          "real_recomputation_evidence_digest",
+          "real_threshold_backend_emission_artifact_digest",
+          "rejection_distribution_review_digest",
+          "standard_verifier_compatibility_artifact_digest",
+          "theorem_linkage_artifact_digest",
+          "threshold_output_certificate_digest",
+          "transcript_binding_evidence_digest"
+        ]
+      },
+      "criterion_id": "aggregate_rejection_equivalence",
+      "status": "criterion2_proof_payload_formalized"
+    },
+    "criterion_3": {
+      "artifact_slot_statuses": {
+        "required_unclosed": [
+          "accepted_signature_distribution_proof_digest",
+          "adversarial_abort_policy_corpus_digest",
+          "external_review_digest",
+          "formal_abort_leakage_model_digest",
+          "retry_domain_separation_proof_digest",
+          "sample_size_bucket_rationale_digest",
+          "timeout_retry_policy_digest"
+        ]
+      },
+      "criterion_id": "abort_retry_bias",
+      "status": "criterion3_proof_payload_formalized"
+    }
+  },
+  "schema": "lattice-aggregation.current-closure-dashboard.v1"
+}

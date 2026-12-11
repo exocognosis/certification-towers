@@ -1,0 +1,5 @@
+{
+ "request": "008-rotation-unauthorized",
+ "accepted": false,
+ "error": "member 0 refuses: {\"ok\":false,\"error\":\"transaction not in block 162\"}"
+}

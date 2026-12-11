@@ -1,0 +1,20 @@
+$ /home/user/Developer/lattice-aggregator-lean/demo/run_demo.sh
+==============================================================
+ Dytallix threshold ML-DSA-65 demo  (mode: verify-only)
+==============================================================
+[1/1] Verifying the signature with a third party library (RustCrypto ml-dsa)...
+
+artifact dir : /home/user/Developer/lattice-aggregator-lean/artifacts/real-small-distributed-aggregation/latest
+public key   : 1952 bytes
+signature    : 3309 bytes
+message      : "small distributed aggregation demo"
+
+signature valid          : true
+tampered message rejected : true
+
+PASS: a third party library accepts this threshold-produced ML-DSA-65 signature.
+
+Done. The signature above was produced by a distributed threshold run and
+accepted by an unmodified, third party FIPS 204 verifier.
+
+[exit 0, 0.3s]

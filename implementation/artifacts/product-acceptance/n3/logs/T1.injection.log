@@ -1,0 +1,35 @@
+$ /usr/local/bin/python3 /home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/malicious_injection.py --mpspdz /home/user/Developer/mpspdz-product --parties 3 --port 37233 --report /home/user/Developer/acceptance-final-n3/injection.json validity keccak phase-b opening keygen handover
+compiled mldsa65_sign_attempt-key-3-random-0 in 2.4s
+compiled mldsa65_sign_attempt-a-3-audit-0 in 35.7s
+compiled mldsa65_sign_attempt-b-3-random-0 in 4.4s
+compiled mldsa65_sign_attempt-keygen-3-random-0 in 34.6s
+compiled mldsa65_sign_attempt-handover-3-random-0 in 38.4s
+  a: DZK check 1: 113600 products, 6 levels, FAILED
+{"scenario": "validity", "corrupt_party": 1, "injection": {"DZK_INJECT": "1:113599:1"}, "must_abort_before": "V0", "aborted": true, "opened": {"ctilde": false, "accept": false, "keygen_t": false, "range_sums": false}, "checks_passed": 0, "opening_checks_passed": 0, "reason": "product check failed", "as_expected": true}
+  a: DZK check 1: 113600 products, 6 levels, passed
+  a: DZK opening check: 36800 values, passed
+  a: DZK opening check: 1600 values, passed
+  a: DZK opening check: 1536 values, passed
+  a: DZK check 2: 1452480 products, 7 levels, FAILED
+{"scenario": "keccak", "corrupt_party": 1, "injection": {"DZK_INJECT": "1:1500000:1"}, "must_abort_before": "V1", "aborted": true, "opened": {"ctilde": false, "accept": false, "keygen_t": false, "range_sums": false}, "checks_passed": 1, "opening_checks_passed": 3, "reason": "product check failed", "as_expected": true}
+  a: DZK check 1: 113600 products, 6 levels, passed
+  a: DZK opening check: 36800 values, passed
+  a: DZK opening check: 1600 values, passed
+  a: DZK opening check: 1536 values, passed
+  a: DZK check 2: 1452480 products, 7 levels, passed
+  a: DZK opening check: 384 values, passed
+  b: DZK check 1: 322064 products, 7 levels, passed
+  b: DZK opening check: 110000 values, passed
+  b: DZK opening check: 4418 values, passed
+  b: DZK opening check: 4352 values, passed
+  b: DZK check 2: 1209344 products, 7 levels, FAILED
+{"scenario": "phase-b", "corrupt_party": 1, "injection": {"DZK_INJECT": "1:422064:1"}, "must_abort_before": "V2", "aborted": true, "opened": {"ctilde": false, "accept": false, "keygen_t": false, "range_sums": false}, "checks_passed": 1, "opening_checks_passed": 3, "reason": "product check failed", "as_expected": true}
+  a: DZK check 1: 113600 products, 6 levels, passed
+{"scenario": "opening", "corrupt_party": 1, "injection": {"DZK_INJECT_OPEN": "1:0"}, "must_abort_before": "V0", "aborted": true, "opened": {"ctilde": false, "accept": false, "keygen_t": false, "range_sums": false}, "checks_passed": 1, "opening_checks_passed": 0, "reason": "inconsistent sharing", "as_expected": true}
+  keygen: DZK check 1: 40602 products, 6 levels, FAILED
+{"scenario": "keygen", "corrupt_party": 1, "injection": {"DZK_INJECT": "1:40000:1"}, "must_abort_before": "K0", "aborted": true, "opened": {"ctilde": false, "accept": false, "keygen_t": false, "range_sums": false}, "checks_passed": 0, "opening_checks_passed": 0, "reason": "product check failed", "as_expected": true}
+  handover: DZK opening check: 1536 values, passed
+  handover: DZK check 1: 30976 products, 5 levels, FAILED
+{"scenario": "handover", "corrupt_party": 1, "injection": {"DZK_INJECT": "1:20000:1"}, "must_abort_before": "H1", "aborted": true, "opened": {"ctilde": false, "accept": false, "keygen_t": false, "range_sums": false}, "checks_passed": 0, "opening_checks_passed": 1, "reason": "product check failed", "as_expected": true}
+
+[exit 0, 131.5s]

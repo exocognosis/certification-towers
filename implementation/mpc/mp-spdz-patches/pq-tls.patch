@@ -1,0 +1,52 @@
+diff --git a/Networking/ssl_sockets.h b/Networking/ssl_sockets.h
+index a5c4b4f..9bf8514 100644
+--- a/Networking/ssl_sockets.h
++++ b/Networking/ssl_sockets.h
+@@ -27,8 +27,21 @@ class ssl_ctx : public boost::asio::ssl::context
+ {
+ public:
+     ssl_ctx(string me) :
+-            boost::asio::ssl::context(boost::asio::ssl::context::tlsv12)
++            boost::asio::ssl::context(boost::asio::ssl::context::tlsv13)
+     {
++        // Post-quantum channels: TLS 1.3 only, hybrid ML-KEM-768 key
++        // exchange, ML-DSA-65 certificates on both sides, 256-bit traffic keys.
++        // Any failure to restrict is fatal, so nothing falls back to RSA/ECDHE.
++        SSL_CTX* h = native_handle();
++        if (SSL_CTX_set_min_proto_version(h, TLS1_3_VERSION) != 1 or
++                SSL_CTX_set_max_proto_version(h, TLS1_3_VERSION) != 1 or
++                SSL_CTX_set1_groups_list(h, "X25519MLKEM768") != 1 or
++                SSL_CTX_set1_sigalgs_list(h, "mldsa65") != 1 or
++                SSL_CTX_set1_client_sigalgs_list(h, "mldsa65") != 1 or
++                SSL_CTX_set_ciphersuites(h,
++                        "TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256") != 1)
++            throw runtime_error("cannot restrict TLS to post-quantum settings");
++
+         string prefix = SSL_DIR + me;
+         string cert_file = prefix + ".pem";
+         string key_file = prefix + ".key";
+@@ -56,7 +69,10 @@ public:
+                 (client ? "client" : "server") << endl;
+ #endif
+         lowest_layer().assign(boost::asio::ip::tcp::v4(), plaintext_socket);
+-        set_verify_mode(boost::asio::ssl::verify_peer);
++        // fail_if_no_peer_cert: without it a server accepts a client that
++        // sends no certificate, and the name check below never runs
++        set_verify_mode(boost::asio::ssl::verify_peer |
++                boost::asio::ssl::verify_fail_if_no_peer_cert);
+         set_verify_callback(boost::asio::ssl::host_name_verification(other));
+         if (client)
+             try
+diff --git a/Scripts/setup-ssl.sh b/Scripts/setup-ssl.sh
+index d0c1397..16a1e81 100755
+--- a/Scripts/setup-ssl.sh
++++ b/Scripts/setup-ssl.sh
+@@ -11,7 +11,7 @@ test -e $ssl_dir || mkdir $ssl_dir
+ echo Setting up SSL for $n parties
+ 
+ for i in `seq 0 $[n-1]`; do
+-    openssl req -newkey rsa -nodes -x509 -out $ssl_dir/P$i.pem -keyout $ssl_dir/P$i.key -subj "/CN=P$i"
++    openssl req -newkey ML-DSA-65 -nodes -x509 -addext basicConstraints=critical,CA:FALSE -addext subjectAltName=DNS:P$i -out $ssl_dir/P$i.pem -keyout $ssl_dir/P$i.key -subj "/CN=P$i"
+ done
+ 
+ rm -v $ssl_dir/*.0

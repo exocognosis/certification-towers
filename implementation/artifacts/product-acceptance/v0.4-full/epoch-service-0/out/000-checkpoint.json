@@ -1,0 +1,8 @@
+{
+ "request": "000-checkpoint",
+ "type": "checkpoint",
+ "attempts": 1,
+ "seconds": 11.2,
+ "accepted": true,
+ "certificate_verify": true
+}

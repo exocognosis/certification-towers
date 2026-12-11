@@ -1,0 +1,135 @@
+{
+  "claim_boundary": "readiness preflight only; external proof and validation packages present",
+  "claim_flags": {
+    "claims_cavp_acvts_validation": false,
+    "claims_criterion_met": false,
+    "claims_fips_validation": false,
+    "claims_production_threshold_mldsa_security": false,
+    "claims_rejection_distribution_preservation": false,
+    "claims_selected_backend_proof_closure": false,
+    "claims_standard_verifier_compatibility_complete": false,
+    "claims_theorem_closure": false
+  },
+  "generated_at": "2026-07-18T21:17:07Z",
+  "inputs": {
+    "accepted_distribution_abort_review": {
+      "path": "artifacts/p1-accepted-distribution-abort-review/latest/manifest.json",
+      "present": true,
+      "sha256": "2ea16442c87562fa80ee57083056d88d60ce139c35fc0d9a47eafb401403aa2d"
+    },
+    "backend_capture": {
+      "path": "artifacts/backend-emission-capture/latest/capture.json",
+      "present": true,
+      "sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057"
+    },
+    "backend_manifest": {
+      "path": "artifacts/backend-emission-capture/latest/manifest.json",
+      "present": true,
+      "sha256": "fc3eb6201e7cfc8e80882e00e24953c6d60e96f9870fbbffcbf7f52c440b8dbe"
+    },
+    "criterion2_manifest": {
+      "path": "docs/cryptography/criterion-2-proof-substance.json",
+      "present": true,
+      "sha256": "cec417e751d0195663d068d581464f05a650f2ffe1bec481c4479aff313cf84d"
+    },
+    "full_kat_cavp_validation_review": {
+      "path": "artifacts/p1-full-kat-cavp-validation-review/latest/manifest.json",
+      "present": true,
+      "sha256": "2585e64e910fe245cee7854dbd3e3e80c713c67d8a157a44cc5319f4918ccc2d"
+    },
+    "rejection_batch": {
+      "path": "artifacts/p1-rejection-equivalence-batch/latest/batch.json",
+      "present": true,
+      "sha256": "148b990475c187beb8f006a58dd2337be88677a4f1dfb0ce0bece507d4e502b1"
+    },
+    "rejection_distribution_preservation_review": {
+      "path": "artifacts/p1-rejection-distribution-preservation-review/latest/manifest.json",
+      "present": true,
+      "sha256": "340ef7640593afa3a33ef422c9ddd03d0a354ed5094e4473a2ae0e7e033e94ef"
+    }
+  },
+  "name": "theorem-closure-blocker-requests-v1",
+  "request_boundary": "This artifact defines the exact externally reviewed proof and validation packages required by theorem-review flags. It does not assert theorem closure, CAVP/ACVTS certification, or FIPS validation.",
+  "request_digest_sha256": "c63a026a4cc99a7d3b09471dda01500c623d1c33edbd4322b0bbaf197625b97b",
+  "request_status": "blocker_inputs_satisfied",
+  "required_packages": {
+    "full_kat_cavp_validation_review": {
+      "can_be_satisfied_from_current_repo": false,
+      "current_status": "package_ready",
+      "description": "Externally reviewed ML-DSA-65 KAT/CAVP validation package for the selected provider and capture, including positive vectors, negative mutation vectors, length vectors, and implementation digest binding.",
+      "expected_path": "artifacts/p1-full-kat-cavp-validation-review/latest/manifest.json",
+      "package_class": "full_kat_cavp_validation_review",
+      "ready_status": "reviewed_full_kat_cavp_validation_ready",
+      "required_checks": [
+        "provider_kat_vectors_passed",
+        "fips204_mldsa65_kat_passed",
+        "acvts_or_cavp_campaign_reviewed",
+        "signing_verification_vectors_reviewed",
+        "mutation_negative_vectors_reviewed",
+        "public_key_signature_length_vectors_reviewed",
+        "implementation_digest_bound",
+        "binds_backend_capture_digest",
+        "binds_backend_manifest_digest",
+        "external_reviewer_digest_present"
+      ],
+      "required_claim_boundary": "conformance/proof-review evidence",
+      "required_claim_flags": {
+        "claims_cavp_acvts_validation": false,
+        "claims_criterion_met": false,
+        "claims_fips_validation": false,
+        "claims_production_threshold_mldsa_security": false,
+        "claims_rejection_distribution_preservation": false,
+        "claims_selected_backend_proof_closure": false,
+        "claims_standard_verifier_compatibility_complete": false,
+        "claims_theorem_closure": false
+      },
+      "required_source_inputs": {
+        "backend_capture_sha256": "360c86b1dcd23f5cf1d6858b853b1722dd1dc63fffece4d1bed7a42f79325057",
+        "backend_manifest_sha256": "fc3eb6201e7cfc8e80882e00e24953c6d60e96f9870fbbffcbf7f52c440b8dbe"
+      },
+      "satisfies_review_flag": "full_kat_validation_reviewed",
+      "schema": "lattice-aggregation:p1-full-kat-cavp-validation-review:v1"
+    },
+    "rejection_distribution_preservation_review": {
+      "can_be_satisfied_from_current_repo": false,
+      "current_status": "package_ready",
+      "description": "Externally reviewed proof package that bounds accepted threshold signature distribution against centralized ML-DSA behavior and covers selective abort, withholding, restart leakage, concurrency, and concrete loss terms.",
+      "expected_path": "artifacts/p1-rejection-distribution-preservation-review/latest/manifest.json",
+      "package_class": "rejection_distribution_preservation_review",
+      "ready_status": "reviewed_rejection_distribution_preservation_ready",
+      "required_checks": [
+        "accepted_distribution_distance_bound_reviewed",
+        "threshold_accepted_distribution_reviewed",
+        "centralized_mldsa_reference_distribution_reviewed",
+        "rejection_sampling_conditioning_reviewed",
+        "selective_abort_withholding_bound_reviewed",
+        "restart_leakage_bound_reviewed",
+        "concurrency_model_reviewed",
+        "concrete_loss_bound_nonvacuous",
+        "binds_rejection_batch_digest",
+        "binds_distribution_abort_review_digest",
+        "external_reviewer_digest_present"
+      ],
+      "required_claim_boundary": "conformance/proof-review evidence",
+      "required_claim_flags": {
+        "claims_cavp_acvts_validation": false,
+        "claims_criterion_met": false,
+        "claims_fips_validation": false,
+        "claims_production_threshold_mldsa_security": false,
+        "claims_rejection_distribution_preservation": false,
+        "claims_selected_backend_proof_closure": false,
+        "claims_standard_verifier_compatibility_complete": false,
+        "claims_theorem_closure": false
+      },
+      "required_source_inputs": {
+        "accepted_distribution_abort_review_sha256": "2ea16442c87562fa80ee57083056d88d60ce139c35fc0d9a47eafb401403aa2d",
+        "rejection_batch_sha256": "148b990475c187beb8f006a58dd2337be88677a4f1dfb0ce0bece507d4e502b1"
+      },
+      "satisfies_review_flag": "rejection_distribution_preservation_reviewed",
+      "schema": "lattice-aggregation:p1-rejection-distribution-preservation-review:v1"
+    }
+  },
+  "schema": "lattice-aggregation:theorem-closure-blocker-requests:v1",
+  "schema_version": 1,
+  "selected_profile": "ML-DSA-65 coordinator-assisted Shamir nonce DKG P1"
+}

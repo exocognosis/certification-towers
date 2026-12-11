@@ -1,0 +1,16 @@
+"""Latency probe: a chain of dependent multiplications, then one opening.
+
+    compile.py -P 8380417 committee_round_probe <multiplications>
+
+Each multiplication needs the previous result, so the run takes one
+multiplication round per multiplication. measure_round_cost.py compares two
+chain lengths to find what one round costs.
+"""
+from Compiler.library import print_ln
+from Compiler.types import sint
+
+LENGTH = int(program.args[1])
+x = sint(3)
+for _ in range(LENGTH):
+    x = x * x + 1
+print_ln("probe %s", x.reveal())

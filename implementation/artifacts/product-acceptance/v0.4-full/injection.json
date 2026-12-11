@@ -1,0 +1,120 @@
+{
+ "parties": 3,
+ "protocol": "malicious-atlas-party-test.x",
+ "runs": [
+  {
+   "scenario": "validity",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:113599:1"
+   },
+   "must_abort_before": "V0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 0,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "keccak",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:1500000:1"
+   },
+   "must_abort_before": "V1",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 2,
+   "opening_checks_passed": 5,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "phase-b",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:422064:1"
+   },
+   "must_abort_before": "V2",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 1,
+   "opening_checks_passed": 3,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "opening",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT_OPEN": "1:0"
+   },
+   "must_abort_before": "V0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 1,
+   "opening_checks_passed": 0,
+   "reason": "inconsistent sharing",
+   "as_expected": true
+  },
+  {
+   "scenario": "keygen",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:40000:1"
+   },
+   "must_abort_before": "K0",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 0,
+   "reason": "product check failed",
+   "as_expected": true
+  },
+  {
+   "scenario": "handover",
+   "corrupt_party": 1,
+   "injection": {
+    "DZK_INJECT": "1:20000:1"
+   },
+   "must_abort_before": "H1",
+   "aborted": true,
+   "opened": {
+    "ctilde": false,
+    "accept": false,
+    "keygen_t": false,
+    "range_sums": false
+   },
+   "checks_passed": 0,
+   "opening_checks_passed": 1,
+   "reason": "product check failed",
+   "as_expected": true
+  }
+ ]
+}

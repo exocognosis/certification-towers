@@ -1,0 +1,15 @@
+$ /usr/local/bin/python3 /home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py --mpspdz /home/user/Developer/mpspdz-product --parties 3 --protocol malicious-atlas-party.x --port 37195 --report /home/user/Developer/acceptance-final-n3/handover-honest.json --mode audit --seed 1111111111111111111111111111111111111111111111111111111111111111 --rnd 0303030303030303030303030303030303030303030303030303030303030303 --handover honest
+compiled mldsa65_sign_attempt-handover-3-random-0 in 32.0s
+compiled mldsa65_sign_attempt-b-3-random-0 in 4.5s
+compiled mldsa65_sign_attempt-a-3-audit-0 in 33.9s
+handover (honest): accepted=True residual_nonzero=0 range_sums=6
+attempt 0: accept=1 c~=c573216cbc78c186...
+{"parties": 3, "protocol": "malicious-atlas-party.x", "mode": "audit", "message": "checkpoint 1", "handover": {"scenario": "honest", "dealers": 5, "dealer_threshold": 3, "corrupt_dealer": null, "residual_nonzero": 0, "residual_matches_prediction": true, "range_sums_opened": 6, "range_sums_nonzero": 0, "accepted": true, "expected_accept": true}, "signature_bytes": 3309, "python_verify": true, "rustcrypto_verify": true, "signature_matches_reference": true}
+
+[exit 0, 79.5s]
+$ /usr/local/bin/python3 /home/user/Developer/lattice-aggregator-lean/scripts/committee_signing/run_committee_signing.py --mpspdz /home/user/Developer/mpspdz-product --parties 3 --protocol malicious-atlas-party.x --port 37214 --report /home/user/Developer/acceptance-final-n3/handover-offset.json --handover offset
+compiled mldsa65_sign_attempt-handover-3-random-0 in 31.7s
+handover (offset): accepted=False residual_nonzero=1536 range_sums=0
+{"handover": {"scenario": "offset", "dealers": 5, "dealer_threshold": 3, "corrupt_dealer": 1, "residual_nonzero": 1536, "residual_matches_prediction": true, "range_sums_opened": 0, "range_sums_nonzero": 0, "accepted": false, "expected_accept": false}, "as_expected": true}
+
+[exit 0, 32.1s]

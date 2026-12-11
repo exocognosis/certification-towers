@@ -1,0 +1,29 @@
+{
+  "actual_external_capture_ready": true,
+  "attempt_manifest_path": "/tmp/lattice-p1-strict-run/nonce-staged/manifest.json",
+  "attempt_manifest_sha256": "fbd9838b7c452b951752d2d7050eaf20df8582bc26d9a2c60bd2a1a533ca5e0e",
+  "attempt_quarantine": {
+    "allowed_use": "preexisting external backend capture file gated by admissible readiness",
+    "quarantined": false,
+    "reason": null
+  },
+  "attempt_source_profile": "admissible_external_backend_capture",
+  "attempt_status": "capture_promoted",
+  "blockers": [],
+  "claim_boundary": "conformance/proof-review evidence",
+  "closure_boundary": "Actual external nonce-producer capture gate only; even a ready capture remains proof-review evidence until rejection-distribution and theorem obligations are discharged.",
+  "expected_source_profile": "admissible_external_backend_capture",
+  "gate_status": "actual_external_capture_ready",
+  "generated_at": "2026-07-07T16:52:03Z",
+  "handoff_manifest_path": "/tmp/lattice-p1-strict-run/nonce-staged/handoff/manifest.json",
+  "handoff_manifest_sha256": "2a233f99a89a2197254ea50c5d4f0efa0caefef61eabebc52775dc3952b527e6",
+  "handoff_quarantine": {
+    "allowed_use": "preexisting external backend capture file gated by admissible readiness",
+    "quarantined": false,
+    "reason": null
+  },
+  "handoff_source_profile": "admissible_external_backend_capture",
+  "root": "/home/user/Documents/Lattice Aggregation",
+  "schema": "lattice-aggregation:p1-actual-external-nonce-producer-gate:v1",
+  "schema_version": 1
+}

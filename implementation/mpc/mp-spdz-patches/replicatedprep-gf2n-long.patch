@@ -1,0 +1,11 @@
+--- a/Protocols/ReplicatedPrep.hpp	2026-10-16 15:33:34
++++ b/Protocols/ReplicatedPrep.hpp	2026-10-16 15:33:34
+@@ -1093,7 +1093,7 @@
+         for (size_t j = n_bits; j < x.second.size(); j++)
+         {
+             auto& mask = *dit++;
+-            int masked = (*oit++).get();
++            int masked = (*oit++).get_bit(0);
+             auto overflow = mask
+                     + T::constant(masked, this->proc->P.my_num(),
+                             this->proc->MC.get_alphai())

@@ -1,0 +1,99 @@
+{
+  "schema_id": "lattice-aggregation:publication-evidence-state:v1",
+  "reviewed_on": "2026-09-28",
+  "baseline_source_commit": "29b6db66b6238fc722f5d0c119f01f06e61880de",
+  "project_status": {
+    "overall_verdict": "partially_proven",
+    "production_ready": false,
+    "theorem_closed": false,
+    "external_cryptographic_review_complete": false
+  },
+  "criteria": {
+    "aggregate_mask_distribution": "partially_met",
+    "aggregate_rejection_equivalence": "partially_met",
+    "abort_retry_bias": "partially_met",
+    "partial_contribution_soundness": "partially_met",
+    "unauthorized_aggregate_reduction": "partially_met"
+  },
+  "committed_demo": {
+    "evidence_class": "small_scale_engineering_evidence",
+    "standard_signature_bytes": 3309,
+    "standard_public_key_bytes": 1952,
+    "independent_rustcrypto_verification": true,
+    "tampered_message_rejected": true,
+    "trusted_setup_dealt_then_shared": true,
+    "dealerless_dkg": false,
+    "no_single_secret_signing_path": false,
+    "production_scale": false,
+    "committed_run_rejected_attempts": 0,
+    "retry_infrastructure_exercised_separately": true,
+    "orchestrator_has_privileged_acceptance_information": true,
+    "closes_secure_distributed_rejection_sampling": false,
+    "closes_selective_abort_resistance": false
+  },
+  "blind_runs": {
+    "evidence_class": "small_scale_engineering_evidence",
+    "rnd_mode": "party_contributed",
+    "rnd_or_rhopp_known_to_any_process": false,
+    "orchestrator_preselected_accepted_attempt": false,
+    "separation": "single_host_process_and_code_path",
+    "completed_sessions": [
+      {
+        "artifact": "artifacts/real-small-distributed-aggregation/blind-party-rnd/",
+        "attempts": 1,
+        "rejected_attempts": 0,
+        "standard_verifier_accepted": true
+      },
+      {
+        "artifact": "artifacts/real-small-distributed-aggregation/blind-party-rnd-2/",
+        "attempts": 4,
+        "rejected_attempts": 3,
+        "standard_verifier_accepted": true
+      }
+    ],
+    "aborted_sessions": [
+      {
+        "artifact": "artifacts/real-small-distributed-aggregation/blind-party-rnd-aborted/",
+        "rejected_attempts_before_abort": 7,
+        "outcome": "all parties killed at the start of attempt 8; no output; runner failed closed"
+      }
+    ],
+    "independent_rustcrypto_verification": true,
+    "private_mpc_material_deleted": true,
+    "byte_exact_oracle_check_possible": false,
+    "exercises_lemma_em2_assumption_a4": true,
+    "mask_secrecy_from_signing_process": false,
+    "closes_secure_distributed_rejection_sampling": false,
+    "closes_selective_abort_resistance": false
+  },
+  "profile_p1": {
+    "role": "compatibility_baseline",
+    "architecture": "coordinator_assisted",
+    "trust_assumption": "TEE_or_HSM_backed_coordinator",
+    "transitional_architecture": true,
+    "final_decentralized_objective": false,
+    "production_approved": false
+  },
+  "scale": {
+    "research_target_validators": 10000,
+    "research_target_threshold": 6667,
+    "quorum_scale_execution_verified": false,
+    "committee_architecture_status": "candidate_to_measure_not_selected_endpoint"
+  },
+  "review_classes": {
+    "internal_automated_analysis": "development_evidence_only",
+    "internal_human_review": "internal_review_only",
+    "independent_external_cryptographic_review": "not_complete",
+    "external_security_audit": "not_complete"
+  },
+  "prohibited_claims": [
+    "production threshold ML-DSA security",
+    "theorem closure",
+    "dealerless demo setup",
+    "no-single-secret committed demo",
+    "secure distributed rejection equivalence",
+    "selective-abort resistance",
+    "quorum-scale execution",
+    "external audit completion"
+  ]
+}

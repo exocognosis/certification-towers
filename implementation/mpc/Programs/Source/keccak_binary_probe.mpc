@@ -1,0 +1,123 @@
+"""Feasibility probe: SHAKE256 on binary shares, fed from arithmetic bits (prototype).
+
+Compile with MP-SPDZ over the ML-DSA field, with mixed circuits (daBits):
+
+    compile.py -X -P 8380417 keccak_binary_probe <msg_bits> <out_bits>
+
+Party 0 inputs msg_bits arithmetic bits (Player-Data/Input-P0-0, one 0/1 per line), as
+phase a of mldsa65_sign_attempt holds mu || w1Encode(w1). Each bit moves to the binary
+circuit with one daBit (r, r'): the parties open b xor r = b + r - 2br and take r' xor it.
+SHAKE256 then runs on lanes held as 64-bit binary registers: theta, rho, pi and iota are
+local, and chi is one AND layer of 1600 bits per Keccak round. The output bits are opened.
+
+With msg_bits = 6656 (mu || w1, 832 bytes) SHAKE256 absorbs 7 blocks, so the AND depth is
+7 * 24 = 168, against 5 multiplication rounds per Keccak round on arithmetic bits.
+"""
+
+import math
+
+MSG_BITS = int(program.args[1])
+OUT_BITS = int(program.args[2])
+RATE_BITS = 1088
+
+ROUND_CONSTANTS = (
+    0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000,
+    0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009,
+    0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A,
+    0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A,
+    0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008,
+)
+ROTATION_OFFSETS = (
+    (0, 36, 3, 41, 18),
+    (1, 44, 10, 45, 2),
+    (62, 6, 43, 15, 61),
+    (28, 55, 25, 21, 56),
+    (27, 20, 39, 8, 14),
+)
+
+sb64 = sbits.get_type(64)
+sb1600 = sbits.get_type(1600)
+
+
+def to_binary(b):
+    """Arithmetic bits (sint vector) to one binary register of len(b) bits, with daBits."""
+    n = len(b)
+    r, r2 = sint.get_dabit(size=n)
+    c = (b + r - 2 * b * r).reveal()
+    cb = cbits.get_type(n)()
+    cbits.conv_regint_by_bit(n, cb, c)
+    return r2 ^ cb
+
+
+def bits_of(reg, n):
+    return reg.bit_decompose(n)
+
+
+def rot(lane, r):
+    """Lane rotated left by r: bit z of the result is bit z - r of lane."""
+    r %= 64
+    if r == 0:
+        return lane
+    bits = bits_of(lane, 64)
+    return sb64.bit_compose(bits[64 - r:] + bits[:64 - r])
+
+
+def keccak_f(A):
+    """A[x][y]: 64-bit lanes. One AND layer per round (chi on all 1600 bits at once)."""
+    for rc in ROUND_CONSTANTS:
+        C = [A[x][0] ^ A[x][1] ^ A[x][2] ^ A[x][3] ^ A[x][4] for x in range(5)]
+        D = [C[(x - 1) % 5] ^ rot(C[(x + 1) % 5], 1) for x in range(5)]
+        A = [[A[x][y] ^ D[x] for y in range(5)] for x in range(5)]
+        B = [[None] * 5 for _ in range(5)]
+        for x in range(5):
+            for y in range(5):
+                B[y][(2 * x + 3 * y) % 5] = rot(A[x][y], ROTATION_OFFSETS[x][y])
+        # chi: B[x] ^ (~B[x+1] & B[x+2]), all 25 lanes in one 1600-bit AND
+        order = [(x, y) for y in range(5) for x in range(5)]
+        flat = lambda f: sb1600.bit_compose(sum((bits_of(f(x, y), 64) for x, y in order), []))
+        left = flat(lambda x, y: ~B[(x + 1) % 5][y])
+        right = flat(lambda x, y: B[(x + 2) % 5][y])
+        prod = bits_of(left & right, 1600)
+        A = [[None] * 5 for _ in range(5)]
+        for i, (x, y) in enumerate(order):
+            A[x][y] = B[x][y] ^ sb64.bit_compose(prod[64 * i:64 * (i + 1)])
+        A[0][0] = A[0][0] ^ sb64(rc)
+    return A
+
+
+def shake256(msg_bits, out_bits):
+    """msg_bits: list of single binary bits (sbit), LSB first per byte, as FIPS 202."""
+    assert len(msg_bits) % 8 == 0 and out_bits <= RATE_BITS
+    n_bytes = len(msg_bits) // 8
+    padded = -(-(n_bytes + 1) // 136) * 136
+    pad = [(0x1F >> i) & 1 for i in range(8)] + [0] * ((padded - n_bytes - 1) * 8)
+    pad[-1] ^= 1
+    A = [[sb64(0) for y in range(5)] for x in range(5)]
+    for blk in range(padded // 136):
+        lo = blk * RATE_BITS
+        for i in range(RATE_BITS // 64):
+            x, y = i % 5, i // 5
+            lane_bits, const = [], 0
+            for z in range(64):
+                j = lo + 64 * i + z
+                if j < len(msg_bits):
+                    lane_bits.append(msg_bits[j])
+                else:
+                    lane_bits.append(sbit(0))
+                    const |= pad[j - len(msg_bits)] << z
+            A[x][y] = A[x][y] ^ sb64.bit_compose(lane_bits) ^ sb64(const)
+        A = keccak_f(A)
+    out = []
+    for i in range(-(-out_bits // 64)):
+        out += bits_of(A[i % 5][i // 5], 64)
+    return out[:out_bits]
+
+
+b = sint.get_input_from(0, size=MSG_BITS)
+reg = to_binary(b)
+msg = bits_of(reg, MSG_BITS)
+digest = shake256(msg, OUT_BITS)
+for i in range(-(-OUT_BITS // 64)):
+    w = sbits.get_type(64).bit_compose(digest[64 * i:64 * (i + 1)]).reveal()
+    print_ln('word %s %s', i, w)
