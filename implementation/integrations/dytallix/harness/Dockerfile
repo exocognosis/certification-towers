@@ -10,7 +10,7 @@ FROM rust:1-trixie
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         build-essential clang make cmake automake libtool git python3 curl ca-certificates time \
         openssl libssl-dev libgmp-dev libntl-dev libsodium-dev libboost-dev libboost-filesystem-dev \
-        libboost-iostreams-dev libboost-thread-dev iproute2 procps m4 yasm \
+        libboost-iostreams-dev libboost-thread-dev iproute2 procps m4 yasm python3-cryptography \
     && rm -rf /var/lib/apt/lists/*
 COPY . /opt/latagg-src
 RUN git -C /opt/latagg-src init -q && git -C /opt/latagg-src add -A \
