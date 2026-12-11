@@ -4,6 +4,8 @@
 
 This repository holds the papers, the Lean proofs, the analysis scripts and the measured run data behind them. Every derived number in the papers regenerates from here. Measured numbers regenerate from the run summaries in `data/`. What is not included is listed under *Measured data*. The implementation lives in [exocognosis/cairn](https://github.com/exocognosis/cairn).
 
+<p align="center"><img src="docs/protocol.svg" alt="Certification Towers protocol: validators vote; votes are committed under a Merkle root R; a committee signs one standard ML-DSA-65 signature inside an MPC; the certificate is verified, deaggregated and used to prune; blocks, checkpoints, epochs and keys form a tower." width="100%"></p>
+
 Status: research preview. **No external cryptographic review yet.** Claims carry a status label: *proved*, *derived*, *measured*, *projected* or *open*.
 
 ---
