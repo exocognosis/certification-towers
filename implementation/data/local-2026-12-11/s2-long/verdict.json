@@ -1,0 +1,92 @@
+{
+ "certified": 9,
+ "max_consecutive": 9,
+ "skipped": [],
+ "p95_s": 2303,
+ "max_s": 2303,
+ "median_s": 373,
+ "block_s_overall": 1.3442,
+ "block_s_per_epoch": [
+  {
+   "epoch_from": 720,
+   "block_s": 1.3471
+  },
+  {
+   "epoch_from": 1440,
+   "block_s": 1.3338
+  },
+  {
+   "epoch_from": 2160,
+   "block_s": 1.3496
+  },
+  {
+   "epoch_from": 2880,
+   "block_s": 1.3429
+  },
+  {
+   "epoch_from": 3600,
+   "block_s": 1.3664
+  },
+  {
+   "epoch_from": 4320,
+   "block_s": 1.3638
+  },
+  {
+   "epoch_from": 5040,
+   "block_s": 1.3287
+  },
+  {
+   "epoch_from": 5760,
+   "block_s": 1.3212
+  }
+ ],
+ "per_boundary": [
+  {
+   "boundary": 720,
+   "latency_s": 2303,
+   "blocks": 1707
+  },
+  {
+   "boundary": 1440,
+   "latency_s": 1333,
+   "blocks": 987
+  },
+  {
+   "boundary": 2160,
+   "latency_s": 373,
+   "blocks": 267
+  },
+  {
+   "boundary": 2880,
+   "latency_s": 272,
+   "blocks": 196
+  },
+  {
+   "boundary": 3600,
+   "latency_s": 662,
+   "blocks": 477
+  },
+  {
+   "boundary": 4320,
+   "latency_s": 473,
+   "blocks": 338
+  },
+  {
+   "boundary": 5040,
+   "latency_s": 70,
+   "blocks": 52
+  },
+  {
+   "boundary": 5760,
+   "latency_s": 70,
+   "blocks": 53
+  },
+  {
+   "boundary": 6480,
+   "latency_s": 287,
+   "blocks": 200
+  }
+ ],
+ "hours": 2.49,
+ "pass": true
+}

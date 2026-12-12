@@ -403,5 +403,123 @@
   ],
   "phase_a_median_s": 21.2,
   "phase_b_median_s": 12.8
+ },
+ {
+  "run": "s2-clean",
+  "implementation_commit": "eaa5323",
+  "window_deadline": false,
+  "attempt_blocks": 60,
+  "start_slack": 6,
+  "epoch_length": 720,
+  "block_s": 1.351,
+  "fault": "none",
+  "certified": 5,
+  "skipped": 0,
+  "signed_heights": [
+   2160,
+   2880,
+   3600
+  ],
+  "median_s": 600,
+  "p95_s": 2127,
+  "max_s": 2127,
+  "attempts_member0": 11,
+  "accepted": 3,
+  "missed_windows_all_members": 4,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    2127
+   ],
+   [
+    1440,
+    1154
+   ],
+   [
+    2160,
+    181
+   ],
+   [
+    2880,
+    600
+   ],
+   [
+    3600,
+    80
+   ]
+  ],
+  "phase_a_median_s": 51.0,
+  "phase_b_median_s": 30.4
+ },
+ {
+  "run": "s2-long",
+  "implementation_commit": "eaa5323",
+  "window_deadline": false,
+  "attempt_blocks": 70,
+  "start_slack": 6,
+  "epoch_length": 720,
+  "block_s": 1.3442,
+  "fault": "none",
+  "certified": 9,
+  "skipped": 0,
+  "signed_heights": [
+   2160,
+   2880,
+   3600,
+   4320,
+   5040,
+   5760,
+   6480
+  ],
+  "median_s": 373,
+  "p95_s": 2303,
+  "max_s": 2303,
+  "attempts_member0": 25,
+  "accepted": 7,
+  "missed_windows_all_members": 8,
+  "window_ended_all_members": 0,
+  "kappa_refusals_all_members": 0,
+  "latency_per_boundary": [
+   [
+    720,
+    2303
+   ],
+   [
+    1440,
+    1333
+   ],
+   [
+    2160,
+    373
+   ],
+   [
+    2880,
+    272
+   ],
+   [
+    3600,
+    662
+   ],
+   [
+    4320,
+    473
+   ],
+   [
+    5040,
+    70
+   ],
+   [
+    5760,
+    70
+   ],
+   [
+    6480,
+    287
+   ]
+  ],
+  "phase_a_median_s": 46.2,
+  "phase_b_median_s": 28.1
  }
 ]

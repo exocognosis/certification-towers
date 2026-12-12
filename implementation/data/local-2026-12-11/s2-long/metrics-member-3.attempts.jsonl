@@ -1,0 +1,60 @@
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-2", "s": 0.06, "t": 1797044444.1}
+{"event": "missed_window", "height": 2009, "into": 7, "k": 8, "mpc_epoch": 0, "rid": "tower-2", "t": 1797044444.1}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2072, "into": 0, "k": 9, "mpc_epoch": 0, "phase": "a", "rid": "tower-2", "s": 43.6, "stderr": {}, "t": 1797044571.0, "wall_s": 43.5}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2072, "into": 0, "k": 9, "mpc_epoch": 0, "phase": "b", "rid": "tower-2", "s": 27.5, "stderr": {}, "t": 1797044598.5, "wall_s": 27.3}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2142, "into": 0, "k": 10, "mpc_epoch": 0, "phase": "a", "rid": "tower-2", "s": 46.4, "stderr": {}, "t": 1797044671.2, "wall_s": 46.3}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2142, "into": 0, "k": 10, "mpc_epoch": 0, "phase": "b", "rid": "tower-2", "s": 27.3, "stderr": {}, "t": 1797044698.6, "wall_s": 27.3}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-3", "s": 0.07, "t": 1797044698.7}
+{"event": "missed_window", "height": 2193, "into": 31, "k": 0, "mpc_epoch": 0, "rid": "tower-3", "t": 1797044698.8}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2233, "into": 1, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 45.7, "stderr": {}, "t": 1797044795.1, "wall_s": 45.6}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2233, "into": 1, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 28.9, "stderr": {}, "t": 1797044824.0, "wall_s": 28.8}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2302, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 47.1, "stderr": {}, "t": 1797044895.4, "wall_s": 47.0}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2302, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 28.1, "stderr": {}, "t": 1797044923.4, "wall_s": 28.0}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2372, "into": 0, "k": 3, "mpc_epoch": 0, "phase": "a", "rid": "tower-3", "s": 47.8, "stderr": {}, "t": 1797044993.5, "wall_s": 47.7}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2372, "into": 0, "k": 3, "mpc_epoch": 0, "phase": "b", "rid": "tower-3", "s": 29.3, "stderr": {}, "t": 1797045022.8, "wall_s": 29.2}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-4", "s": 0.11, "t": 1797045623.2}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2882, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 42.3, "stderr": {}, "t": 1797045665.5, "wall_s": 42.3}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2882, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 27.3, "stderr": {}, "t": 1797045692.8, "wall_s": 27.1}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2952, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 46.1, "stderr": {}, "t": 1797045765.2, "wall_s": 46.0}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 2952, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 27.1, "stderr": {}, "t": 1797045792.4, "wall_s": 27.1}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3022, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-4", "s": 46.7, "stderr": {}, "t": 1797045863.3, "wall_s": 46.5}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3022, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-4", "s": 28.2, "stderr": {}, "t": 1797045891.4, "wall_s": 28.1}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-5", "s": 0.12, "t": 1797046588.4}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3602, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 38.9, "stderr": {}, "t": 1797046627.3, "wall_s": 38.8}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3602, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 23.9, "stderr": {}, "t": 1797046651.3, "wall_s": 23.9}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3672, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 38.3, "stderr": {}, "t": 1797046722.2, "wall_s": 38.3}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3672, "into": 0, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 23.9, "stderr": {}, "t": 1797046746.1, "wall_s": 23.9}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3742, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 41.9, "stderr": {}, "t": 1797046822.5, "wall_s": 41.8}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3742, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 27.0, "stderr": {}, "t": 1797046849.5, "wall_s": 27.0}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3813, "into": 1, "k": 3, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 45.5, "stderr": {}, "t": 1797046923.4, "wall_s": 45.5}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3813, "into": 1, "k": 3, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 28.3, "stderr": {}, "t": 1797046951.8, "wall_s": 28.2}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3882, "into": 0, "k": 4, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 45.6, "stderr": {}, "t": 1797047023.7, "wall_s": 45.6}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3882, "into": 0, "k": 4, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 29.6, "stderr": {}, "t": 1797047053.3, "wall_s": 29.5}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3953, "into": 1, "k": 5, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 48.0, "stderr": {}, "t": 1797047125.5, "wall_s": 47.9}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 3953, "into": 1, "k": 5, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 28.8, "stderr": {}, "t": 1797047154.3, "wall_s": 28.7}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4022, "into": 0, "k": 6, "mpc_epoch": 0, "phase": "a", "rid": "tower-5", "s": 46.9, "stderr": {}, "t": 1797047219.5, "wall_s": 46.8}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4022, "into": 0, "k": 6, "mpc_epoch": 0, "phase": "b", "rid": "tower-5", "s": 29.1, "stderr": {}, "t": 1797047248.6, "wall_s": 28.9}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-6", "s": 0.08, "t": 1797047574.9}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4323, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-6", "s": 50.0, "stderr": {}, "t": 1797047625.0, "wall_s": 50.0}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4323, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-6", "s": 29.7, "stderr": {}, "t": 1797047654.7, "wall_s": 29.6}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4393, "into": 1, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-6", "s": 47.8, "stderr": {}, "t": 1797047720.8, "wall_s": 47.7}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4393, "into": 1, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-6", "s": 29.5, "stderr": {}, "t": 1797047750.3, "wall_s": 29.4}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4463, "into": 1, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-6", "s": 49.8, "stderr": {}, "t": 1797047820.3, "wall_s": 49.8}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4463, "into": 1, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-6", "s": 29.1, "stderr": {}, "t": 1797047849.4, "wall_s": 29.0}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4533, "into": 1, "k": 3, "mpc_epoch": 0, "phase": "a", "rid": "tower-6", "s": 47.7, "stderr": {}, "t": 1797047917.4, "wall_s": 47.7}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4533, "into": 1, "k": 3, "mpc_epoch": 0, "phase": "b", "rid": "tower-6", "s": 29.9, "stderr": {}, "t": 1797047947.3, "wall_s": 29.8}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4603, "into": 1, "k": 4, "mpc_epoch": 0, "phase": "a", "rid": "tower-6", "s": 48.6, "stderr": {}, "t": 1797048016.2, "wall_s": 48.6}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 4603, "into": 1, "k": 4, "mpc_epoch": 0, "phase": "b", "rid": "tower-6", "s": 28.0, "stderr": {}, "t": 1797048044.2, "wall_s": 27.9}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-7", "s": 0.06, "t": 1797048556.2}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 5043, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-7", "s": 38.3, "stderr": {}, "t": 1797048594.5, "wall_s": 38.3}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 5043, "into": 1, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-7", "s": 25.0, "stderr": {}, "t": 1797048619.5, "wall_s": 23.7}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-8", "s": 0.08, "t": 1797049510.2}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 5762, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-8", "s": 41.9, "stderr": {}, "t": 1797049552.1, "wall_s": 41.9}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 5762, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-8", "s": 27.9, "stderr": {}, "t": 1797049580.1, "wall_s": 27.6}
+{"event": "checked", "mpc_epoch": 0, "rid": "tower-9", "s": 0.06, "t": 1797050466.1}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 6482, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "a", "rid": "tower-9", "s": 43.3, "stderr": {}, "t": 1797050509.4, "wall_s": 43.3}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 6482, "into": 0, "k": 0, "mpc_epoch": 0, "phase": "b", "rid": "tower-9", "s": 27.3, "stderr": {}, "t": 1797050536.7, "wall_s": 27.2}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 6553, "into": 1, "k": 1, "mpc_epoch": 0, "phase": "a", "rid": "tower-9", "s": 58.4, "stderr": {}, "t": 1797050621.5, "wall_s": 58.4}
+{"accepted": false, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 6553, "into": 1, "k": 1, "mpc_epoch": 0, "phase": "b", "rid": "tower-9", "s": 31.8, "stderr": {}, "t": 1797050653.4, "wall_s": 31.8}
+{"accepted": null, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 6622, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "a", "rid": "tower-9", "s": 48.4, "stderr": {}, "t": 1797050716.0, "wall_s": 48.4}
+{"accepted": true, "codes": {"10": 0, "11": 0, "9": 0}, "event": "phase", "height": 6622, "into": 0, "k": 2, "mpc_epoch": 0, "phase": "b", "rid": "tower-9", "s": 28.7, "stderr": {}, "t": 1797050744.7, "wall_s": 28.5}

@@ -53,7 +53,7 @@ It is semi-honest ATLAS on one host. It is not malicious-with-abort, not multi-h
 
 ## Local multi-epoch run
 
-`integrations/dytallix/harness/local_run.py` builds everything from public sources (this repository and `DytallixHQ/dytallix` at `6886eb8`) in Docker, runs a 4-validator devnet and a member committee on one machine, optionally makes one member late or offline, and scores the run with `scripts/gate/gate_verdict.py`. Needs Docker with about 12 GB of memory; one signing attempt per window (`--parallel 1`) is the most that compiles in that. Results and limits: `data/local-2026-12-11/README.md`.
+`integrations/dytallix/harness/local_run.py` builds everything from public sources (this repository and `DytallixHQ/dytallix` at `6886eb8`) in Docker, runs a 4-validator devnet and a member committee on one machine, optionally makes one member late or offline, and scores the run with `scripts/gate/gate_verdict.py`. Needs Docker with about 12 GiB of memory for one signing attempt per window (`--parallel 1`) and about 14 GiB for two. Results and limits: `data/local-2026-12-11/README.md`.
 
 ```bash
 python3 integrations/dytallix/harness/local_run.py --out RUN --parallel 1 --epochs 4
