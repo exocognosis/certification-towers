@@ -449,14 +449,15 @@ turns the published triangle bound's ``one hop only'' into secure trees of
 depth 2 and 3 at Lemur+'s completeness target (depth~2 also at $2^{-64}$), with inboxes 40--90 times smaller and estimated sub-second vote steps on a fast network (not measured over a network). What remains is to re-estimate the proof system at the new norm
 limits and to run the multi-hop prototype at $10^4$ signers.
 
-\paragraph{Reproducibility.} \texttt{h1\_bound.py} (exact bounds),
-\texttt{compare\_lemma\_vs\_mc.py} (simulated aggregates),
-\texttt{new\_results.py} and \texttt{cascade\_mc.py} (cascade checks),
-\texttt{lemur\_multihop\_params.py} (parameter port; \texttt{--validate}
+\paragraph{Reproducibility.} At \url{https://github.com/exocognosis/certification-towers}:
+in \texttt{scripts/}, \texttt{h1\_bound.py} (exact bounds), \texttt{new\_results.py} and
+\texttt{cascade\_mc.py} (cascade checks); in \texttt{scripts/cascade/},
+\texttt{compare\_lemma\_vs\_mc.py} (simulated aggregates), \texttt{lemur\_multihop\_params.py}
+(parameter port, run against Lemur+ at commit \texttt{8b9b1be}; \texttt{--validate}
 reproduces Lemur+'s one-hop rows) and \texttt{latency\_measured.py}. Lean
 (Lean and Mathlib v4.34.1, standard axioms only, no \texttt{sorry}):
-\texttt{lean/SSC/Khintchine.lean}, \texttt{CascadeId.lean}, \texttt{NodeStep.lean}
-and \texttt{Renormalization.lean}.
+\texttt{lean/CertTowers/Khintchine.lean}, \texttt{CascadeId.lean}, \texttt{NodeStep.lean},
+\texttt{Renormalization.lean} and \texttt{RingTree.lean}.
 
 \paragraph{Acknowledgements.} Drafted with AI assistance (Anthropic Claude); the
 author is responsible for all claims.

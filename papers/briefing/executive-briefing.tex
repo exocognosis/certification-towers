@@ -46,9 +46,11 @@ combine their live votes in two layers instead of one.
 \item On a live four-validator test chain, a 60-seat committee spread over two data centres
 (Germany and the US East Coast) certified \textbf{36 out of 36} consecutive epochs (an epoch is a
 fixed period, here 2--3 hours).
-\item Every signature produced matched two independent reference implementations exactly.
-\item Core parts of the reasoning are checked by computer: about 1,500 theorems verified in the
-Lean proof assistant.
+\item In the 34 audit runs, which give the committee and two independent reference
+implementations the same randomness, every signature matched both byte for byte.
+\item Core parts of the reasoning are checked by computer: 1,512 theorems verified in the
+Lean proof assistant (375 and 7 in the main library, 1,130 in the security games), none using
+an unproved step.
 \end{itemize}
 
 \section*{What is not yet established}

@@ -1,0 +1,389 @@
+[
+ {
+  "N": 8192,
+  "fanins": [
+   8192
+  ],
+  "mode": "flat",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 17898519,
+  "kots_beta_kots": 36105238,
+  "kots_rhf_sis_kots": 1.00367,
+  "kots_size_bits": 66560,
+  "hvc_omega": 5,
+  "hvc_kappa": 3,
+  "hvc_eta": 813,
+  "hvc_kappa_prime": 3,
+  "hvc_beta_agg": 2389676,
+  "hvc_beta_hvc_l2": 3137784004,
+  "hvc_beta_hvc_over_q": 0.7305722861379982,
+  "hvc_rhf_sis_hvc": 1.0042,
+  "hvc_open_bits": 1966080,
+  "hvc_limbs": 3,
+  "hvc_radix": 178,
+  "message_bits_by_level": [
+   803840,
+   2032640
+  ],
+  "max_inbox_bits": 6585057280
+ },
+ {
+  "N": 8192,
+  "fanins": [
+   64,
+   128
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 8192,
+  "fanins": [
+   64,
+   128
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 90283139,
+  "kots_beta_kots": 180874478,
+  "kots_rhf_sis_kots": 1.00428,
+  "kots_size_bits": 71680,
+  "hvc_omega": 5,
+  "hvc_kappa": 4,
+  "hvc_eta": 128,
+  "hvc_kappa_prime": 4,
+  "hvc_beta_agg": 1934384,
+  "hvc_beta_hvc_l2": 2930361766,
+  "hvc_beta_hvc_over_q": 0.6822780318431382,
+  "hvc_rhf_sis_hvc": 1.00416,
+  "hvc_open_bits": 2662400,
+  "hvc_limbs": 3,
+  "hvc_radix": 158,
+  "message_bits_by_level": [
+   896000,
+   2001920,
+   2734080
+  ],
+  "max_inbox_bits": 256245760
+ },
+ {
+  "N": 8192,
+  "fanins": [
+   16,
+   16,
+   32
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 8192,
+  "fanins": [
+   16,
+   16,
+   32
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 6,
+  "kots_m": 11,
+  "kots_beta_sigma": 510585381,
+  "kots_beta_kots": 1021478962,
+  "kots_rhf_sis_kots": 1.00416,
+  "kots_size_bits": 84480,
+  "hvc_omega": 5,
+  "hvc_kappa": 6,
+  "hvc_eta": 20,
+  "hvc_kappa_prime": 6,
+  "hvc_beta_agg": 1771110,
+  "hvc_beta_hvc_l2": 3332863034,
+  "hvc_beta_hvc_over_q": 0.775992663303221,
+  "hvc_rhf_sis_hvc": 1.00424,
+  "hvc_open_bits": 4405248,
+  "hvc_limbs": 3,
+  "hvc_radix": 162,
+  "message_bits_by_level": [
+   997888,
+   2473728,
+   3501568,
+   4489728
+  ],
+  "max_inbox_bits": 112050176
+ },
+ {
+  "N": 8192,
+  "fanins": [
+   8,
+   8,
+   8,
+   16
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 8192,
+  "fanins": [
+   8,
+   8,
+   8,
+   16
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10000
+  ],
+  "mode": "flat",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 19775257,
+  "kots_beta_kots": 39858714,
+  "kots_rhf_sis_kots": 1.00373,
+  "kots_size_bits": 66560,
+  "hvc_omega": 5,
+  "hvc_kappa": 3,
+  "hvc_eta": 813,
+  "hvc_kappa_prime": 3,
+  "hvc_beta_agg": 2640244,
+  "hvc_beta_hvc_l2": 3463669428,
+  "hvc_beta_hvc_over_q": 0.8064484009142946,
+  "hvc_rhf_sis_hvc": 1.00424,
+  "hvc_open_bits": 1966080,
+  "hvc_limbs": 3,
+  "hvc_radix": 180,
+  "message_bits_by_level": [
+   803840,
+   2032640
+  ],
+  "max_inbox_bits": 8038400000
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   100,
+   100
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   100,
+   100
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 101195453,
+  "kots_beta_kots": 202699106,
+  "kots_rhf_sis_kots": 1.00432,
+  "kots_size_bits": 71680,
+  "hvc_omega": 5,
+  "hvc_kappa": 4,
+  "hvc_eta": 128,
+  "hvc_kappa_prime": 4,
+  "hvc_beta_agg": 2173757,
+  "hvc_beta_hvc_l2": 3293447092,
+  "hvc_beta_hvc_over_q": 0.7668154239455999,
+  "hvc_rhf_sis_hvc": 1.0042,
+  "hvc_open_bits": 2805760,
+  "hvc_limbs": 3,
+  "hvc_radix": 172,
+  "message_bits_by_level": [
+   896000,
+   2001920,
+   2877440
+  ],
+  "max_inbox_bits": 200192000
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   20,
+   20,
+   25
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   20,
+   20,
+   25
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 6,
+  "kots_m": 11,
+  "kots_beta_sigma": 584050162,
+  "kots_beta_kots": 1168408524,
+  "kots_rhf_sis_kots": 1.0042,
+  "kots_size_bits": 87296,
+  "hvc_omega": 5,
+  "hvc_kappa": 6,
+  "hvc_eta": 20,
+  "hvc_kappa_prime": 6,
+  "hvc_beta_agg": 2035183,
+  "hvc_beta_hvc_l2": 3833420112,
+  "hvc_beta_hvc_over_q": 0.8925376926458515,
+  "hvc_rhf_sis_hvc": 1.00428,
+  "hvc_open_bits": 4405248,
+  "hvc_limbs": 3,
+  "hvc_radix": 170,
+  "message_bits_by_level": [
+   997888,
+   2473728,
+   3593728,
+   4492544
+  ],
+  "max_inbox_bits": 89843200
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   1048576
+  ],
+  "mode": "flat",
+  "feasible": true,
+  "kots_n": 6,
+  "kots_m": 11,
+  "kots_beta_sigma": 203007545,
+  "kots_beta_kots": 406323290,
+  "kots_rhf_sis_kots": 1.00385,
+  "kots_size_bits": 81664,
+  "hvc_omega": 5,
+  "hvc_kappa": 5,
+  "hvc_eta": 42,
+  "hvc_kappa_prime": 5,
+  "hvc_beta_agg": 1410093,
+  "hvc_beta_hvc_l2": 2423514136,
+  "hvc_beta_hvc_over_q": 0.5642683691956495,
+  "hvc_rhf_sis_hvc": 1.00409,
+  "hvc_open_bits": 3594240,
+  "hvc_limbs": 3,
+  "hvc_radix": 154,
+  "message_bits_by_level": [
+   945664,
+   3675904
+  ],
+  "max_inbox_bits": 991600574464
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   1024,
+   1024
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   1024,
+   1024
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 6,
+  "kots_m": 11,
+  "kots_beta_sigma": 972918697,
+  "kots_beta_kots": 1946145594,
+  "kots_rhf_sis_kots": 1.00441,
+  "kots_size_bits": 87296,
+  "hvc_omega": 5,
+  "hvc_kappa": 7,
+  "hvc_eta": 12,
+  "hvc_kappa_prime": 7,
+  "hvc_beta_agg": 1950580,
+  "hvc_beta_hvc_l2": 3964395738,
+  "hvc_beta_hvc_over_q": 0.92303283265332,
+  "hvc_rhf_sis_hvc": 1.00428,
+  "hvc_open_bits": 5246976,
+  "hvc_limbs": 3,
+  "hvc_radix": 170,
+  "message_bits_by_level": [
+   1007104,
+   3508224,
+   5334272
+  ],
+  "max_inbox_bits": 3592421376
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   64,
+   128,
+   128
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   64,
+   128,
+   128
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   32,
+   32,
+   32,
+   32
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 1048576,
+  "fanins": [
+   32,
+   32,
+   32,
+   32
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ }
+]

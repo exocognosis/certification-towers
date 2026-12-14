@@ -72,7 +72,7 @@ $H(\mu\,\|\,\mathrm{w1Encode}(\mathrm{HighBits}(Az-c\bt))):=\tilde c$, overwriti
 earlier value; then leak $\tilde c$, and then $b$, with $\sigma=(\tilde c,z,h)$ if $b=1$. It outputs
 $\bot$ and refuses requests on $\mu$ exactly when $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ does. It never touches $\mathbf s_1$ or $\mathbf s_2$.
 
-\begin{lemma}[Shift \status{proved; Lean for the bijection count, the $z$-check count and $A\mathbf z-c\bt=A\mathbf y-c\mathbf s_2$ (\lean{shift\_count}, \lean{zcheck\_count}, \lean{shift\_identity}), and for FIPS~204's Decompose, HighBits, MakeHint and UseHint correctness, wrap-around included (\lean{highBits\_shift}, \lean{useHint\_makeHint}, \lean{verify\_recovers}); the identity $A\mathbf z-c\bt_12^d=\mathbf w-c\mathbf s_2+c\bt_0$ and that the other FIPS~204 checks depend only on $A\mathbf y-c\mathbf s_2$ on paper}]\label{lem:shift}
+\begin{lemma}[Shift \status{proved; Lean for the bijection count, the $z$-check count and $A\mathbf z-c\bt=A\mathbf y-c\mathbf s_2$ (\lean{shift\_count}, \lean{zcheck\_count}, \lean{shift\_identity}), and for FIPS~204's Decompose, HighBits, MakeHint and UseHint correctness, wrap-around included (\lean{highBits\_shift}, \lean{useHint\_makeHint}, \lean{verify\_recovers}); the identity $A\mathbf z-c\bt_12^{13}=\mathbf w-c\mathbf s_2+c\bt_0$ and that the other FIPS~204 checks depend only on $A\mathbf y-c\mathbf s_2$ on paper}]\label{lem:shift}
 Fix a key with $\|c\mathbf s_1\|_\infty\le\beta$ and $\|c\mathbf s_2\|_\infty\le\beta$,
 and a challenge $c$. If $\mathbf y$ is uniform on $B$, then for every $z_0$
 \[

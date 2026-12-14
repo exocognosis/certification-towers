@@ -1,6 +1,6 @@
 # Consistency audit: aggregator paper × custody-trees paper × code
 
-Date: 2026-10-20. Private (git-excluded). Inputs:
+Date: 2026-10-20, with later passes below. Written as a private working file and published with this repository. Inputs:
 
 - **A3**: the attached aggregator paper, `~/Desktop/ML-DSA_Lattice_Aggregator_Paper_LNCS.pdf` (revision 3, 29 pp.).
 - **A4**: the repo's revision 4, `docs/whitepaper/paper-lncs/paper.tex` at `f9fb0fb` (2026-10-18).
@@ -116,6 +116,7 @@ Status of each finding *for P3*. Findings about A3/A4/C0/CL that P3 does not inh
 | K1 | **Resolved.** Certificate v2 is built and has run at up to 63 seats on two member hosts, and on a live four-validator chain (15 and 21 consecutive epochs). |
 | K2 | Re-checked 2026-11-21: still live (a set of all 65,536 IDs passed `SigningTranscript::new` and its count was written as 0). Fixed: `SigningTranscript::new` refuses ID `u16::MAX`, which bounds a set at 65,535, and the two casts are now checked `u16::try_from`; tests `transcript::k2_tests` (crate repo, branch `paper/v4`, commit `fdabd21`). |
 | K3 | Fixed (#139). K4: other documents only. K5: stated in P3 as hypothesis H-vote. |
+| K1 (correction, 2026-12-13) | The K1 entry above is wrong about the live chain: the live-chain runs (gate4, gate48) signed **version-1** certificates without R (members at `ed61b71` and `8bc8970` had no vote-root code; see `implementation/CLAIMS.md`). Version 2 ran in the two-host runs with supplied vote sets (gate24, gate63) and in one-host runs. |
 | K6 | **Narrowed.** In the on-chain runs each of four members derives μ from its own validator's node, two members on each of two hosts. One member per machine has not been run. H-agree in P3 now says so (edited 2026-11-21). |
 | §5 gaps 1–5 | Addressed in P3 (unchanged). |
 | §7 "Celi, Trilithium and THED were not compared" | **Resolved.** P3 now compares them in `par:prior` (`sec-minent.tex`) and in related work, from `opened-rejections-comparison.md`. Trilithium is the closest work: it opens rejected attempts of unmodified ML-DSA, but argues safety under an MLWR-type assumption. The "open to our knowledge" sentence in Limitations is qualified accordingly. |
@@ -265,3 +266,31 @@ Per-item verdicts in the private REVIEW-RESPONSE-2026-11-28.md (git-excluded). E
 - Reasoning fixes, bounds unchanged: thm:rej G₂ pair cost; thm:qrej padding to A_all reprogramming instructions; Devevey wording; Prop 1(2) small-p range; custody placement held by the functionalities.
 - Lean: `H6Normed.lean`, with Power2Round (`Comp.p2r_rq`, `p2rT0_bound`) and the norm-tested textbook SelfTargetMSIS (`stmsis_link_ml_normed`, `stmsis_link_ml_fips`). lean-games: 1130 theorems, standard axioms only, no sorry.
 - Reviewer wrong or already handled: Theorem 2's mathematics, Theorem 7(a), the DAS arithmetic, GHHM21 adaptivity, corruptions after the partition leak.
+
+## 10. Status in this repository (2026-12-13)
+
+The LIVE tags in sections 1 to 4 refer to the source each row names (A3, A4, C0, CL). None of those is in this repository; its papers descend from P3. This pass rechecks every item still tagged LIVE there against `papers/` and `implementation/` as committed here.
+
+| # | Status here | Evidence |
+|---|---|---|
+| T2 | **Resolved here.** One constant: ε_sim ≤ 6·A_all(q_H + A_all)·2^-H∞ in both papers | full `sec-minent.tex` l.289; short Theorem 3 |
+| T4 | **Resolved here.** Both papers call security with abort "proved per phase in an internal, unreviewed note" and keep the functionalities as hypotheses; neither abstract claims more | full `paper.tex` l.609; short §6 *Not covered*, §10 *Realizations* |
+| T5 | **Resolved here.** Every byte-identity claim is qualified as audit runs | full l.741, l.1057; short C1 and §8; briefing reworded 2026-12-13 ("in the 34 audit runs") |
+| T6, T7, T8, T10, T12 | Resolved here, as RESOLVED-P3 says | full §§ Key Lifecycle, Committees drawn from stake, Deaggregation |
+| T9 | **Resolved here.** Checkpoints, not blocks, are signed; per-block signing is stated to be out of reach | full §Speed |
+| T11 | Resolved here: one parameterized storage table (`paper_numbers.py`) | full §Storage; short C7 |
+| M1, M2 | Resolved here, as RESOLVED-P3 says | full Table speed |
+| M4 | Resolved (section 8): `\AccMeas` = 66/390, now regenerated from `data/acceptance-pooled/attempts.csv` by `scripts/pooled_acceptance.py` | `results/pooled_acceptance.txt` |
+| M5 | **Fixed 2026-12-13.** Both papers now say the sampled-committee bounds are per committee and that a union bound over 2^20 epochs subtracts 20 bits | full Lemma sampled; short §6 |
+| K1 | Resolved in code (v2 with R is implemented). Section 8's claim that v2 ran on the live chain was wrong and is corrected there: the live-chain runs signed version 1, and both papers, the README and CLAIMS.md now say so | short §8; full §Deaggregation and §Networked evidence |
+| K2 | **LIVE in code.** `implementation/src/transcript.rs` l.112, 119 keep the `as u16` casts; IDs are bounded upstream | `implementation/CLAIMS.md`, AUDIT.md code items |
+| K4 | Other documents only; nothing in this repository | — |
+
+Also reconciled in this pass, outside the numbered items:
+- **Re-key status.** The short paper's Open Problems said the re-key producer and members' authorizations had no code; the code has both (`rekey_block.py`, `member.py authorise-rekey`, `src/pos/reanchor.rs`). The paper, README and CLAIMS.md now agree: built and unit-tested, never run on a chain.
+- **Lean counts.** Papers said 360, README 347/824, briefing "about 1,500". All now take 375 / 1,130 (axiom audits) and 347 / 824 (written declarations) from `scripts/lean_counts.py` via `numbers.tex`, plus 7 in `GaussMoments.lean`.
+- **κ_max default.** "Default 40" held only for the one-shot path; the live-chain path defaults to 64 and the value gate4 and gate48 used is not recorded. Both papers now say so.
+- **Notation.** FIPS 204's Power2Round `d` is written 2^13, so `d` means only the kernel dimension of the min-entropy lemma.
+- **Missing scripts.** The cascade paper and full §Cascade cited three scripts that were not in this repository; they are now in `scripts/cascade/`.
+- **gate48 and the pooled attempts** are now in `data/`, and their numbers recompute.
+

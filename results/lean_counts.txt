@@ -1,0 +1,3 @@
+lean: 41 files, 347 theorem/lemma declarations in source, 0 sorry/admit/native_decide outside comments, 375 theorems in the axiom audit
+lean-games: 80 files, 824 theorem/lemma declarations in source, 0 sorry/admit/native_decide outside comments, 1130 theorems in the axiom audit
+lean/CertTowers/GaussMoments.lean: 7 theorems, checked separately

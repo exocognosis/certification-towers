@@ -1,0 +1,146 @@
+{
+ "certified": 15,
+ "max_consecutive": 15,
+ "skipped": [],
+ "p95_s": 5317,
+ "max_s": 5317,
+ "median_s": 1622,
+ "block_s_overall": 1.3178,
+ "block_s_per_epoch": [
+  {
+   "epoch_from": 5500,
+   "block_s": 1.3211
+  },
+  {
+   "epoch_from": 11000,
+   "block_s": 1.3322
+  },
+  {
+   "epoch_from": 16500,
+   "block_s": 1.3157
+  },
+  {
+   "epoch_from": 22000,
+   "block_s": 1.3322
+  },
+  {
+   "epoch_from": 27500,
+   "block_s": 1.3159
+  },
+  {
+   "epoch_from": 33000,
+   "block_s": 1.3159
+  },
+  {
+   "epoch_from": 38500,
+   "block_s": 1.3104
+  },
+  {
+   "epoch_from": 44000,
+   "block_s": 1.3215
+  },
+  {
+   "epoch_from": 49500,
+   "block_s": 1.3215
+  },
+  {
+   "epoch_from": 55000,
+   "block_s": 1.3106
+  },
+  {
+   "epoch_from": 60500,
+   "block_s": 1.316
+  },
+  {
+   "epoch_from": 66000,
+   "block_s": 1.3161
+  },
+  {
+   "epoch_from": 71500,
+   "block_s": 1.3217
+  },
+  {
+   "epoch_from": 77000,
+   "block_s": 1.3217
+  }
+ ],
+ "per_boundary": [
+  {
+   "boundary": 5500,
+   "latency_s": 1651,
+   "blocks": 1249
+  },
+  {
+   "boundary": 11000,
+   "latency_s": 4505,
+   "blocks": 3362
+  },
+  {
+   "boundary": 16500,
+   "latency_s": 721,
+   "blocks": 562
+  },
+  {
+   "boundary": 22000,
+   "latency_s": 1651,
+   "blocks": 1262
+  },
+  {
+   "boundary": 27500,
+   "latency_s": 721,
+   "blocks": 556
+  },
+  {
+   "boundary": 33000,
+   "latency_s": 721,
+   "blocks": 549
+  },
+  {
+   "boundary": 38500,
+   "latency_s": 721,
+   "blocks": 563
+  },
+  {
+   "boundary": 44000,
+   "latency_s": 721,
+   "blocks": 553
+  },
+  {
+   "boundary": 49500,
+   "latency_s": 5316,
+   "blocks": 4048
+  },
+  {
+   "boundary": 55000,
+   "latency_s": 2523,
+   "blocks": 1955
+  },
+  {
+   "boundary": 60500,
+   "latency_s": 1622,
+   "blocks": 1226
+  },
+  {
+   "boundary": 66000,
+   "latency_s": 1652,
+   "blocks": 1258
+  },
+  {
+   "boundary": 71500,
+   "latency_s": 721,
+   "blocks": 563
+  },
+  {
+   "boundary": 77000,
+   "latency_s": 5317,
+   "blocks": 4040
+  },
+  {
+   "boundary": 82500,
+   "latency_s": 751,
+   "blocks": 600
+  }
+ ],
+ "hours": 31.79,
+ "pass": false
+}

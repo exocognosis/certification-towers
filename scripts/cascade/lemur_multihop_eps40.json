@@ -1,0 +1,167 @@
+[
+ {
+  "N": 10000,
+  "fanins": [
+   10000
+  ],
+  "mode": "flat",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 27365811,
+  "kots_beta_kots": 55039822,
+  "kots_rhf_sis_kots": 1.00385,
+  "kots_size_bits": 66560,
+  "hvc_omega": 4,
+  "hvc_kappa": 5,
+  "hvc_eta": 42,
+  "hvc_kappa_prime": 5,
+  "hvc_beta_agg": 181239,
+  "hvc_beta_hvc_l2": 279591198,
+  "hvc_beta_hvc_over_q": 0.06509740009080679,
+  "hvc_rhf_sis_hvc": 1.00416,
+  "hvc_open_bits": 2452480,
+  "hvc_limbs": 2,
+  "hvc_radix": 618,
+  "hvc_digit_bounds": [
+   309,
+   293
+  ],
+  "hvc_limb_weights": [
+   1,
+   22
+  ],
+  "message_bits_by_level": [
+   768000,
+   2519040
+  ],
+  "max_inbox_bits": 7680000000
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   100,
+   100
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   100,
+   100
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 148945515,
+  "kots_beta_kots": 298199230,
+  "kots_rhf_sis_kots": 1.0045,
+  "kots_size_bits": 74240,
+  "hvc_omega": 5,
+  "hvc_kappa": 5,
+  "hvc_eta": 42,
+  "hvc_kappa_prime": 5,
+  "hvc_beta_agg": 1002161,
+  "hvc_beta_hvc_l2": 1702810178,
+  "hvc_beta_hvc_over_q": 0.3964663989027435,
+  "hvc_rhf_sis_hvc": 1.00398,
+  "hvc_open_bits": 3302400,
+  "hvc_limbs": 3,
+  "hvc_radix": 130,
+  "hvc_digit_bounds": [
+   65,
+   65,
+   59
+  ],
+  "hvc_limb_weights": [
+   1,
+   9,
+   106
+  ],
+  "message_bits_by_level": [
+   906240,
+   2388480,
+   3376640
+  ],
+  "max_inbox_bits": 238848000
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   20,
+   20,
+   25
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   20,
+   20,
+   25
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 6,
+  "kots_m": 11,
+  "kots_beta_sigma": 958125438,
+  "kots_beta_kots": 1916559076,
+  "kots_rhf_sis_kots": 1.00441,
+  "kots_size_bits": 87296,
+  "hvc_omega": 5,
+  "hvc_kappa": 7,
+  "hvc_eta": 12,
+  "hvc_kappa_prime": 7,
+  "hvc_beta_agg": 1899408,
+  "hvc_beta_hvc_l2": 3862700374,
+  "hvc_beta_hvc_over_q": 0.8993550350508067,
+  "hvc_rhf_sis_hvc": 1.00428,
+  "hvc_open_bits": 5246976,
+  "hvc_limbs": 3,
+  "hvc_radix": 214,
+  "hvc_digit_bounds": [
+   107,
+   107,
+   41
+  ],
+  "hvc_limb_weights": [
+   1,
+   5,
+   119
+  ],
+  "message_bits_by_level": [
+   1007104,
+   2878976,
+   4183296,
+   5334272
+  ],
+  "max_inbox_bits": 104582400
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ }
+]

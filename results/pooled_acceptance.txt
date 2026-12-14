@@ -1,0 +1,5 @@
+390 attempts in 66 runs, 66 accepted: p = 0.169, Wilson 95% lower bound 0.135
+  MA: 25/167 = 0.150
+  MA, binary-check variant: 1/4 = 0.250
+  SH: 40/219 = 0.183
+  attempts by n: {'3': 118, '7': 18, '15': 184, '31': 24, '63': 46}

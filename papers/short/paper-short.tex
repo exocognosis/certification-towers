@@ -14,6 +14,8 @@
 \emergencystretch=3em
 
 \input{numbers}
+% Where the full version lives. Replace by the ePrint URL once the full version is posted.
+\newcommand{\FullVersion}{\url{https://github.com/exocognosis/certification-towers/blob/main/papers/certification-towers-full.pdf}}
 
 \newcommand{\Zq}{\mathbb Z_q}
 \newcommand{\status}[1]{\textsf{[#1]}}
@@ -45,8 +47,8 @@
 Proof-of-stake chains that move to ML-DSA lose BLS aggregation and store
 megabytes of commit signatures per block. We let a committee sign one standard
 FIPS~204 signature per checkpoint inside an honest-majority MPC, and commit the
-per-validator votes under a 32-byte root in the signed message. Three results.
-(1)~\emph{Opened rejections}: the challenge seeds of rejected attempts that the
+per-validator votes under a 32-byte root in the signed message. We give three
+results. (1)~\emph{Opened rejections}: the challenge seeds of rejected attempts that the
 MPC opens are simulatable from the public key, classically and in the QROM, from
 a per-key min-entropy bound of $1281.8-20d$ bits with $d$ computable from the
 public seed. (2)~\emph{Certified checkpoints}: accountable safety,
@@ -56,7 +58,8 @@ static corruption. (3)~\emph{Cascade domination}: an honest-completeness bound
 for multi-hop lattice multi-signatures that admits depth-2 trees at $10^4$
 signers where the triangle bound admits none. On a live four-validator chain, a
 60-seat committee on two hosts certified 36 of 36 consecutive epochs of
-2--2.8\,h. One-hour epochs and sampled-committee sizes are not shown.
+2--2.8\,h; one-hour epochs and sampled-committee sizes are not shown. No proof
+has been externally reviewed.
 \keywords{ML-DSA \and threshold signatures \and accountability \and proof of stake \and Lean}
 \end{abstract}
 
@@ -90,11 +93,17 @@ or certified chain in the record.
 \end{enumerate}
 Claims carry labels: \status{proved}; \status{Lean} (also machine-checked);
 \status{imported}; \status{derived} (a calculation); \status{measured};
-\status{specified} (a rule this paper defines, not yet implemented). Full proofs,
-the measurement logs, the Lean index (360 theorems in \texttt{lean/}, 1130 game
-theorems on VCV-io in \texttt{lean-games/}, standard axioms only), the custody-tree
-extension and the live-path designs are in the full version~\cite{full}. No proof
-here has been externally reviewed.
+\status{specified} (a rule this paper defines); \status{built} (implemented in code,
+tested as stated, not measured). Full proofs,
+the measurement logs, the Lean index, the custody-tree extension and the live-path
+designs are in the full version~\cite{full}. The Lean libraries have \LeanAudit{}
+theorems in \texttt{lean/} and \LeanGamesAudit{} game theorems on VCV-io in
+\texttt{lean-games/}, each checked by an axiom audit to use standard axioms only
+(\LeanSrc{} and \LeanGamesSrc{} written declarations; the rest are equation lemmas
+Lean generates), plus \LeanGauss{} checked separately, with no \texttt{sorry}.
+Code, data, scripts and proofs are at
+\url{https://github.com/exocognosis/certification-towers}. No proof here has been
+externally reviewed.
 
 \paragraph{Scope.} The deployment this paper supports is \emph{Configuration~A}:
 the chain keeps its per-validator commits, and certificates only let nodes prune
@@ -155,7 +164,11 @@ abort on any difference; each member keeps its own attempt budget per $\mu$
 
 Publishing $\bt_0$ makes the in-MPC key check sound (a dealer could otherwise
 shift $\mathbf s_2$ and $\bt_0$ together). It departs from FIPS~204's key
-\emph{format}, not from its signatures or verifier. C2 (\Cref{thm:main}) never
+\emph{format}, not from its signatures or verifier: verifiers, and
+$\mathit{tr}=H(\mathit{pk})$, use the standard 1,952-byte
+$\mathit{pk}=\mathrm{pkEncode}(\rho,\bt_1)$, and $\bt_0$ is published beside it
+for the members, who use it in the in-MPC key check and as a public input to
+phase~\texttt{b}; it never enters a certificate. C2 (\Cref{thm:main}) never
 needs EUF-CMA with $\bt_0$ revealed: after signing is replaced by
 $\mathsf{Sim}(A,\bt)$ (\Cref{thm:rej}), the reduction is key-only against
 $(A,\bt)$. Its last term is
@@ -279,7 +292,7 @@ A rotation message names $e+1$ and the key's run identifier, and honest members 
 $e$'s committee sign it only for a key adopted by $e+1$'s committee in a run for
 index $e+1$ (so $\Wadm=1$).
 \end{prule}
-\begin{prule}[Re-key by commit \status{specified; built and unit-tested end to end, not run on a live chain: the SDK verifier (\texttt{verify\_rekey}) checks one re-anchor message per block, cross-block uniqueness, that $e'$ is the first unclosed index after the lost key's, and provenance from more than $t$ seats naming one run; the members sign authorisations (\texttt{authorise-rekey}); a producer assembles the block only when the verifier would accept it; the verifier's ledger is stored never pruned and fails closed; Python and Rust share byte vectors}]\label{rule:rekey}
+\begin{prule}[Re-key by commit \status{specified; built, unit-tested}]\label{rule:rekey}
 If epoch $e$'s key is lost before its rotation, the committee of the first index
 $e'>e$ the chain has not closed sets up a key under \Cref{rule:admit}, so its runs
 count against $e'$'s $\Rkey$ and no recovery committee is needed. A block carrying
@@ -292,6 +305,14 @@ $t$ of the $2t+1$ seats of $e'$'s committee, each naming $e'$ and the key's run
 identifier (the incoming quorum of \Cref{rule:rot}). Honest members authorise only
 the key their own committee adopted for $e'$.
 \end{prule}
+\noindent Built \status{unit-tested; not run on a live chain}: the SDK verifier
+(\texttt{verify\_rekey}) checks one re-anchor message per block, cross-block
+uniqueness, that $e'$ is the first unclosed index after the lost key's, and
+provenance from more than $t$ seats naming one run; its ledger of re-anchored keys
+is stored, never pruned, and fails closed if lost. Members sign authorisations
+(\texttt{authorise-rekey}), and a producer assembles a re-key block only when the
+verifier would accept it; nothing yet decides that a key is lost or submits the
+block. Python and Rust share byte vectors.
 \begin{prule}[Prune only certified history \status{specified}]\label{rule:prune}
 A node drops the commits of block $b$ only once $b$ is older than $W_{\mathrm{ret}}$
 and covered by a verified certificate. Commits of re-key blocks are never dropped.
@@ -428,8 +449,8 @@ corrupt seats are a strict minority of those assigned.
 \end{lemma}
 Within the 255 seats measured on one host, this covers $N\le84$; beyond that, a
 minimum-stake rule $w(v)\ge w_{\min}$ gives $|C|\le W/(3w_{\min})$ and the largest-remainder
-variant applies. Sampled committees at $f=1/3$ need 1,447 seats for $2^{-128}$
-(\lean{committee1447\_bits}), far beyond what has been measured over a network; we
+variant applies. Sampled committees at $f=1/3$ need 1,447 seats for $2^{-128}$ per committee
+(\lean{committee1447\_bits}; a union bound over $2^{20}$ epochs subtracts 20 bits), far beyond what has been measured over a network; we
 make no claim there. Theorem~\ref{thm:main} is therefore stated for apportioned
 committees (depth~0 in the full version's custody terms).
 
@@ -441,7 +462,8 @@ $W_{\mathrm{ret}}$, not during it: the retained commits that give C4 and C5 name
 the signers. We do not claim signer privacy against anyone holding the votes.
 
 \paragraph{Not covered.} Adaptive corruption, QROM security of the composition
-beyond \Cref{thm:qrej}, the realization proofs of the functionalities (the
+beyond \Cref{thm:qrej}, post-quantum security of the committee's channels (the
+patched build of \Cref{sec:measure} is tested on one host only), the realization proofs of the functionalities (the
 committee MPC's security with abort is proved per phase, and composed across
 phases through a persisted-state invariant, in an unreviewed note), and identifiable abort: a corrupt seat
 can abort every attempt. By \Cref{rule:prune} this delays pruning, never
@@ -457,7 +479,7 @@ leaves $\|x_i\|_\infty\le\beta$. Let $\sigma_\ell^2=\alpha^\ell n_\ell\beta^2$ a
 $Z_1=1$, $Z_\ell=\frac1{M_\ell}\sum_{c\le M_\ell}Z^{(c)}_{\ell-1}g_c^2$ (independent
 copies, standard Gaussians $g_c$): a Mandelbrot cascade.
 
-\begin{theorem}[Cascade domination \status{proved; Lean for the tree bound given the moment recursion, and for the recursion as the moments of the constructed cascade, with no hypothesis left (the pieces are checked separately)}]\label{thm:cascade}
+\begin{theorem}[Cascade domination \status{proved, Lean: \lean{ring\_tree\_bound} bounds every coefficient of the ring aggregates (the negacyclic step composed with the tree bound) by the moment recursion, and \lean{cascade\_exists\_rRec} constructs the cascade and shows the recursion is its moments, with no hypothesis left; two statements joined by the recursion, not one Lean theorem}]\label{thm:cascade}
 If the weights are independent of the leaves, then for every node at height
 $\ell$, coefficient $j$ and $p\ge0$,
 $\mathbb E[Y_u[j]^{2p}]\le(2p-1)!!\,\sigma_\ell^{2p}\,\mathbb E[Z_\ell^p]$.
@@ -501,7 +523,7 @@ threads).
 
 \paragraph{Two hosts, live chain.} Members on two hosts 49.7\,ms apart, dealerless
 key, malicious-with-abort, $S=4$ attempts per batch:
-\begin{center}\small
+\begin{center}\small\setlength{\tabcolsep}{7pt}
 \begin{tabular}{lrrlrrr}\toprule
 Run & Seats & Members & Vote set & Certified & p50 (s) & p95 (s)\\\midrule
 gate24 & 15 & 4 & supplied & 24/24 & 289 & 947\\
@@ -515,7 +537,18 @@ node; the committee certified every one of 36 consecutive epochs of 2.0 and
 2.8\,h (95\% upper bound on the miss rate: 9.6\%), under one key. On-chain latency
 is set by 875\,s scheduling windows: in gate4, 15 of 22 boundaries lost their first
 window to an absent member. Throughout, $\kappa_{\max}$ was enforced by the
-coordinator (default 40), not by members.
+coordinator, not by members (default 40 attempts on the one-shot and fleet path and
+64 on the live-chain path; the value gate48 and gate4 used is not recorded). The
+live-chain runs (gate48, gate4) signed version-1 certificates, which carry no vote
+root $R$. The runs with supplied vote sets (gate24, gate63) used the version-2 path
+with $R$ (\Cref{sec:votes}) and a 17-byte chain identifier, but their published data
+do not include the certificates themselves. These runs used MP-SPDZ's default channels (TLS~1.2 with
+RSA certificates; a peer certificate requested but not required) and its
+AES-128-seeded PRNG; our patches that restrict the channels to TLS~1.3 with
+X25519MLKEM768 key exchange and ML-DSA-65 certificates, require a peer certificate,
+and seed a ChaCha20 PRNG with 256 bits are tested on one host only. Every row's
+summary and the live runs' status trails are in the repository's \texttt{data/};
+raw host logs are not.
 
 \paragraph{Cadence.} We claim the measured cadence: one checkpoint per epoch of
 $\ge2$\,h, at 60 seats, four members. A one-hour epoch is not shown: its p95 exceeds
@@ -547,11 +580,10 @@ Each item is outside the claims above.
 $\mathcal F^{\mathrm{leak}}_{\mathrm{Sign}}$ beyond the internal notes (security
 with abort, composed across phases), and external review of them; adaptive
 security; QROM for the composition beyond $\eps_{\mathrm{sim}}$; identifiable abort.
-\item \emph{Implementation.} The re-key producer, the members' signing of re-key
-authorisations (so the honest-authoriser premise of \Cref{rule:rekey} has no code yet),
-and the never-prune storage of re-key commits
-(\Cref{rule:rekey,rule:prune}); \Cref{rule:cutoff}; a live run that
-reaches $\kappa_{\max}$ and $d>0$.
+\item \emph{Implementation.} Deciding that a key is lost and submitting the
+re-key block, and a live-chain run of \Cref{rule:rekey}; node-side pruning under
+\Cref{rule:prune}, including never dropping re-key commits, in the consensus node;
+\Cref{rule:cutoff}; a live run that reaches $\kappa_{\max}$ and $d>0$.
 \item \emph{Scale.} Networked committees beyond 63 seats; sampled committees
 (1,447 seats); custody trees for $N$ beyond one MPC, including a reshare whose key
 check hides validator placement.
@@ -562,8 +594,8 @@ soundness and prover benchmarks; vote-set sampling needs encoding correctness.
 \item \emph{Hints.} A depth-uniform bound for flooded partial signatures holds
 for additive trees given a general-linear Hint-MLWE reduction~\cite{full}; threshold
 trees are open.
-\item \emph{Lean.} Negacyclic wrap-around composed with
-the tree bound, the key identity $A\mathbf z-c\bt_12^d=\mathbf w-c\mathbf s_2+c\bt_0$,
+\item \emph{Lean.} The key identity $A\mathbf z-c\bt_1 2^{13}=\mathbf w-c\mathbf s_2+c\bt_0$
+($2^{13}$ is FIPS~204's Power2Round modulus, unrelated to the $d$ of \Cref{lem:minent}),
 the NTT slot order, and adaptively launched attempts in the QROM games.
 \item \emph{Witness pruning} replaces re-execution of old blocks by trust in
 certificates; it is a different trust model and not proposed here.

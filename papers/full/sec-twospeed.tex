@@ -139,12 +139,12 @@ no public $\bt_0$ and no corruption latency, but its output is a proof, not a FI
 signature, so it complements the certificate instead of replacing it (C1).
 
 \paragraph{Work profile \status{derived}.} Register each validator's expanded matrix
-$\hat A$, $\mathit{tr}$ and $\mathrm{NTT}(\bt_1 2^d)$ once, at key registration:
+$\hat A$, $\mathit{tr}$ and $\mathrm{NTT}(\bt_1 2^{13})$ once, at key registration:
 $\VerKeyPerm$ Keccak-$f$[1600] permutations and 6 NTTs per key, about 37\,KB of
 registry per key. One ML-DSA-65 verification of a message of up to 128 bytes then
 costs $\VerSigPerm$ permutations (two for $\mu$, seven for the challenge hash, one
 for SampleInBall) and $\VerSigMults$ multiplications mod $q$
-($\VerSigNtts$ NTTs, $\hat A\hat z$, $c\bt_12^d$), plus 1{,}536 hint decompositions
+($\VerSigNtts$ NTTs, $\hat A\hat z$, $c\bt_12^{13}$), plus 1{,}536 hint decompositions
 and 1{,}280 norm checks (\texttt{prover\_profile.py}). \Cref{tab:prover} gives the
 profile of a two-level tree. Two features dominate. Keccak is minor, $10^5$
 permutations for $10^4$ votes. Arithmetic mod $q$ is not: $q<2^{23}$ fits a 31-bit

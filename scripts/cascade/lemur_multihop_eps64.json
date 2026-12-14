@@ -1,0 +1,133 @@
+[
+ {
+  "N": 10000,
+  "fanins": [
+   10000
+  ],
+  "mode": "flat",
+  "feasible": true,
+  "kots_n": 5,
+  "kots_m": 10,
+  "kots_beta_sigma": 33051496,
+  "kots_beta_kots": 66411192,
+  "kots_rhf_sis_kots": 1.00391,
+  "kots_size_bits": 66560,
+  "hvc_omega": 4,
+  "hvc_kappa": 5,
+  "hvc_eta": 42,
+  "hvc_kappa_prime": 5,
+  "hvc_beta_agg": 215282,
+  "hvc_beta_hvc_l2": 332049760,
+  "hvc_beta_hvc_over_q": 0.07731136112795788,
+  "hvc_rhf_sis_hvc": 1.00424,
+  "hvc_open_bits": 2452480,
+  "hvc_limbs": 2,
+  "hvc_radix": 672,
+  "hvc_digit_bounds": [
+   336,
+   320
+  ],
+  "hvc_limb_weights": [
+   1,
+   20
+  ],
+  "message_bits_by_level": [
+   768000,
+   2519040
+  ],
+  "max_inbox_bits": 7680000000
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   100,
+   100
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   100,
+   100
+  ],
+  "mode": "lemma1",
+  "feasible": true,
+  "kots_n": 6,
+  "kots_m": 11,
+  "kots_beta_sigma": 188925340,
+  "kots_beta_kots": 378158880,
+  "kots_rhf_sis_kots": 1.00382,
+  "kots_size_bits": 81664,
+  "hvc_omega": 5,
+  "hvc_kappa": 5,
+  "hvc_eta": 42,
+  "hvc_kappa_prime": 5,
+  "hvc_beta_agg": 1245795,
+  "hvc_beta_hvc_l2": 2141644076,
+  "hvc_beta_hvc_over_q": 0.4986403801863542,
+  "hvc_rhf_sis_hvc": 1.00405,
+  "hvc_open_bits": 3517440,
+  "hvc_limbs": 3,
+  "hvc_radix": 146,
+  "hvc_digit_bounds": [
+   73,
+   73,
+   58
+  ],
+  "hvc_limb_weights": [
+   1,
+   8,
+   106
+  ],
+  "message_bits_by_level": [
+   945664,
+   2553088,
+   3599104
+  ],
+  "max_inbox_bits": 255308800
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   20,
+   20,
+   25
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   20,
+   20,
+   25
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "mode": "triangle",
+  "feasible": false
+ },
+ {
+  "N": 10000,
+  "fanins": [
+   10,
+   10,
+   10,
+   10
+  ],
+  "mode": "lemma1",
+  "feasible": false
+ }
+]

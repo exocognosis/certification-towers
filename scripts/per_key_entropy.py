@@ -7,7 +7,9 @@ of j-th coefficients. For a 5-row block I, d_I = sum_j dim ker A-hat_I[j] over
 F_q, and Lemma (strong min-entropy) gives, for every key with that A,
     H_inf(HighBits(A y)) >= 1280*log2(2*gamma1/(2*gamma2+1)) - 20*min_I d_I.
 
-Run:  python3 -I per_key_entropy.py [n_seeds]       (random seeds)
+Run:  python3 -I per_key_entropy.py [n_seeds] [--seed S]   (deterministic: seed i is
+          SHAKE256("certification-towers/per-key-entropy" || S || i)[:32]; defaults n = 200, S = 0)
+      python3 -I per_key_entropy.py [n_seeds] --random      (fresh os.urandom seeds)
       python3 -I per_key_entropy.py --rho <64 hex>   (one public key's rho)
       python3 -I per_key_entropy.py --selftest [n]   (validate ExpandA against the
           Rust FIPS 204 implementation (committee_signing_reference): rebuild the public key from
@@ -105,13 +107,28 @@ def main():
         ds = kernel_dims(expand_a(bytes.fromhex(sys.argv[2])))
         print(f"d_I per block: {ds}; H_inf >= {H1 - 20 * min(ds):.1f} bits")
         return
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 50
+    args = sys.argv[1:]
+    fresh = "--random" in args
+    master = 0
+    if "--seed" in args:
+        master = int(args[args.index("--seed") + 1])
+        del args[args.index("--seed"):args.index("--seed") + 2]
+    args = [a for a in args if a != "--random"]
+    n = int(args[0]) if args else 200
     hist = {}
-    for _ in range(n):
-        ds = kernel_dims(expand_a(os.urandom(32)))
+    for i in range(n):
+        rho = os.urandom(32) if fresh else derived_rho(master, i)
+        ds = kernel_dims(expand_a(rho))
         hist[min(ds)] = hist.get(min(ds), 0) + 1
-    print(f"{n} random seeds: min_I d_I histogram {hist}; "
+    how = "fresh random seeds" if fresh else f"deterministic seeds (--seed {master})"
+    print(f"{n} {how}: min_I d_I histogram {hist}; "
           f"H_inf >= {H1:.1f} bits whenever min d = 0")
+
+
+def derived_rho(master: int, i: int) -> bytes:
+    """rho_i = SHAKE256("certification-towers/per-key-entropy" || master || i)[:32], u64 big-endian."""
+    return hashlib.shake_256(b"certification-towers/per-key-entropy"
+                             + master.to_bytes(8, "big") + i.to_bytes(8, "big")).digest(32)
 
 
 if __name__ == "__main__":
