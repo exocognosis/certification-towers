@@ -58,7 +58,7 @@ The repository's `AUDIT.md` section 4 was written against earlier code. Rechecke
 | Item | Status in `core/v1` |
 |---|---|
 | K1, no vote root in the certificate | No longer true: version 2 with the vote root is implemented (see the gaps table). AUDIT.md's "not implemented" is stale for this code. It remains true for the code the live runs used |
-| K2, truncating `as u16` length casts | Still true: `src/transcript.rs` lines 112 and 119 |
+| K2, truncating `as u16` length casts | Fixed 2026-12-13: `SigningTranscript::new` refuses `ValidatorId(u16::MAX)`, which bounds a set of distinct IDs at 65,535, and both length prefixes use `u16::try_from` (`src/transcript.rs`; tests `transcript::k2_tests`) |
 | K3, ValidatorId 65535 | Fixed, as AUDIT.md says |
 | K5, classical finality at signing time | Still true for `finality: cometbft` (see the gaps table) |
 | K6, coordinator writes each member's μ | `member.py` derives μ itself when it checks a request (line 840), and the sign step charges κ_max per μ. Whether the sign step refuses a μ other than the one it checked was not traced for this release: unverified |

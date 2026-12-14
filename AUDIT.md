@@ -283,7 +283,7 @@ The LIVE tags in sections 1 to 4 refer to the source each row names (A3, A4, C0,
 | M4 | Resolved (section 8): `\AccMeas` = 66/390, now regenerated from `data/acceptance-pooled/attempts.csv` by `scripts/pooled_acceptance.py` | `results/pooled_acceptance.txt` |
 | M5 | **Fixed 2026-12-13.** Both papers now say the sampled-committee bounds are per committee and that a union bound over 2^20 epochs subtracts 20 bits | full Lemma sampled; short §6 |
 | K1 | Resolved in code (v2 with R is implemented). Section 8's claim that v2 ran on the live chain was wrong and is corrected there: the live-chain runs signed version 1, and both papers, the README and CLAIMS.md now say so | short §8; full §Deaggregation and §Networked evidence |
-| K2 | **LIVE in code.** `implementation/src/transcript.rs` l.112, 119 keep the `as u16` casts; IDs are bounded upstream | `implementation/CLAIMS.md`, AUDIT.md code items |
+| K2 | **Fixed 2026-12-13.** `SigningTranscript::new` refuses `ValidatorId(u16::MAX)`, so a set has at most 65,535 IDs, and both length prefixes in `derive_challenge` use `u16::try_from` (port of the aggregator repository's `fdabd21`) | `implementation/src/transcript.rs`, tests `transcript::k2_tests` |
 | K4 | Other documents only; nothing in this repository | — |
 
 Also reconciled in this pass, outside the numbered items:
@@ -291,6 +291,6 @@ Also reconciled in this pass, outside the numbered items:
 - **Lean counts.** Papers said 360, README 347/824, briefing "about 1,500". All now take 375 / 1,130 (axiom audits) and 347 / 824 (written declarations) from `scripts/lean_counts.py` via `numbers.tex`, plus 7 in `GaussMoments.lean`.
 - **κ_max default.** "Default 40" held only for the one-shot path; the live-chain path defaults to 64 and the value gate4 and gate48 used is not recorded. Both papers now say so.
 - **Notation.** FIPS 204's Power2Round `d` is written 2^13, so `d` means only the kernel dimension of the min-entropy lemma.
-- **Missing scripts.** The cascade paper and full §Cascade cited three scripts that were not in this repository; they are now in `scripts/cascade/`.
+- **Missing scripts.** The cascade paper and full §Cascade cited three scripts that were not in this repository; they are now in `scripts/cascade/`. `lemur_multihop_params.py --validate`, run here on 2026-12-13 against Lemur+ at `8b9b1be`, rewrote `lemur_multihop_params.validate.json` byte for byte.
 - **gate48 and the pooled attempts** are now in `data/`, and their numbers recompute.
 

@@ -40,6 +40,14 @@ impl SigningTranscript {
         commitments: CommitmentSet,
     ) -> Result<Self, ThresholdError> {
         let canonical_validator_set = set_from_validators(validator_set)?;
+        // Excluding ID u16::MAX bounds a set of distinct IDs to u16::MAX entries, so the
+        // length prefixes in `derive_challenge` encode without truncation (AUDIT K2).
+        let reserved = ValidatorId(u16::MAX);
+        if canonical_validator_set.contains(&reserved) {
+            return Err(ThresholdError::ValidatorIdOutOfRange {
+                validator: reserved,
+            });
+        }
 
         if commitments.threshold() != threshold {
             return Err(ThresholdError::TranscriptMismatch);
@@ -109,14 +117,22 @@ fn derive_challenge(
     hasher.update(&PROTOCOL_VERSION.to_be_bytes());
     hasher.update(&session_id);
     hasher.update(&threshold.to_be_bytes());
-    hasher.update(&(validator_set.len() as u16).to_be_bytes());
+    hasher.update(
+        &u16::try_from(validator_set.len())
+            .expect("bounded in SigningTranscript::new")
+            .to_be_bytes(),
+    );
     for id in validator_set {
         hasher.update(&id.0.to_be_bytes());
     }
     hasher.update(&public_key.0);
     hasher.update(&(message.len() as u64).to_be_bytes());
     hasher.update(message);
-    hasher.update(&(commitments.len() as u16).to_be_bytes());
+    hasher.update(
+        &u16::try_from(commitments.len())
+            .expect("bounded in SigningTranscript::new")
+            .to_be_bytes(),
+    );
     for (id, commitment) in commitments.iter() {
         hasher.update(&id.0.to_be_bytes());
         hasher.update(&commitment.0);
@@ -126,4 +142,37 @@ fn derive_challenge(
     let mut out = [0u8; 32];
     reader.read(&mut out);
     Challenge(out)
+}
+
+#[cfg(test)]
+mod k2_tests {
+    use super::*;
+    use crate::types::{Commitment, COMMITMENT_BYTES, MLDSA65_PUBLICKEY_BYTES, SESSION_ID_BYTES};
+
+    fn transcript(ids: Vec<ValidatorId>) -> Result<SigningTranscript, ThresholdError> {
+        let commitments = CommitmentSet::new(
+            ids.clone(),
+            1,
+            vec![(ids[0], Commitment([7; COMMITMENT_BYTES]))],
+        )?;
+        SigningTranscript::new(
+            [1; SESSION_ID_BYTES],
+            1,
+            ids,
+            ThresholdPublicKey([2; MLDSA65_PUBLICKEY_BYTES]),
+            b"m",
+            commitments,
+        )
+    }
+
+    #[test]
+    fn reserved_id_is_refused_so_length_prefixes_cannot_truncate() {
+        let err = transcript(vec![ValidatorId(0), ValidatorId(u16::MAX)]).unwrap_err();
+        assert!(matches!(err, ThresholdError::ValidatorIdOutOfRange { .. }));
+    }
+
+    #[test]
+    fn ordinary_set_still_builds() {
+        assert!(transcript(vec![ValidatorId(0), ValidatorId(1), ValidatorId(2)]).is_ok());
+    }
 }
