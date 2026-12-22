@@ -1,0 +1,14 @@
+#!/bin/bash
+# Rewrite the public status snapshots every 30 s. Usage: status-publish NAME COMMAND [JSONFILE]
+# NAME.txt = COMMAND's output; NAME.json = the last line of JSONFILE (if given).
+NAME=$1; CMD=$2; JSONL=$3
+mkdir -p /run/status && chmod 755 /run/status
+while true; do
+  { echo "# $(date -u +%FT%TZ) (UTC), refreshed every 30 s"; $CMD 2>&1; } > /run/status/.$NAME.tmp
+  mv /run/status/.$NAME.tmp /run/status/$NAME.txt
+  if [ -n "$JSONL" ] && [ -f "$JSONL" ]; then
+    tail -1 "$JSONL" > /run/status/.$NAME.json.tmp && mv /run/status/.$NAME.json.tmp /run/status/$NAME.json
+  fi
+  chmod 644 /run/status/* 2>/dev/null
+  sleep 30
+done

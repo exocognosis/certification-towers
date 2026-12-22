@@ -2,6 +2,39 @@
 
 **Threshold ML-DSA (FIPS 204) checkpoints for proof-of-stake chains: one standard post-quantum signature per checkpoint, with per-validator accountability kept.**
 
+## See Certification Towers in action
+
+A live devnet is running. From any terminal, with no account or key:
+
+```bash
+curl http://46.62.244.174/devnet
+```
+
+```bash
+curl http://2.30.133.80/committee
+```
+
+To follow it live, add `watch -n 30`, for example `watch -n 30 curl -s http://46.62.244.174/devnet`. For machine-readable output, use `/devnet.json` or `/committee.json`.
+
+**`/devnet`: the blockchain.** A Dytallix proof-of-stake chain with four validators.
+- **`height`:** each validator's latest block. All four should agree and grow by about one block every 1.3 s (`block rate`).
+- **`tower: certified height`:** the last checkpoint covered by a Certification Towers certificate. A certificate is one standard ML-DSA-65 signature, about 3.5 KB, that stands in for the validators' individual post-quantum signatures, while committing to every vote under a 32-byte root. It moves up once per epoch of 5,500 blocks, about every two hours. It stays at 0 until the committee's first certificate.
+- **`key`:** the fingerprint of the committee's public key, which the chain checks every certificate against.
+- **`resources`:** the server's load, memory and disk.
+
+**`/committee`: the signing committee.** Fifteen seats that jointly hold one ML-DSA key: each member holds a share, and no member holds the private key. In this demo all fifteen run on one server, so that server holds every share. It does not show the separation a real deployment needs.
+- **`bootstrap`:** whether the committee has finished generating its key together. There is no trusted dealer.
+- **`checkpoints`, `certified height` and `lag`:** how many certificates have been signed and how far certification trails the chain.
+- **`attempts`:** the signing attempts inside the multi-party computation. ML-DSA rejects most attempts by design (rejection sampling), so a certificate usually takes several.
+
+**What this is, and isn't.**
+- It is a demonstration: one data centre in Helsinki, with all 15 seats on one machine.
+- It is not a decentralised deployment, and not the configuration of the measured runs in the papers (60 seats across two data centres).
+- The chain resets to block 0 at block 25,000.
+- These addresses work until the servers are deleted on 29 December 2026.
+
+Details: [docs/live-devnet.md](docs/live-devnet.md).
+
 This repository holds the [papers](#papers), the Lean proofs, the analysis scripts and the measured run data behind them. Every derived number in the papers regenerates from here. Measured numbers regenerate from the run summaries in `data/`. What is not included is listed under *Measured data*. The implementation that produced the measured runs is in [`implementation/`](implementation/).
 
 <p align="center"><img src="docs/protocol.svg" alt="Certification Towers protocol: validators vote; votes are committed under a Merkle root R; a committee signs one standard ML-DSA-65 signature inside an MPC; the certificate is verified, deaggregated and used to prune; blocks, checkpoints, epochs and keys form a tower." width="100%"></p>
@@ -43,16 +76,6 @@ Limits, stated plainly:
 - **Tower:** 16 signers in 4 leaves, with a trusted dealer and a semi-honest or stand-in MPC.
 
 cairn showed one standard ML-DSA-65 signature from a small committee across two hosts. This implementation superseded it: stake-weighted seat committees of 63 to 255 seats inside one honest-majority MPC, dealerless key setup, checkpoint certificates and live-chain certification. None of the measured runs in `data/` used cairn code.
-
-## Live devnet
-
-A development devnet runs Certification Towers in Helsinki on two Hetzner servers, set up on 2026-12-22. The chain is running and the committee is being set up; no certificate yet.
-- **Chain server:** a Dytallix chain with 4 validators.
-- **Committee server:** a 15-seat committee whose members all run on that one machine.
-
-It is a demonstration, not a decentralised deployment, and it uses fewer seats and one machine where the published runs (gate4, gate48) used 60 seats across two data centres.
-
-[docs/live-devnet.md](docs/live-devnet.md) gives the architecture and the terminal commands for its telemetry, such as `ssh heldev-chain devnet-status` and `ssh heldev-committee committee-status`.
 
 ---
 

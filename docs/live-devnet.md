@@ -33,9 +33,39 @@ This page describes the devnet now running Certification Towers on Hetzner Cloud
 
 Expect slower certificates. Report any number from this devnet with these limits next to it.
 
-Host IPs are not published, as for the run data in `data/`. Access needs an SSH key authorised on the servers.
+## Public telemetry (anyone, no account)
 
-## Reading the telemetry
+Each server serves read-only snapshots of its status over plain HTTP. They are rewritten every 30 s by a root service. The web server runs as an unprivileged user and executes nothing per request.
+
+```bash
+curl http://46.62.244.174/devnet
+```
+
+```bash
+curl http://46.62.244.174/devnet.json
+```
+
+```bash
+curl http://2.30.133.80/committee
+```
+
+```bash
+curl http://2.30.133.80/committee.json
+```
+
+To follow the chain live:
+
+```bash
+watch -n 30 curl -s http://46.62.244.174/devnet
+```
+
+The README's [See Certification Towers in action](../README.md#see-certification-towers-in-action) section explains each field.
+
+These addresses are valid until the servers are deleted, scheduled for 29 December 2026. Hetzner may then reassign them to someone else, so they will be removed from this page at teardown. The endpoint scripts are [`status-http`](../implementation/scripts/gate/telemetry/status-http) and [`status-publish`](../implementation/scripts/gate/telemetry/status-publish).
+
+## Operator telemetry (SSH)
+
+Operators with an SSH key authorised on the servers can run the same summaries directly.
 
 Add both names to `~/.ssh/config` once, with the addresses from the operator:
 
