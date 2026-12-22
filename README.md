@@ -44,6 +44,16 @@ Limits, stated plainly:
 
 cairn showed one standard ML-DSA-65 signature from a small committee across two hosts. This implementation superseded it: stake-weighted seat committees of 63 to 255 seats inside one honest-majority MPC, dealerless key setup, checkpoint certificates and live-chain certification. None of the measured runs in `data/` used cairn code.
 
+## Live devnet
+
+A development devnet runs Certification Towers in Helsinki on two Hetzner servers, set up on 2026-12-22. The chain is running and the committee is being set up; no certificate yet.
+- **Chain server:** a Dytallix chain with 4 validators.
+- **Committee server:** a 15-seat committee whose members all run on that one machine.
+
+It is a demonstration, not a decentralised deployment, and it uses fewer seats and one machine where the published runs (gate4, gate48) used 60 seats across two data centres.
+
+[docs/live-devnet.md](docs/live-devnet.md) gives the architecture and the terminal commands for its telemetry, such as `ssh heldev-chain devnet-status` and `ssh heldev-committee committee-status`.
+
 ---
 
 ## The problem

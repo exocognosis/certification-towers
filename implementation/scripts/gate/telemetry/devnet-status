@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Dytallix devnet telemetry: heights, block rate, tower status, resources.
+
+Usage: devnet-status [-n ROWS]   (ROWS = status-log rows used for the block rate, default 20)
+"""
+import json
+import subprocess
+import sys
+import time
+import urllib.request
+
+n = int(sys.argv[sys.argv.index("-n") + 1]) if "-n" in sys.argv else 20
+
+
+def get(i, method):
+    url = f"http://127.0.0.1:{28800 + i}/{method}"
+    return json.loads(urllib.request.urlopen(url, timeout=10).read())["result"]
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
+
+
+print("validators")
+for i in range(4):
+    try:
+        s = get(i, "status")["sync_info"]
+        print(f"  node {i}: height {s['latest_block_height']:>7}  block time {s['latest_block_time'][:19]}Z"
+              f"  catching_up {s['catching_up']}")
+    except Exception as e:  # noqa: BLE001
+        print(f"  node {i}: unreachable ({e.__class__.__name__})")
+
+try:
+    rows = [json.loads(line) for line in open("/root/devnet/work/devnet-status.jsonl")][-n:]
+    a, b = rows[0], rows[-1]
+    ha = max(map(int, a["heights"].values()))
+    hb = max(map(int, b["heights"].values()))
+    if hb > ha:
+        print(f"block rate: {(b['time'] - a['time']) / (hb - ha):.2f} s/block over the last {hb - ha} blocks")
+    t = b.get("tower", {})
+    print(f"tower: certified height {t.get('certified_height')} | epoch length {t.get('epoch_length')}"
+          f" | frozen {t.get('frozen')} | key {str(t.get('key_id_hex', ''))[:16]}")
+    print(f"status log age: {time.time() - b['time']:.0f} s")
+except FileNotFoundError:
+    print("no status log yet")
+
+print("resources")
+print("  " + sh("uptime"))
+print("  " + sh("free -h | sed -n 2p"))
+print("  " + sh("docker stats --no-stream --format 'container {{.Name}}: CPU {{.CPUPerc}}, mem {{.MemUsage}}'"))
+print("  disk: " + sh("df -h / | tail -1 | awk '{print $5}'") + " used")
+print("reset: " + (sh("cat /root/reset.log 2>/dev/null") or "not yet"))
+print("watcher: " + ("armed for block 25000" if sh("pgrep -f reset_at.sh") else "not running"))

@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Certification Towers committee telemetry: certified checkpoints, attempts, resources.
+
+Usage: committee-status [-n LINES]   (LINES of the harness log to show, default 8)
+"""
+import collections
+import glob
+import json
+import subprocess
+import sys
+
+n = int(sys.argv[sys.argv.index("-n") + 1]) if "-n" in sys.argv else 8
+RUN = "/root/gate-run"
+COMMITTEE = f"{RUN}/committee-work/committee"
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout.strip()
+
+
+def rows(path):
+    out = []
+    for line in open(path):
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            pass
+    return out
+
+
+print("harness log (last lines)")
+print("  " + (sh(f"tail -{n} {RUN}/certifier.log 2>/dev/null").replace("\n", "\n  ") or "not started"))
+print("bootstrap: " + ("done" if sh(f"test -f {COMMITTEE}/bootstrap.done && echo y") else "not done"))
+
+cps = sorted(glob.glob(f"{COMMITTEE}/metrics-member-*.jsonl"))
+cps = [p for p in cps if not p.endswith(".attempts.jsonl")]
+for p in cps:
+    r = [x for x in rows(p) if x.get("action") == "checkpoint"]
+    name = p.rsplit("/", 1)[1][len("metrics-"):-len(".jsonl")]
+    if r:
+        last = r[-1]
+        print(f"{name}: {len(r)} checkpoints; last epoch {last['epoch']}, certified height {last['certified_height']},"
+              f" chain height {last['height']}, lag {last['lag_blocks']} blocks")
+    else:
+        print(f"{name}: no checkpoint yet")
+
+att = sorted(glob.glob(f"{COMMITTEE}/metrics-member-*.attempts.jsonl"))
+if att:
+    r = rows(att[0])
+    key = next((k for k in ("result", "decision", "outcome", "phase", "action") if r and k in r[-1]), None)
+    if key:
+        print(f"attempts (member log {att[0].rsplit('/', 1)[1]}): " +
+              ", ".join(f"{k} {v}" for k, v in collections.Counter(str(x.get(key)) for x in r).most_common()))
+    if r:
+        print("  last: " + json.dumps(r[-1])[:300])
+else:
+    print("attempts: none logged yet")
+
+print("resources")
+print("  " + sh("uptime"))
+print("  " + sh("free -h | sed -n 2,3p").replace("\n", "\n  "))
+print("  MPC processes: " + sh("pgrep -c 'party' || true"))
+print("  disk: " + sh("df -h / | tail -1 | awk '{print $5}'") + " used")
