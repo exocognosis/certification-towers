@@ -31,7 +31,6 @@ To follow it live, add `watch -n 30`, for example `watch -n 30 curl -s http://46
 - It is a demonstration: one data centre in Helsinki, with all 15 seats on one machine.
 - It is not a decentralised deployment, and not the configuration of the measured runs in the papers (60 seats across two data centres).
 - The chain resets to block 0 at block 25,000, and the committee restarts on the fresh chain by itself.
-- These addresses work until the servers are deleted on 29 December 2026.
 
 Details: [docs/live-devnet.md](docs/live-devnet.md).
 

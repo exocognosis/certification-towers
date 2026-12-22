@@ -61,7 +61,7 @@ watch -n 30 curl -s http://46.62.244.174/devnet
 
 The README's [See Certification Towers in action](../README.md#see-certification-towers-in-action) section explains each field.
 
-These addresses are valid until the servers are deleted, scheduled for 29 December 2026. Hetzner may then reassign them to someone else, so they will be removed from this page at teardown. The endpoint scripts are [`status-http`](../implementation/scripts/gate/telemetry/status-http) and [`status-publish`](../implementation/scripts/gate/telemetry/status-publish).
+The endpoint scripts are [`status-http`](../implementation/scripts/gate/telemetry/status-http) and [`status-publish`](../implementation/scripts/gate/telemetry/status-publish).
 
 ## What runs by itself
 
@@ -76,7 +76,6 @@ Every service below runs under systemd on the servers, so the devnet needs no op
 
 Not automatic:
 - **Committee after a reboot.** If the committee server reboots, the committee does not resume by itself.
-- **Server deletion.** The deletion timer runs on the operator's machine. If it stops early, the servers keep running until someone deletes them.
 
 ## Operator telemetry (SSH)
 
@@ -176,4 +175,4 @@ The committee server runs development commit `1693ea4`, with the gate scripts at
 Notes on the steps:
 - The `up` and `validators-provision` steps create and build the chain server.
 - The fleet record was then renumbered so the committee server is host 0, because `run` starts the certifier on host 0.
-- `up` starts a watchdog that deletes both servers after 168 hours.
+- `up` starts a watchdog that deletes the fleet after `--ttl-hours`. For this long-running devnet it was stopped, so nothing deletes the servers automatically.
