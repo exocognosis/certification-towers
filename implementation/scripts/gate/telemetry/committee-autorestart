@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Restart the Certification Towers committee when the devnet it certifies is reset.
+
+Runs on the committee host as a systemd service. Every 60 s it reads node 0's height through the
+member tunnel (127.0.0.1:26800). When the height falls by more than 100 blocks, the chain was
+reset. It then waits for the fresh chain to produce blocks, checks that the chain id and the
+validator addresses match the committee's devnet.json (the devnet uses fixed seeds, so they
+should), archives the old run under /root/archive, stops the old committee, and starts the
+certifier again: a new dealerless keygen and rotation on the fresh chain. If the chain differs, it
+logs that and does nothing, because the committee would need a full reconfigure from the operator.
+"""
+import json
+import os
+import pathlib
+import subprocess
+import time
+import urllib.request
+
+RUN = pathlib.Path("/root/gate-run")
+REPO = "/root/lattice-aggregation-desktop/lattice-aggregation"
+STATE = pathlib.Path("/var/lib/committee-autorestart/state.json")
+LOG = pathlib.Path("/var/log/committee-autorestart.log")
+NODE = "http://127.0.0.1:26800"
+CERTIFIER = ["python3", "-B", "integrations/dytallix/harness/certifier.py",
+             "--devnet", f"{RUN}/devnet.json", "--work", f"{RUN}/committee-work",
+             "--members-file", f"{RUN}/members.json", "--seats", "15", "--seats-epoch", "1",
+             "--ports", "28000-32000", "--phase-timeout", "3600"]
+
+
+def log(msg):
+    with LOG.open("a") as f:
+        f.write(f"[{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}] {msg}\n")
+
+
+def rpc(method):
+    return json.loads(urllib.request.urlopen(f"{NODE}/{method}", timeout=15).read())["result"]
+
+
+def height():
+    return int(rpc("status")["sync_info"]["latest_block_height"])
+
+
+def chain_matches():
+    want = json.loads((RUN / "devnet.json").read_text())
+    st = rpc("status")
+    if st["node_info"]["network"] != want["chain_id"]:
+        return f"chain id {st['node_info']['network']} != {want['chain_id']}"
+    have = sorted(v["address"] for v in rpc("validators?per_page=100")["validators"])
+    if have != sorted(want["validator_address"].values()):
+        return f"validators {have} != {sorted(want['validator_address'].values())}"
+    return None
+
+
+def restart():
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    pathlib.Path("/root/archive").mkdir(exist_ok=True)
+    subprocess.run(["tar", "czf", f"/root/archive/committee-run-{stamp}.tgz",
+                    "--exclude=*/mp-spdz/Player-Data", "-C", "/", "root/gate-run"], check=False)
+    for pat in ("harness/certifier.py", "tower_certifier.py", "push_programs.py", "party.x"):
+        subprocess.run(["pkill", "-f", pat], check=False)
+    time.sleep(5)
+    subprocess.run(["rm", "-rf", f"{RUN}/committee-work", f"{RUN}/certifier.log"], check=False)
+    env = dict(os.environ, LATAGG_SRC=REPO, CARGO_TARGET_DIR=f"{REPO}/target")
+    with open(RUN / "certifier.log", "w") as out:
+        subprocess.Popen(CERTIFIER, cwd=REPO, env=env, stdout=out, stderr=subprocess.STDOUT,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    log(f"committee restarted; old run archived as committee-run-{stamp}.tgz")
+
+
+def main():
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    st = json.loads(STATE.read_text()) if STATE.exists() else {"max_height": 0, "restarts": 0}
+    log(f"watching; max height so far {st['max_height']}")
+    while True:
+        try:
+            h = height()
+        except Exception as e:  # noqa: BLE001 - chain down or resetting
+            time.sleep(60)
+            continue
+        if h + 100 < st["max_height"]:
+            log(f"reset detected: height {h} after {st['max_height']}")
+            while True:  # wait for the fresh chain to produce blocks
+                try:
+                    if height() >= 5:
+                        break
+                except Exception:  # noqa: BLE001
+                    pass
+                time.sleep(15)
+            why = chain_matches()
+            if why:
+                log(f"fresh chain differs from devnet.json ({why}); not restarting, operator must reconfigure")
+            else:
+                restart()
+                st["restarts"] += 1
+            st["max_height"] = 0
+        else:
+            st["max_height"] = max(st["max_height"], h)
+        STATE.write_text(json.dumps(st))
+        time.sleep(60)
+
+
+if __name__ == "__main__":
+    main()

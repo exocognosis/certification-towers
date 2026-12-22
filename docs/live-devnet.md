@@ -14,7 +14,7 @@ This page describes the devnet now running Certification Towers on Hetzner Cloud
 **Chain**
 - Built from [`DytallixHQ/dytallix@6886eb8`](https://github.com/DytallixHQ/dytallix/tree/towers/public-hooks), the same commit as the gate4 and gate48 runs.
 - Epoch length 5,500 blocks, at about 1.28 s per block.
-- At block 25,000 a watcher on the chain server stops the chain, keeps its status log, wipes it and starts a fresh chain from block 0. The committee is then set up again on the fresh chain.
+- At block 25,000 a service on the chain server stops the chain, keeps its status log, wipes it and starts a fresh chain from block 0. A service on the committee server sees the reset and starts a new committee on the fresh chain. Neither needs an operator.
 
 **Committee**
 - 15 seats, all on one host.
@@ -62,6 +62,21 @@ watch -n 30 curl -s http://46.62.244.174/devnet
 The README's [See Certification Towers in action](../README.md#see-certification-towers-in-action) section explains each field.
 
 These addresses are valid until the servers are deleted, scheduled for 29 December 2026. Hetzner may then reassign them to someone else, so they will be removed from this page at teardown. The endpoint scripts are [`status-http`](../implementation/scripts/gate/telemetry/status-http) and [`status-publish`](../implementation/scripts/gate/telemetry/status-publish).
+
+## What runs by itself
+
+Every service below runs under systemd on the servers, so the devnet needs no operator and no laptop.
+
+| Server | Service | What it does |
+|---|---|---|
+| Chain | `devnet` container, restart policy `unless-stopped` | The four validators. It comes back after a reboot |
+| Chain | `devnet-reset` ([`reset_at.sh`](../implementation/scripts/gate/telemetry/reset_at.sh)) | At block 25,000: keeps the status log in `/root/devnet/run1`, wipes the chain and starts a fresh one from block 0. It fires once |
+| Committee | `committee-autorestart` ([source](../implementation/scripts/gate/telemetry/committee-autorestart)) | Reads node 0's height every 60 s. If the height drops by more than 100 blocks (a reset), it waits for the fresh chain and checks that the chain ID and validators are unchanged. It then archives the old run under `/root/archive`, stops the old committee and starts a new one, which runs a new dealerless keygen and key rotation. If the fresh chain differs, it logs that to `/var/log/committee-autorestart.log` and leaves the committee alone |
+| Both | `status-publish`, `status-http` | The public read-only snapshots described above |
+
+Not automatic:
+- **Committee after a reboot.** If the committee server reboots, the committee does not resume by itself.
+- **Server deletion.** The deletion timer runs on the operator's machine. If it stops early, the servers keep running until someone deletes them.
 
 ## Operator telemetry (SSH)
 

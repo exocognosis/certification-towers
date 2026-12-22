@@ -1,0 +1,8 @@
+[Unit]
+Description=Reset the devnet to block 0 once, at block 25000
+After=docker.service
+[Service]
+ExecStart=/root/reset_at.sh 25000
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
